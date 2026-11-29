@@ -1529,10 +1529,12 @@ function positionEventNavigation(){
   if(!$('editor').open || $('event-navigation').hidden) return;
   const rect=$('editor').getBoundingClientRect();
   const nav=$('event-navigation');
-  nav.style.setProperty('--event-nav-y',Math.round(rect.top+rect.height/2)+'px');
-  nav.style.setProperty('--event-nav-left',Math.max(8,rect.left-54)+'px');
-  nav.style.setProperty('--event-nav-right',Math.min(window.innerWidth-48,rect.right+10)+'px');
+  const mobile=mobileNavigation.matches;
+  nav.style.setProperty('--event-nav-y',Math.round(mobile?rect.bottom+12:rect.top+rect.height/2)+'px');
+  nav.style.setProperty('--event-nav-left',Math.max(8,rect.left-70)+'px');
+  nav.style.setProperty('--event-nav-right',Math.min(window.innerWidth-64,rect.right+14)+'px');
 }
+
 function navigateEvent(direction){
   if(!editorReadOnly || isNewEvent || !$('editor').open) return;
   const index=editorSequence.findIndex(e=>e.id===active?.id);
@@ -1545,9 +1547,27 @@ function navigateEvent(direction){
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('details').animate) $('details').animate([{opacity:.35,transform:'translateX('+direction*12+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
   positionEventNavigation();
 }
+// Close only a deliberate backdrop tap in view mode, never an inside drag.
+let editorBackdropStart=false;
+const outsideEventSheet=event=>{
+  if(event.target.closest?.('#event-navigation')) return false;
+  const rect=$('editor').getBoundingClientRect();
+  return event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom;
+};
+$('editor').addEventListener('pointerdown',event=>{
+  editorBackdropStart=editorReadOnly && !isNewEvent && event.button===0 && outsideEventSheet(event);
+});
+$('editor').addEventListener('pointercancel',()=>{editorBackdropStart=false;});
+$('editor').addEventListener('click',event=>{
+  const close=editorBackdropStart && editorReadOnly && !isNewEvent && outsideEventSheet(event);
+  editorBackdropStart=false;
+  if(close) $('editor').close();
+});
 $('event-previous').onclick=()=>navigateEvent(-1);
 $('event-next').onclick=()=>navigateEvent(1);
 window.addEventListener('resize',positionEventNavigation);
+window.visualViewport?.addEventListener('resize',positionEventNavigation);
+if(window.ResizeObserver) new ResizeObserver(positionEventNavigation).observe($('editor'));
 $('editor').addEventListener('scroll',positionEventNavigation,{passive:true});
 const eventInteractive=target=>target.closest('input,textarea,select,button,a,summary,[contenteditable],.attachment-preview');
 $('editor').addEventListener('keydown',event=>{
