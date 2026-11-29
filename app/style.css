@@ -1629,3 +1629,20 @@ dialog .account-content,dialog #details{-webkit-overflow-scrolling:touch}
  #editor:not(.event-preview) .dialog-footer #event-sharing>summary{min-width:44px;gap:0;padding-inline:0;font-size:0}
  #editor:not(.event-preview) #event-sharing>summary>.action-icon:last-child{display:none}
 }
+
+@media screen and (min-width:761px) and (hover:hover),screen and (min-width:1101px) {
+  #protected-app > .wrap:has(> #agenda:not([hidden])) {
+    padding-top: 12px;
+  }
+
+  #protected-app > .wrap:has(> #agenda:not([hidden])) > .hero {
+    min-height: 66px;
+    padding-block: 5px 10px;
+    margin-bottom: 8px;
+  }
+
+  #protected-app > .wrap:has(> #agenda:not([hidden])) > .filters {
+    padding-block: 11px;
+    margin-bottom: 15px;
+  }
+}
