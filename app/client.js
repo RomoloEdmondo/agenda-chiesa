@@ -908,16 +908,6 @@ function renderEditor(editing) {
     '<section class="editor-card tasks"><div class="checklist-heading"><h3>Checklist</h3>'+
     '<span id="checklist-summary"></span></div><div id="task-list"></div>'+
     (readOnly ? '' : '<button type="button" class="plain" id="add-task">＋ Aggiungi attività</button>')+'</section>';
-  if(readOnly) {
-    $('details').innerHTML='<section class="sheet-summary">'+
-      '<div class="sheet-date">'+previewField('date','Data')+previewField('time','Orario')+previewField('status','Stato')+'</div>'+
-      previewField('place','Luogo')+'</section>'+
-      '<section class="sheet-people">'+previewField('responsible','Guida / Conduzione')+previewField('speaker','Relatore')+'</section>'+
-      '<div class="sheet-bottom"><div class="editor-notes">'+field('description')+
-      '<details class="event-materials"><summary>Allegati <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
-      '<section class="editor-card tasks"><div class="checklist-heading"><h3>Checklist</h3><span id="checklist-summary"></span></div>'+
-      '<div id="task-list"></div></section></div>';
-  }
   if (readOnly) {
     $('task-list').innerHTML = active.tasks.map((task,index)=>'<label class="sheet-task">'+
       '<input type="checkbox" data-sheet-task="'+index+'" aria-label="'+escape(task.label)+'" '+(task.done?'checked ':'')+(!mayEdit()?'disabled':'')+'>'+
