@@ -1589,3 +1589,96 @@ dialog .account-content,dialog #details{-webkit-overflow-scrolling:touch}
  #event-navigation .event-nav-button svg{width:27px;height:27px}
 }
 @media(prefers-reduced-motion:reduce){#event-navigation .event-nav-button{transition:none}}
+
+/* Event sheet: one visual language for reading and editing. */
+#editor{background:#fff;border:0;box-shadow:0 20px 65px #14263b3d}
+#editor #event-form{margin:0;gap:0}
+#editor .dialog-head{background:#fff;border-bottom:1px solid #e0e6ed;padding:18px 20px;flex-wrap:wrap;gap:10px}
+#editor .editor-heading{flex:1 1 55%;min-width:0}
+#editor #edit-title{font-size:1.4rem;line-height:1.3;letter-spacing:-.025em}
+#editor .editor-meta{margin-bottom:6px}
+#editor .eyebrow{font-size:.63rem;letter-spacing:.09em;color:#657b92}
+#editor .dialog-head button{min-width:44px;min-height:44px;border-radius:12px}
+#editor #details{background:#fff;padding:0;overflow:auto;overscroll-behavior:contain}
+#editor .sheet-summary{padding:18px 22px;border-bottom:1px solid #dfe6ed}
+#editor .sheet-date{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:14px}
+#editor .sheet-date .event-fact{display:flex;align-items:center;gap:7px}
+#editor.event-preview .sheet-date .event-field-label{font-size:0}
+#editor .sheet-date .event-field-label svg{width:16px;height:16px}
+#editor .sheet-date [data-field=status]{margin-left:auto}
+#editor .sheet-date .event-fact-value{font-size:.87rem}
+#editor .sheet-summary [data-field=place]{gap:4px}
+#editor .preview-place-link{color:#29496a;text-decoration:none;line-height:1.5}
+#editor .preview-place-link:hover{text-decoration:underline}
+#editor .sheet-people{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 22px;border-bottom:1px solid #dfe6ed}
+#editor .sheet-people .event-field-label{font-size:.74rem;font-weight:500}
+#editor .sheet-people .event-fact-value{font-size:.85rem}
+#editor .sheet-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:18px 22px}
+#editor .sheet-bottom .editor-notes{background:none;border:0;border-radius:0;padding:0;min-width:0}
+#editor .sheet-bottom .tasks{margin:0;padding:13px;background:#f4f8f5;border:1px solid #dae6de;box-shadow:none;align-self:start;border-radius:12px;min-width:0}
+#editor .event-description summary,#editor .event-materials summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.85rem;color:#203c56;font-weight:650;cursor:pointer}
+#editor .event-text{font-size:.83rem;line-height:1.7;padding-bottom:12px}
+#editor .event-materials{padding-top:8px;margin-top:8px}
+#editor .attachment-count{font-size:.73rem;color:#63788d;font-weight:400;margin-left:auto;padding-left:12px}
+#editor .sheet-task{display:flex;gap:10px;align-items:center;min-height:44px;padding:7px 0;font-size:.8rem;font-weight:500;color:#203b54;cursor:pointer}
+#editor .sheet-task input{width:18px;height:18px;flex:none;accent-color:#367653}
+#editor .sheet-task span{overflow-wrap:anywhere}
+#editor .sheet-task:has(input:checked) span{text-decoration:line-through;color:#708477}
+#editor .checklist-heading h3{font-size:.9rem}
+#editor #checklist-summary{font-size:.7rem;color:#617d6b}
+#editor .dialog-footer{position:relative;z-index:3;border-top:1px solid #dfe6ed;background:#f8fafc;padding:12px 20px;flex-shrink:0}
+#editor .dialog-footer button,#editor .dialog-footer summary{min-height:44px}
+#editor #cancel{background:#304b74;color:#fff;border-color:#304b74;min-width:110px;font-weight:650}
+#editor .event-sharing-options{z-index:10}
+#editor:not(.event-preview) #editor-label{position:static!important;clip-path:none!important;width:auto!important;height:auto!important;color:#9b651e;background:#fff1d9;padding:4px 8px;border-radius:5px;display:inline-block}
+#editor:not(.event-preview) #event-title{display:block;width:100%;border:1px solid #bccddd;border-radius:9px;background:#f8fafc;padding:9px 11px;font-size:1.15rem;min-height:44px}
+#editor:not(.event-preview) #details{padding:16px 20px;background:#fafbfd}
+#editor:not(.event-preview) .editor-card,#editor:not(.event-preview) .editor-notes{background:#fff;border:1px solid #e0e6ed;box-shadow:none}
+#editor:not(.event-preview) .fields input:not([type=checkbox]),#editor:not(.event-preview) .fields select,#editor:not(.event-preview) .choice-control,#editor:not(.event-preview) .choice-toggle{min-height:44px;height:auto}
+#editor:not(.event-preview) .event-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#editor:not(.event-preview) .event-options summary{background:none;border:0;border-radius:0;padding:0;min-height:30px}
+#editor:not(.event-preview) .event-options .event-place{grid-column:1/-1}
+#editor:not(.event-preview) #delete-event{margin-right:auto;background:#fff5f5;border-color:#efcdd1;min-height:44px}
+#editor:not(.event-preview) .editor-actions{gap:10px}
+#unsaved-dialog{max-width:460px}
+#unsaved-dialog .dialog-head h2{font-size:1.2rem}
+#unsaved-dialog .dialog-footer{display:grid;gap:8px}
+#unsaved-dialog .dialog-footer button{min-height:44px;width:100%}
+#event-navigation .event-nav-button{min-width:44px;min-height:44px}
+@media(max-width:760px),(max-width:1100px) and (hover:none) and (pointer:coarse){
+ #editor .dialog-head{padding:14px 16px}
+ #editor #edit-title{font-size:1.25rem}
+ #editor.event-preview #editor-type{max-width:none}
+ #editor .sheet-summary,#editor .sheet-people{padding:14px 16px}
+ #editor .sheet-date{gap:10px}
+ #editor .sheet-date [data-field=date]{flex-basis:100%}
+ #editor .sheet-date [data-field=date] .event-fact-value{font-weight:650}
+ #editor .sheet-people{gap:12px}
+ #editor .sheet-bottom{grid-template-columns:minmax(0,1fr);padding:10px 16px 16px;gap:12px}
+ #editor .sheet-bottom .tasks{border:0;border-top:1px solid #e0e6ed;border-radius:0;padding:12px 0 0;background:none}
+ #editor .dialog-footer{padding:12px 16px}
+ #editor.event-preview .dialog-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #editor.event-preview .editor-actions{display:contents}
+ #editor.event-preview #event-sharing{width:100%}
+ #editor.event-preview #event-sharing>summary{display:flex;justify-content:center;border:1px solid #dce3ea;border-radius:11px;min-height:44px}
+ #editor.event-preview #cancel{width:100%;margin:0;border-radius:11px}
+ #editor:not(.event-preview) #details{padding:12px}
+ #editor:not(.event-preview) input,#editor:not(.event-preview) textarea,#editor:not(.event-preview) select{font-size:16px!important}
+ #editor:not(.event-preview) .choice-control input{height:44px!important}
+ #editor:not(.event-preview) .event-end-time input[type=time]{height:44px!important;min-height:44px}
+ #editor:not(.event-preview) #delete-event{margin-right:16px}
+ #event-navigation{gap:10px;width:calc(100vw - 24px)}
+ #event-navigation .event-nav-button{width:auto;flex:1;gap:6px;display:flex;align-items:center;justify-content:center}
+ #event-navigation #event-previous::after{content:'Precedente';font-size:.8rem}
+ #event-navigation #event-next::before{content:'Successivo';font-size:.8rem}
+}
+
+#editor.event-preview .dialog-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+#editor.event-preview #editor-type{grid-column:1;grid-row:1;max-width:100%;justify-self:start}
+#editor.event-preview #editor-type .event-field-label{display:none}
+#editor.event-preview .editor-heading{grid-column:1/-1;grid-row:2}
+#editor.event-preview .editor-meta{margin-bottom:4px}
+#editor.event-preview .editor-meta .eyebrow{display:none}
+#editor.event-preview #edit-event{grid-column:2;grid-row:1}
+#editor.event-preview #close-editor{grid-column:3;grid-row:1}
+#editor.event-preview #editor-type .row-type{font-size:.67rem;padding:4px 7px;border-radius:6px}

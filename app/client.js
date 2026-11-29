@@ -48,6 +48,13 @@ let active;
 let canSave = false;
 let isNewEvent = false;
 let editorReadOnly=true;
+let editorBaseline='';
+const editorFingerprint=()=>JSON.stringify({fields:[...new FormData($('event-form'))],tasks:[...$('task-list').querySelectorAll('.task')].map(row=>({label:row.querySelector('input[type=text]')?.value,done:row.querySelector('input[type=checkbox]')?.checked}))});
+function requestEditorClose(){
+ if($('save').disabled) return;
+ if(!editorReadOnly && editorFingerprint()!==editorBaseline){$('unsaved-dialog').showModal();return;}
+ $('editor').close();
+}
 let editorSequence=[];
 
 const option = (value,label=value,selected=false) => '<option value="'+escape(value)+'"'+(selected?' selected':'')+'>'+escape(label)+'</option>';
@@ -206,6 +213,8 @@ $('prep').addEventListener('change',event=>{
   const index = Number(input.dataset.prepTask);
   if (!mayEdit() || preparationSaving || preparationDialog.open || !item?.tasks?.[index] || item.tasks[index].done) return;
   preparationPending={item,index,input};
+  $('prep-confirm-description').textContent='Sei sicuro di voler segnare questa attività come completata?';
+  preparationConfirm.textContent='Conferma completamento';
   $('prep-confirm-task').textContent=item.tasks[index].label;
   $('prep-confirm-event').textContent=item.title;
   $('prep-confirm-date').textContent=dateLabel(item);
@@ -227,7 +236,7 @@ preparationConfirm.onclick = async ()=>{
   preparationConfirm.disabled=preparationCancel.disabled=preparationClose.disabled=true;
   preparationConfirm.setAttribute('aria-busy','true');
   $('prep-confirm-message').textContent='Salvataggio in corso…';
-  const tasks = item.tasks.map((task,i)=>i===index?{...task,done:true}:task);
+  const tasks = item.tasks.map((task,i)=>i===index?{...task,done:!task.done}:task);
   try {
     const response = await apiFetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...item,tasks})});
     const saved = await response.json();
@@ -236,9 +245,10 @@ preparationConfirm.onclick = async ()=>{
     preparationDialog.close();
     preparationSaving=false;
     render();
+    if($('editor').open && active?.id===saved.id){active=saved;renderEditor(false);positionEventNavigation();}
     const heading=$('prep').querySelector('h2');
-    if (heading) { heading.tabIndex=-1; heading.focus({preventScroll:true}); }
-    notice('Attività completata.');
+    if (heading && !$('editor').open) { heading.tabIndex=-1; heading.focus({preventScroll:true}); }
+    notice(tasks[index].done?'Attività completata.':'Attività riaperta.');
   } catch(error) {
     $('prep-confirm-message').textContent=error.message || 'Impossibile completare l’attività. Riprova.';
   } finally {
@@ -696,6 +706,8 @@ function setupAttachments(readOnly) {
       (readOnly?'':'<button type="button" class="icon-button delete-icon" data-remove-file="'+escape(file.id)+
       '" aria-label="Rimuovi '+escape(file.name)+'"></button>')+'</li>').join('');
     status.textContent = files.length ? '' : 'Nessun allegato.';
+    const count=fileDetails.querySelector('.attachment-count');
+    if(count) count.textContent=files.length+' file';
     loaded = true;
     if (openWhenPopulated && files.length) fileDetails.open = true;
   }
@@ -795,7 +807,7 @@ function renderEditor(editing) {
       : readOnly ? '' : '<label>Carica allegato · max 5 MB<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.md"></label>')+
     '<p class="muted" role="status"></p><ul></ul><div class="attachment-preview"></div></section>';
   $('edit-event').hidden = !readOnly || !canSave;
-  $('editor-label').textContent = active.title ? 'Scheda evento' : 'Nuovo evento';
+  $('editor-label').textContent = readOnly ? 'Scheda evento' : 'Modifica evento';
   const importMark=$('event-import-mark');
   importMark.hidden=!active.churchtools;
   const importedAt=active.churchtools?.importedAt;
@@ -834,7 +846,7 @@ function renderEditor(editing) {
     if (key==='place') {
       display = isChurchPlace(place)
         ? '<a class="preview-place-link" href="'+churchMap+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape(churchPlace)+'">'+escape(churchPlace)+'</a>'
-        : escape(place);
+        : place ? '<a class="preview-place-link" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place)+'" target="_blank" rel="noopener noreferrer">'+escape(place)+'</a>' : '';
     }
     return '<div class="event-fact" data-field="'+key+'"><span class="event-field-label">'+(fieldIcons[key] || '')+label+
       '</span><div class="event-fact-value">'+(display || '<span class="muted">Da definire</span>')+'</div></div>';
@@ -892,14 +904,39 @@ function renderEditor(editing) {
     '</div></section><section class="editor-card editor-people-card" aria-label="Responsabili e relatore"><div class="editor-people">'+
     ['responsible','speaker'].map(field).join('')+'</div></section></div>'+
     '<div class="editor-notes">'+field('description')+
-    '<details class="event-materials wide"><summary>File</summary>'+attachments+'</details></div>'+
+    '<details class="event-materials wide"><summary>Allegati <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
     '<section class="editor-card tasks"><div class="checklist-heading"><h3>Checklist</h3>'+
     '<span id="checklist-summary"></span></div><div id="task-list"></div>'+
     (readOnly ? '' : '<button type="button" class="plain" id="add-task">＋ Aggiungi attività</button>')+'</section>';
+  if(readOnly) {
+    $('details').innerHTML='<section class="sheet-summary">'+
+      '<div class="sheet-date">'+previewField('date','Data')+previewField('time','Orario')+previewField('status','Stato')+'</div>'+
+      previewField('place','Luogo')+'</section>'+
+      '<section class="sheet-people">'+previewField('responsible','Guida / Conduzione')+previewField('speaker','Relatore')+'</section>'+
+      '<div class="sheet-bottom"><div class="editor-notes">'+field('description')+
+      '<details class="event-materials"><summary>Allegati <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
+      '<section class="editor-card tasks"><div class="checklist-heading"><h3>Checklist</h3><span id="checklist-summary"></span></div>'+
+      '<div id="task-list"></div></section></div>';
+  }
   if (readOnly) {
-    $('task-list').innerHTML = active.tasks.map(task=>'<div class="task preview-task">'+
-      '<span class="task-indicator" role="img" aria-label="'+(task.done?'Completata':'Da completare')+'">'+(task.done?'✓':'○')+'</span>'+
-      '<span>'+escape(task.label)+'</span></div>').join('');
+    $('task-list').innerHTML = active.tasks.map((task,index)=>'<label class="sheet-task">'+
+      '<input type="checkbox" data-sheet-task="'+index+'" aria-label="'+escape(task.label)+'" '+(task.done?'checked ':'')+(!mayEdit()?'disabled':'')+'>'+
+      '<span>'+escape(task.label)+'</span></label>').join('');
+    $('task-list').onchange=event=>{
+      const input=event.target.closest('[data-sheet-task]');
+      if(!input || !mayEdit()) return;
+      const index=Number(input.dataset.sheetTask);
+      input.checked=active.tasks[index].done;
+      preparationPending={item:active,index,input};
+      $('prep-confirm-description').textContent=active.tasks[index].done?'Vuoi riaprire questa attività?':'Sei sicuro di voler segnare questa attività come completata?';
+      preparationConfirm.textContent=active.tasks[index].done?'Riapri attività':'Conferma completamento';
+      $('prep-confirm-task').textContent=active.tasks[index].label;
+      $('prep-confirm-event').textContent=active.title;
+      $('prep-confirm-date').textContent=dateLabel(active);
+      $('prep-confirm-message').textContent='';
+      preparationDialog.showModal();
+      preparationCancel.focus();
+    };
     const total = active.tasks.length;
     const done = active.tasks.filter(task=>task.done).length;
     $('checklist-summary').textContent = total ? done+' di '+total+' completate' : 'Nessuna attività';
@@ -974,6 +1011,7 @@ function renderEditor(editing) {
     };
   }
   setupAttachments(readOnly);
+  if(!readOnly) editorBaseline=editorFingerprint();
 }
 
 function updateChecklistCount() {
@@ -1588,8 +1626,11 @@ $('details').addEventListener('touchend',event=>{
  if(Math.abs(dx)>=70 && Math.abs(dx)>Math.abs(dy)*1.6 && Date.now()-start.at<800) navigateEvent(dx<0?1:-1);
 },{passive:true});
 
-$('close-editor').onclick = $('cancel').onclick = () => { if (!$('save').disabled) $('editor').close(); };
-$('editor').addEventListener('cancel',event=>{ if ($('save').disabled) event.preventDefault(); });
+$('close-editor').onclick = $('cancel').onclick = requestEditorClose;
+$('editor').addEventListener('cancel',event=>{event.preventDefault();if(editorReadOnly) requestEditorClose();});
+$('unsaved-continue').onclick=()=>$('unsaved-dialog').close();
+$('unsaved-discard').onclick=()=>{$('unsaved-dialog').close();$('editor').close();};
+$('unsaved-save').onclick=()=>{$('unsaved-dialog').close();$('event-form').requestSubmit();};
 $('edit-event').onclick = () => {
   if (!canSave) return;
   const materials = $('event-attachments').closest('details');
