@@ -7,8 +7,6 @@ const modules = {
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
   backup: {title: 'Backup database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Verifica la configurazione ed esporta una copia del database.'},
-  serie: {title: 'Eventi ricorrenti', trigger: 'open-series', panel: 'series-dialog', description: 'Crea e gestisci le serie del calendario.'},
-  churchtools: {title: 'Importa da ChurchTools', trigger: 'open-churchtools', panel: 'churchtools-dialog', description: 'Confronta e importa gli appuntamenti da ChurchTools.'},
   email: {title: 'Storico email', trigger: 'open-mail-history', panel: 'mail-history-dialog', description: 'Consulta lo storico degli invii e dei promemoria.'}
 };
 const overview = 'panoramica';
@@ -34,7 +32,14 @@ function buildLink(key, quickLink = false) {
   const link = document.createElement('a');
   link.href = moduleUrl(key).href;
   link.dataset.adminModule = key;
+  const icon = byId(entry.trigger)?.querySelector('svg');
   if (quickLink) {
+    if (icon) {
+      const badge = document.createElement('span');
+      badge.className = 'admin-quick-icon';
+      badge.append(icon.cloneNode(true));
+      link.append(badge);
+    }
     const title = document.createElement('strong');
     const description = document.createElement('small');
     title.textContent = entry.title;
@@ -42,7 +47,6 @@ function buildLink(key, quickLink = false) {
     link.append(title, description);
   } else {
     link.className = 'admin-module-link';
-    const icon = byId(entry.trigger)?.querySelector('svg');
     if (icon) link.append(icon.cloneNode(true));
     link.append(entry.title);
   }
@@ -51,6 +55,44 @@ function buildLink(key, quickLink = false) {
 
 const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
 const formatValue = value => Number.isFinite(value) ? number.format(value) : '—';
+
+const percentage = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1, style: 'percent'});
+
+function formatSize(bytes) {
+  return Number.isFinite(bytes) ? formatValue(bytes / (1024 * 1024)) + ' MB' : '—';
+}
+
+function renderStorage(data) {
+  const database = data.database?.sizeBytes;
+  const attachments = data.metrics?.attachments;
+  const limit = data.attachments?.limitBytes;
+  byId('admin-database-size').textContent = formatSize(database);
+  byId('admin-attachment-size').textContent = formatSize(attachments?.bytes);
+  const count = attachments?.total;
+  const files = Number.isFinite(count) ? formatValue(count) + ' file' : 'Numero di file non disponibile';
+  byId('admin-attachment-detail').textContent = files + (limit > 0 ? ' · limite app ' + formatSize(limit) : '');
+
+  const scale = Math.max(database ?? 0, attachments?.bytes ?? 0, 1);
+  for (const [id, bytes] of [['admin-database-chart', database], ['admin-attachment-chart', attachments?.bytes]]) {
+    const bar = byId(id);
+    bar.hidden = !Number.isFinite(bytes);
+    bar.max = scale;
+    bar.value = bytes ?? 0;
+    bar.setAttribute('aria-valuetext', formatSize(bytes));
+  }
+
+  const meter = byId('admin-storage-meter');
+  const label = byId('admin-storage-usage');
+  const available = Number.isFinite(attachments?.bytes) && limit > 0;
+  meter.hidden = !available;
+  if (available) {
+    const ratio = attachments.bytes / limit;
+    meter.value = Math.min(100, ratio * 100);
+    label.textContent = 'Spazio allegati: ' + percentage.format(ratio) + ' del limite app';
+  } else {
+    label.textContent = 'Spazio allegati: dato non disponibile';
+  }
+}
 
 async function refreshOverview() {
   if (!isAdmin() || loadingOverview) return;
@@ -64,14 +106,13 @@ async function refreshOverview() {
     const data = await jsonApi('/api/system');
     const metrics = data.metrics;
     const healthy = data.status === 'ok';
-    const size = data.database?.sizeBytes;
     status.dataset.state = healthy ? 'ok' : 'warning';
     status.textContent = healthy ? 'Servizi operativi' : 'Verifica parziale dei servizi';
     const checkedAt = new Date(typeof data.checkedAt === 'number' ? data.checkedAt * 1000 : data.checkedAt);
     time.textContent = Number.isNaN(checkedAt.getTime()) ? '' : 'Ultimo controllo ' + checkedAt.toLocaleString('it-IT');
     byId('admin-event-count').textContent = formatValue(metrics?.events?.total);
     byId('admin-user-count').textContent = formatValue(metrics?.users?.active);
-    byId('admin-database-size').textContent = Number.isFinite(size) ? formatValue(size / 1024 / 1024) + ' MB' : '—';
+    renderStorage(data);
     byId('admin-activity-count').textContent = formatValue(metrics?.activity?.total);
   } catch (error) {
     status.dataset.state = 'warning';

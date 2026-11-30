@@ -1661,7 +1661,6 @@ dialog .account-content,dialog #details{-webkit-overflow-scrolling:touch}
 }
 
 /* Administration */
-#admin-menu { display: none; }
 .admin-entry {
   display: inline-flex; align-items: center; min-height: 44px;
   padding-inline: 12px; border-radius: 9px; color: #284f72;
@@ -1723,7 +1722,7 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
 .admin-health p { margin-top: 4px; color: #526d83; font-size: .85rem; }
 .admin-health button { min-height: 44px; }
 .admin-metrics {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px; margin: 15px 0 25px;
 }
 .admin-metrics > div, .admin-quick-links > a {
@@ -1763,3 +1762,67 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   .admin-topbar > a { display: inline-flex; align-items: center; min-height: 36px; }
   .admin-page { padding-top: 20px; }
 }
+
+#admin-menu > summary { min-height: 44px; }
+#admin-menu .admin-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 8px;
+}
+.admin-storage { margin-bottom: 26px; }
+.admin-storage-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.admin-storage-card, .admin-storage-limit {
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid #d8e3ee;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 4px 12px #20395109;
+}
+.admin-storage-card h3 { font-size: .92rem; color: #35556e; }
+.admin-storage-card strong { display: block; margin-top: 6px; font-size: clamp(1.35rem, 3vw, 1.9rem); }
+.admin-storage-card p { color: #526d83; font-size: .85rem; margin-top: 4px; min-height: 2.6em; }
+.admin-storage-card progress, #admin-storage-meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 100px;
+  overflow: hidden;
+  background: #e7eef5;
+}
+.admin-storage-card progress { margin-top: 12px; }
+.admin-storage-card progress::-webkit-progress-bar { background: #e7eef5; }
+.admin-storage-card progress::-webkit-progress-value { background: #476f9d; border-radius: 100px; }
+.admin-storage-card progress::-moz-progress-bar { background: #476f9d; border-radius: 100px; }
+#admin-attachment-chart::-webkit-progress-value { background: #278375; }
+#admin-attachment-chart::-moz-progress-bar { background: #278375; }
+.admin-storage-limit { margin-top: 12px; }
+.admin-storage-limit label { display: block; margin-bottom: 10px; font-weight: 650; color: #254760; }
+#admin-storage-meter::-webkit-meter-bar { background: #e7eef5; border: 0; height: 12px; }
+#admin-storage-meter::-webkit-meter-optimum-value { background: #278375; }
+#admin-storage-meter::-webkit-meter-suboptimum-value { background: #a3631d; }
+#admin-storage-meter::-webkit-meter-even-less-good-value { background: #ad3b40; }
+#admin-storage-meter:-moz-meter-optimum::-moz-meter-bar { background: #278375; }
+#admin-storage-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: #a3631d; }
+#admin-storage-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: #ad3b40; }
+.admin-meter-scale { display: flex; justify-content: space-between; margin-top: 5px; font-size: .75rem; color: #526d83; }
+#admin-storage-meter[hidden] + .admin-meter-scale { display: none; }
+.admin-quick-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  color: #295e88;
+  background: #e7f0fa;
+}
+.admin-quick-icon .action-icon { width: 21px; height: 21px; }
+[data-admin-module="utenti"] > .admin-quick-icon { color: #534994; background: #eeebfc; }
+[data-admin-module="attivita"] > .admin-quick-icon { color: #7d541e; background: #faf0dc; }
+@media (max-width: 470px) { .admin-quick-links { grid-template-columns: minmax(0, 1fr); } }
+
+.admin-storage-scale-note { margin: 8px 2px 0; color: #526d83; font-size: .78rem; }

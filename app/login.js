@@ -177,7 +177,7 @@ async function openAgenda(user) {
   }
   $('login-shell').hidden = true;
   $('protected-app').hidden = false;
-  $('admin-menu').hidden = $('open-admin-page').hidden = user.role!=='admin';
+  $('admin-menu').hidden = user.role!=='admin';
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
