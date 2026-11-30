@@ -1,3 +1,4 @@
+import {notice} from './toast.js';
 import {shownInServices} from './service-settings.js';
 import {calendarEventColor} from './event-types.js';
 import {apiFetch, isAdmin, jsonApi, mayEdit} from './session.js';
@@ -35,10 +36,7 @@ let refreshing = false;
 let lastRefresh = 0;
 let ready = false;
 let busy = false;
-let rosterBusy = false;
 let lastInput;
-let preferencesKey;
-let contacts = Object.create(null);
 const weekdayFormat = new Intl.DateTimeFormat('it-IT', {weekday:'short', timeZone:'UTC'});
 const monthShort = new Intl.DateTimeFormat('it-IT', {month:'short', timeZone:'UTC'});
 
@@ -171,39 +169,6 @@ function installDropTarget(input) {
   });
 }
 
-function updateContact(name, patch) {
-  const key = keyOf(name);
-  const updated = {...contacts[key], ...patch};
-  try {
-    localStorage.setItem(preferencesKey, JSON.stringify({...contacts, [key]:{hidden:updated.hidden}}));
-    contacts[key] = updated;
-    return true;
-  } catch {
-    set('services-status', 'Il browser non consente di salvare le preferenze delle persone.');
-    return false;
-  }
-}
-
-function appendContactControls(panel, person) {
-  const sendButton = make('button', 'Invia programma del mese', 'primary');
-  sendButton.type = 'button';
-  sendButton.disabled = !speakerEmails.has(keyOf(person.name));
-  sendButton.onclick = () => sendProgram(person, sendButton);
-  panel.append(sendButton);
-  if (sendButton.disabled) panel.append(make('p', 'Aggiungi l’indirizzo nella sezione Relatori.'));
-  const remove = make('button', isAdmin() && person.shared ? 'Rimuovi dall’elenco condiviso' : 'Nascondi dall’elenco', 'plain');
-  remove.type = 'button';
-  remove.onclick = async () => {
-    if (isAdmin() && person.shared) {
-      if (!confirm('Rimuovere «'+person.name+'» dall’elenco condiviso?')) return;
-      await changeRoster({firstName:person.name, remove:true});
-    } else if (updateContact(person.name, {hidden:true})) {
-      renderPeople();
-    }
-  };
-  panel.append(remove);
-}
-
 async function sendProgram(person, button) {
   if (!mayEdit() || button.disabled) return;
   if (drafts.size || busy) {
@@ -236,12 +201,13 @@ async function sendProgram(person, button) {
     const body = full.length <= 6000 ? full : fallback;
     if (body.length > 6000) throw new Error('Il riepilogo è troppo lungo per il servizio email.');
     if (!confirm('Inviare '+subject+' a '+person.name+' ('+email+')?')) {
-      set('services-status', 'Invio annullato.');
+      set('services-status', '');
       return;
     }
     const result = await jsonApi('/api/mail', {id:crypto.randomUUID(), action:'send', to:email, subject, body});
     const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
-    set('services-status', messages[result.status] || messages.unknown);
+    set('services-status', '');
+    notice(messages[result.status] || messages.unknown, result.status === 'sent' || result.status === 'pending' ? 'success' : 'error');
   } catch (error) {
     set('services-status', error.message);
   } finally { button.disabled = false; }
@@ -250,94 +216,100 @@ async function sendProgram(person, button) {
 function peopleIndex() {
   const people = new Map();
   for (const entry of catalog) {
-    if (entry.kind !== 'speaker') continue;
+    if (entry.kind !== 'speaker' || entry.removed) continue;
     const name = [entry.firstName, entry.lastName].filter(Boolean).join(' ');
-    people.set(keyOf(name), {name, shared: !entry.removed, removed: Boolean(entry.removed), history: {}});
+    if (name) people.set(keyOf(name), {name, history:{}});
   }
   const past = today();
   for (const event of events) {
+    if (!event.date || (event.end || event.date) >= past || isCancelled(event)) continue;
     for (const [role] of roles) {
-      const name = event[role]?.trim();
-      if (!name) continue;
-      const key = keyOf(name);
-      const person = people.get(key) ?? {name, shared: false, removed: false, history: {}};
-      people.set(key, person);
-      if (!event.date || (event.end || event.date) >= past || isCancelled(event)) continue;
-      const old = person.history[role];
-      if (!old || sortedEvents(old, event) < 0) person.history[role] = event;
+      const person = people.get(keyOf(event[role]));
+      if (!person) continue;
+      const previous = person.history[role];
+      if (!previous || sortedEvents(previous,event) < 0) person.history[role] = event;
     }
   }
-  return [...people.values()].filter(person => !person.removed && !contacts[keyOf(person.name)]?.hidden).sort((a,b) => a.name.localeCompare(b.name,'it'));
+  return [...people.values()].sort((a,b) => a.name.localeCompare(b.name,'it'));
+}
+
+function closePersonTooltip() {
+  const tip = byId('services-person-tooltip');
+  tip.hidden = true;
+}
+
+function showPersonTooltip(anchor, person) {
+  const tip = byId('services-person-tooltip');
+  tip.replaceChildren(make('strong', 'Ultimi servizi · '+person.name));
+  for (const [key,label] of roles) {
+    const event = person.history[key];
+    const line = make('div', '', 'services-tooltip-row');
+    line.append(make('strong', label), make('span', event ? dateText(event.date)+' · '+event.title : 'Nessun servizio precedente'));
+    tip.append(line);
+  }
+  tip.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  const viewport = document.documentElement;
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const left = rect.left - width - 8 >= 8 ? rect.left - width - 8 : rect.right + 8;
+  const top = rect.top + height <= viewport.clientHeight - 8 ? rect.top : viewport.clientHeight - height - 8;
+  tip.style.left = Math.max(8,Math.min(left,viewport.clientWidth-width-8))+'px';
+  tip.style.top = Math.max(8,top)+'px';
 }
 
 function renderPeople() {
+  closePersonTooltip();
   const people = peopleIndex();
   const search = keyOf(byId('services-search').value);
-  const datalist = byId('services-names');
-  datalist.replaceChildren(...people.map(person => {
+  byId('services-names').replaceChildren(...people.map(({name}) => {
     const option = make('option');
-    option.value = person.name;
+    option.value = name;
     return option;
   }));
-  byId('services-restore-people').hidden = !Object.values(contacts).some(contact => contact.hidden);
   const target = byId('services-people');
   const results = people.filter(person => keyOf(person.name).includes(search));
   target.replaceChildren();
-  if (!results.length) target.append(make('p', search ? 'Nessun nome trovato.' : 'Nessuna persona nell’elenco.'));
+  if (!results.length) target.append(make('p', search ? 'Nessun nome trovato.' : 'Nessuna persona nell’anagrafica Relatori.'));
   for (const person of results) {
-    const details = make('details', '', 'services-person');
-    const summary = make('summary', person.name);
-    summary.draggable = mayEdit();
-    summary.addEventListener('dragstart', event => {
+    const row = make('div', '', 'services-person-row');
+    const name = make('button', person.name, 'services-person-name');
+    name.type = 'button';
+    name.draggable = mayEdit();
+    name.setAttribute('aria-describedby', 'services-person-tooltip');
+    name.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') showPersonTooltip(name,person); });
+    name.addEventListener('pointerleave', closePersonTooltip);
+    name.addEventListener('focus', () => showPersonTooltip(name,person));
+    name.addEventListener('blur', closePersonTooltip);
+    name.addEventListener('dragstart', event => {
+      closePersonTooltip();
       event.dataTransfer.setData('application/x-agenda-person', person.name);
       event.dataTransfer.setData('text/plain', person.name);
       event.dataTransfer.effectAllowed = 'copy';
     });
-    const panel = make('div', '', 'services-person-info');
-    for (const [key, title] of roles) {
-      const event = person.history[key];
-      const line = make('p');
-      line.append(make('strong', 'Ultimo servizio · '+title), make('span', event ? dateText(event.date)+' · '+event.title : 'Nessun incarico passato'));
-      panel.append(line);
-    }
+    name.onclick = () => {
+      if (!mayEdit() || !lastInput?.isConnected || lastInput.disabled) {
+        showPersonTooltip(name, person);
+        return;
+      }
+      lastInput.value = person.name;
+      lastInput.dispatchEvent(new Event('input'));
+      lastInput.focus();
+    };
+    row.append(name);
     if (mayEdit()) {
-      const action = make('button', 'Usa nel campo selezionato', 'plain');
-      action.type = 'button';
-      action.onclick = () => {
-        if (!lastInput?.isConnected || lastInput.disabled) {
-          set('services-status', 'Seleziona prima un campo Conduzione o Relatore.');
-          return;
-        }
-        lastInput.value = person.name;
-        lastInput.dispatchEvent(new Event('input'));
-        lastInput.focus();
-      };
-      panel.append(action);
+      const email = make('button', '', 'services-person-mail');
+      email.type = 'button';
+      email.disabled = !speakerEmails.has(keyOf(person.name));
+      const label = email.disabled ? 'Email mancante in Relatori per '+person.name : 'Invia il programma del mese a '+person.name;
+      email.setAttribute('aria-label', label);
+      email.title = label;
+      email.innerHTML = '<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
+      email.onclick = () => sendProgram(person, email);
+      row.append(email);
     }
-    if (mayEdit()) appendContactControls(panel, person);
-    const preview = make('div', '', 'services-person-preview');
-    preview.setAttribute('aria-hidden','true');
-    for (const line of panel.querySelectorAll('p')) preview.append(line.cloneNode(true));
-    details.append(summary, panel);
-    const row = make('div', '', 'services-person-row');
-    row.append(details, preview);
     target.append(row);
   }
-}
-
-async function changeRoster(data) {
-  if (!isAdmin() || rosterBusy) return false;
-  rosterBusy = true;
-  try {
-    await jsonApi('/api/catalog', {kind:'speaker', ...data});
-    catalog = await jsonApi('/api/catalog');
-    renderPeople();
-    set('services-status', 'Elenco condiviso aggiornato.');
-    return true;
-  } catch (error) {
-    set('services-status', error.message);
-    return false;
-  } finally { rosterBusy = false; }
 }
 
 async function getCalendar() {
@@ -438,7 +410,8 @@ async function save() {
         errors.push('Aggiornamento non riuscito. Riprova dopo aver ricaricato il calendario.');
       }
     }
-    set('services-status', [savedCount ? savedCount+' assegnazioni evento salvate nel calendario.' : '', ...errors].filter(Boolean).join(' '));
+    set('services-status', errors.join(' '));
+    if (savedCount) notice(savedCount === 1 ? 'Assegnazione salvata nel calendario.' : savedCount+' eventi aggiornati nel calendario.');
     renderPeople();
   } finally {
     busy = false;
@@ -565,7 +538,11 @@ async function exportProgram(event) {
         download(page,filename+(pageCount>1 ? '-'+(i+1) : '')+'.png',pageCount>1 ? output : null);
       }
     }
-    set('services-export-status',output.childElementCount ? 'Scarica le immagini del periodo qui sotto.' : 'Programma pronto.');
+    if (output.childElementCount) set('services-export-status','Scarica le immagini del periodo qui sotto.');
+    else {
+      byId('services-export-dialog').close();
+      notice('Programma scaricato.');
+    }
   } catch (error) {
     set('services-export-status',error.message);
   } finally {
@@ -576,11 +553,29 @@ async function exportProgram(event) {
   }
 }
 
-export function initServices(account) {
-  preferencesKey = 'agenda.services.contacts.' + keyOf(account);
-  try { Object.assign(contacts, JSON.parse(localStorage.getItem(preferencesKey) || '{}')); } catch {}
+export function initServices() {
   byId('services-page').hidden = false;
-  byId('services-manage').hidden = !isAdmin();
+  document.body.append(byId('notice'));
+  const tooltip = make('div', '', 'services-person-tooltip');
+  tooltip.id = 'services-person-tooltip';
+  tooltip.setAttribute('role','tooltip');
+  tooltip.hidden = true;
+  document.body.append(tooltip);
+  window.addEventListener('scroll', closePersonTooltip, true);
+  window.addEventListener('resize', closePersonTooltip);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closePersonTooltip(); });
+  const catalogDialog = byId('catalog-dialog');
+  byId('services-edit-people').hidden = !isAdmin();
+  byId('services-edit-people').onclick = () => document.querySelector('[data-catalog="speaker"]').click();
+  catalogDialog.addEventListener('close', async () => {
+    try {
+      const [names] = await Promise.all([jsonApi('/api/catalog'), refreshSettings()]);
+      catalog = names;
+      renderPeople();
+    } catch (error) { notice(error.message,'error'); }
+  });
+  const exportDialog = byId('services-export-dialog');
+  byId('services-export-open').onclick = () => exportDialog.showModal();
   const monthSelect = byId('services-month');
   const labels = new Intl.DateTimeFormat('it-IT',{month:'long',timeZone:'UTC'});
   for (let i=0; i<12; i++) {
@@ -599,13 +594,8 @@ export function initServices(account) {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   byId('services-search').oninput = renderPeople;
-  byId('services-restore-people').onclick = () => {
-    for (const [name, contact] of Object.entries(contacts)) if (contact.hidden) updateContact(name, {hidden:false});
-    renderPeople();
-  };
   const refreshWhenIdle = () => {
-    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') &&
-        !document.querySelector('.services-person[open]')) load();
+    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open) load();
   };
   document.addEventListener('visibilitychange', refreshWhenIdle);
   window.addEventListener('focus', refreshWhenIdle);
@@ -620,11 +610,6 @@ export function initServices(account) {
       byId('services-from').value = from;
       byId('services-to').value = to;
     }
-  };
-  byId('services-person-form').onsubmit = async event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (await changeRoster(Object.fromEntries(new FormData(form)))) form.reset();
   };
   window.addEventListener('beforeunload',event=>{
     if (drafts.size) { event.preventDefault(); event.returnValue = true; }

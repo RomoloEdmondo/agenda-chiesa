@@ -386,7 +386,7 @@ function renderTeam(list) {
 function render() {
   const list = sorted(events.filter(matches));
   listPage = Math.min(listPage,Math.max(1,Math.ceil(list.length/pageSize)));
-  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',document.body.dataset.page !== 'services' && b.dataset.view===view));
   for (const name of ['agenda','prep','team']) $(name).hidden = name!==view;
   $('new-event').hidden = view!=='agenda' || !mayEdit();
   $('team-filter-presets').hidden = false;
@@ -472,7 +472,7 @@ function mountColorChoices(root) {
 
 function catalogNames(kind) {
   const entries = catalog.filter(entry=>entry.kind===kind);
-  const names = kind==='type' ? [...types,...events.map(event=>event.type)] : events.flatMap(speakers);
+  const names = kind==='type' ? [...types,...events.map(event=>event.type)] : [];
   const byKey = new Map(names.filter(Boolean).map(name=>[nameKey(name),name]));
   for (const entry of entries) {
     const name = catalogName(entry);
@@ -1674,6 +1674,10 @@ document.addEventListener('click',event=>{
   const control = event.target.closest('button[data-view],button[data-event],button[data-new-date]');
   if (!control) return;
   if (control.dataset.view) {
+    if (document.body.dataset.page === 'services') {
+      location.href = './#'+control.dataset.view;
+      return;
+    }
     const target = new URL(location.href);
     target.search = '';
     target.hash = control.dataset.view;

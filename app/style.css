@@ -2135,7 +2135,8 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
 }
 .catalog-menu-items > .services-menu-link:hover { background: #eaf3fa; }
 .services-menu-link .action-icon { width: 18px; height: 18px; }
-body[data-page="services"] #protected-app > :is(.top, .wrap) { display: none; }
+body[data-page="services"] #protected-app > .wrap { display: none; }
+body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 #services-page { flex: 1; background: #edf3f7; color: #1b364c; }
 .services-wrap { width: min(100%, 1400px); margin-inline: auto; padding: 24px clamp(14px, 4vw, 46px) 48px; }
 .services-hero, .services-toolbar, .services-list-head {
@@ -2185,23 +2186,8 @@ body[data-page="services"] #protected-app > :is(.top, .wrap) { display: none; }
 .services-fields, .services-range { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
 .services-fields input, .services-range input { width: 100%; }
 #services-page .services-fields input[data-missing] { border-color: #bb8b4a; background: #fffaf1; }
-.services-panel > label, #services-export, #services-person-form { display: grid; gap: 8px; margin-top: 10px; }
+.services-panel > label, #services-export { display: grid; gap: 8px; margin-top: 10px; }
 #services-people { max-height: min(40vh,340px); overflow: auto; margin: 8px -3px 0; padding: 2px 3px; }
-.services-person-row { position: relative; }
-.services-person + .services-person-preview { display: none; }
-.services-person { border-bottom: 1px solid #e4ecf1; }
-.services-person summary, #services-manage summary {
-  cursor: pointer; min-height: 44px; padding: 10px 4px; color: #285879; font-weight: 650; overflow-wrap: anywhere;
-}
-.services-person summary:hover, .services-person summary:focus-visible { background: #edf5fa; border-radius: 6px; }
-.services-person-info, .services-person-preview { padding: 8px; border-radius: 8px; background: #f0f5fa; }
-.services-person-info p, .services-person-preview p { margin: 2px 0 5px; }
-.services-person-info strong, .services-person-preview strong { display: block; color: #294d6a; }
-.services-person-info button { display: block; text-align: left; }
-@media (hover:hover) {
-  .services-person-row:has(.services-person:not([open]) > summary:hover) > .services-person-preview { display: block; }
-}
-#services-manage { border-top: 1px solid #dbe5ed; margin-top: 9px; }
 .services-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 #services-export-files { display: grid; gap: 5px; overflow-wrap: anywhere; font-size: .85rem; }
 #services-export-files a { color: #285879; padding-block: 4px; }
@@ -2254,9 +2240,6 @@ body[data-page="services"] #protected-app > :is(.top, .wrap) { display: none; }
 .services-fields label { font-size:.76rem; gap:2px; }
 #services-page .services-fields input { min-height:34px; padding-block:4px; }
 #services-page input.services-drop-target { outline:2px dashed #3375a4; background:#e9f4ff; outline-offset:1px; }
-.services-person summary[draggable="true"] { cursor:grab; }
-.services-person summary[draggable="true"]:active { cursor:grabbing; }
-.services-person-preview { margin-bottom:5px; }
 .services-contact-form { display:grid; gap:5px; margin-block:8px; }
 .services-contact-form input { width:100%; min-width:0; }
 @media (min-width:1180px) {
@@ -2267,16 +2250,37 @@ body[data-page="services"] #protected-app > :is(.top, .wrap) { display: none; }
   .services-event { grid-template-columns:46px minmax(0,1fr); gap:5px 8px; }
 }
 
-.services-export-top { align-self: center; max-width: 100%; }
-.services-export-top > summary {
-  display:flex; align-items:center; gap:8px; padding:8px 12px; min-height:44px;
-  color:#245476; font-weight:700; cursor:pointer; border:1px solid #c9dce8;
-  border-radius:9px; background:#fff;
-}
-.services-export-top > summary::-webkit-details-marker { display:none; }
-.services-export-top p { margin-top:5px; font-size:.82rem; }
 #admin-services-form fieldset { border:1px solid var(--line); border-radius:10px; padding:12px; }
 .admin-services-types { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); gap:8px; }
 .admin-services-types label { display:flex; align-items:center; gap:8px; padding:7px; color:inherit; }
 #catalog-email-form { border:1px solid var(--line); border-radius:10px; padding:12px; }
 .catalog-email-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* Programma servizi: comandi e rubrica */
+body[data-page="services"] .services-menu-link { background:#e9f2fa; }
+#services-export-dialog { width:min(440px,calc(100% - 24px)); }
+#services-export-dialog .dialog-head form { margin:0; }
+#services-export-dialog .account-content { padding:0 16px 16px; }
+#services-export-dialog input, #services-export-dialog select { min-width:0; width:100%; }
+#services-export-status:not(:empty) { margin-top:8px; }
+.services-people-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#services-page #services-edit-people { min-height:32px; width:34px; padding:4px; display:grid; place-items:center; }
+.services-person-row { display:flex; align-items:center; gap:4px; min-width:0; border-bottom:1px solid #e4ecf1; }
+#services-page .services-person-name, #services-page .services-person-mail {
+  min-height:32px; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:#285879;
+}
+#services-page .services-person-name { flex:1; min-width:0; text-align:left; font-size:.86rem; font-weight:650; overflow-wrap:anywhere; }
+#services-page .services-person-name[draggable="true"] { cursor:grab; }
+#services-page .services-person-mail { flex:0 0 34px; display:grid; place-items:center; }
+#services-page .services-person-mail .action-icon { width:17px; height:17px; }
+#services-page :is(.services-person-name,.services-person-mail):hover { background:#edf5fa; }
+.services-person-tooltip {
+  position:fixed; z-index:90; pointer-events:none; width:min(280px,calc(100vw - 16px));
+  padding:10px 12px; border:1px solid #466a87; border-radius:10px;
+  background:#173653; color:#f4f9fe; box-shadow:0 8px 18px #172f4840;
+  font-size:.82rem; line-height:1.35; overflow-wrap:anywhere;
+}
+.services-tooltip-row { display:grid; gap:2px; margin-top:7px; color:#d5e5f4; }
+@media (pointer:coarse) {
+  #services-page :is(.services-person-name,.services-person-mail,#services-edit-people) { min-height:40px; }
+}

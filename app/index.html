@@ -115,21 +115,8 @@
 <main id="services-page" hidden>
   <div class="services-wrap">
     <header class="services-hero">
-      <div><a class="services-back" href="./">‹ Torna all’Agenda</a><h1>Programma servizi</h1>
-      <p>Assegna Conduzione e Relatore agli appuntamenti della comunità.</p></div>
-      <details class="services-export-top">
-        <summary><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</summary>
-          <form id="services-export">
-            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
-            <div class="services-range" id="services-range" hidden>
-              <label>Dal<input id="services-from" type="date"></label>
-              <label>Al<input id="services-to" type="date"></label>
-            </div>
-            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
-          </form>
-          <p id="services-export-status" role="status"></p>
-          <div id="services-export-files"></div>
-      </details>
+      <h1>Programma servizi</h1>
+      <button type="button" class="plain action-with-icon" id="services-export-open" aria-haspopup="dialog"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</button>
     </header>
     <div class="services-toolbar">
       <div class="services-month-nav">
@@ -151,26 +138,32 @@
       </section>
       <aside class="services-sidebar" aria-label="Persone">
         <section class="services-panel" id="services-people-panel">
-          <h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone</h2>
-          <p>Trascina un nome su Conduzione o Relatore, oppure seleziona un campo e apri il nome.</p>
+          <div class="services-people-heading"><h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone</h2><button type="button" class="plain" id="services-edit-people" aria-label="Gestisci Relatori" title="Gestisci Relatori" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button></div>
+          <p>Trascina un nome su Conduzione o Relatore, oppure seleziona un campo e tocca il nome.</p>
           <label>Cerca una persona<input id="services-search" type="search" placeholder="Nome o cognome"></label>
           <datalist id="services-names"></datalist>
           <div id="services-people"></div>
-          <button type="button" class="plain" id="services-restore-people" hidden>Mostra persone nascoste</button>
-          <details id="services-manage" hidden><summary>Gestisci elenco condiviso</summary>
-            <form id="services-person-form">
-              <label>Nome<input name="firstName" required maxlength="100"></label>
-              <label>Cognome<input name="lastName" required maxlength="100"></label>
-              <button type="submit" class="plain">Aggiungi persona</button>
-            </form>
-            <p>Rimuovere un nome dall’elenco conserva gli incarichi già salvati.</p>
-          </details>
         </section>
 
       </aside>
     </div>
   </div>
 </main>
+<dialog id="services-export-dialog" aria-labelledby="services-export-title">
+  <div class="dialog-head"><h2 id="services-export-title">Esporta programma</h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
+  <div class="account-content">
+          <form id="services-export">
+            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
+            <div class="services-range" id="services-range" hidden>
+              <label>Dal<input id="services-from" type="date"></label>
+              <label>Al<input id="services-to" type="date"></label>
+            </div>
+            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
+          </form>
+          <p id="services-export-status" role="status"></p>
+          <div id="services-export-files"></div>
+  </div>
+</dialog>
 <footer class="church-footer">
   <div class="church-footer-inner">
     <span class="footer-brand"><img src="./simbolo-ruchheim.webp" width="32" height="25" alt="">Chiesa Evangelica Ruchheim</span>
