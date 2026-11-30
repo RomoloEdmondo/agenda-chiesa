@@ -1,4 +1,4 @@
-import {openAdminPanel} from './admin-page.js';
+import {activityLabels, mailStates, openAdminPanel} from './admin-page.js';
 import {initChurchTools} from './churchtools-import.js';
 import {initSystemStatus} from './system-status.js';
 import {agendaPdf,pdfLogoReady} from './agenda-pdf.js';
@@ -1053,7 +1053,6 @@ $('delete-event').onclick = async () => {
 
 const mailForm = $('mail-form');
 const mailDialog = $('mail-dialog');
-const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
 let mailRequest;
 
 function mailSummary(job) {
@@ -1094,31 +1093,6 @@ async function loadAdminMailHistory() {
   historyPager('mail-history',result,page=>{mailHistoryPage=page;return loadAdminMailHistory();});
 }
 
-const activityLabels = {
-  'event.create':'Evento creato',
-  'attachment.add':'Allegato caricato',
-  'series.create':'Serie creata',
-  'series.edit':'Serie modificata',
-  'series.delete':'Serie eliminata',
-  'attachment.delete':'Allegato rimosso',
-  'event.edit':'Evento modificato',
-  'event.delete':'Evento eliminato',
-  'speaker.add':'Relatore aggiunto',
-  'speaker.remove':'Relatore eliminato',
-  'type.add':'Tipo di evento aggiunto',
-  'type.remove':'Tipo di evento eliminato',
-  'type.color':'Colore del tipo di evento modificato',
-  'user.invite':'Invito creato',
-  'user.reset':'Reimpostazione password richiesta',
-  'user.disable':'Account disattivato',
-  'user.role':'Permessi modificati',
-  'mail.request':'Invio email richiesto',
-  'mail.schedule':'Email programmata',
-  'mail.cancel':'Invio email annullato',
-  'mail.sent':'Email inviata',
-  'mail.failed':'Invio email fallito',
-  'mail.unknown':'Esito invio email non confermato'
-};
 const activityTime = new Intl.DateTimeFormat('it-IT',{
   dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'
 });

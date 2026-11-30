@@ -1,4 +1,4 @@
-import {openAdminPanel} from './admin-page.js';
+import {isAdminPage, openAdminPanel} from './admin-page.js';
 import {isAdmin,jsonApi} from './session.js';
 import {API_BASE} from './config.js';
 const escape=value=>String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -48,7 +48,7 @@ export function initSystemStatus() {
           ['Migrazioni',number(m.migrations?.total)+' applicate'],['Registro attività',number(m.activity?.total)+' voci'],
           ['Ultima attività',timestamp(m.activity?.latest)]])+
           '<details class="system-technical"><summary>Identificativi e migrazioni</summary>'+facts([
-            ['ID database',db.id],['Ultima migrazione',m.migrations?.latest?.name],['Applicata il',m.migrations?.latest?.applied_at]])+'</details>')+
+            ['ID database',db.id],['Ultima migrazione',m.migrations?.latest?.name],['Applicata il',m.migrations?.latest?.applied_at]])+'</details>', 'system-database-panel')+
         panel('backend','Backend','Servizio, accessi e configurazione',facts([
           ['Piattaforma',data.backend.provider],['Worker',data.backend.name],
           ['Sicurezza password',data.configuration.passwordSecurity?'Configurata':'Da configurare'],
@@ -70,7 +70,7 @@ export function initSystemStatus() {
             ['Appuntamenti','GET /api/calendars/appointments'],['Dettaglio e assegnazioni','GET /api/events/{eventId}'],
             ['Calendari','GET /api/calendars'],['Servizi','GET /api/services'],
             ['Secret nel Worker','CHURCHTOOLS_API_TOKEN']])+
-          '<div class="system-links"><a href="https://cg-ruchheim.church.tools/" target="_blank" rel="noopener noreferrer">Apri ChurchTools ↗</a><a href="https://cg-ruchheim.church.tools/api" target="_blank" rel="noopener noreferrer">Documentazione API ↗</a></div></details>')+
+          '<div class="system-links"><a href="https://cg-ruchheim.church.tools/" target="_blank" rel="noopener noreferrer">Apri ChurchTools ↗</a><a href="https://cg-ruchheim.church.tools/api" target="_blank" rel="noopener noreferrer">Documentazione API ↗</a></div></details>', 'system-churchtools-panel')+
         panel('mail','Email e promemoria','Coda invii, esiti e consultazione dello storico',
           '<div class="system-service-summary"><span class="system-service-state" data-state="'+(data.mail?.configured?'ok':'warning')+'">'+(data.mail?.configured?'Configurazione valida':'Da verificare')+'</span><span>'+escape(data.mail?.provider || 'Google Apps Script')+'</span></div>'+
           '<div class="system-mail-counters">'+[
@@ -101,6 +101,7 @@ export function initSystemStatus() {
           '<p class="system-mail-hint">Traffico, consumi, limiti del piano, log del Worker e backup sono disponibili nel pannello Cloudflare.</p>')+
         '</div>'+
         (data.issues.length?'<p class="system-issue" role="status">Dati non disponibili: '+escape(data.issues.join(', '))+'.</p>':'');
+      document.getElementById('system-ct-import').hidden = isAdminPage();
       document.getElementById('system-ct-import').onclick=()=>{dialog.close();document.getElementById('open-churchtools').click();};
       document.getElementById('system-ct-check').onclick=async event=>{
         const button=event.currentTarget,output=document.getElementById('system-ct-health');
@@ -113,6 +114,13 @@ export function initSystemStatus() {
       document.getElementById('system-mail-panel').append(mailActions);
       content.querySelectorAll('.system-technical').forEach(el=>{el.open=expanded.includes(el.querySelector('summary').textContent);});
       message.textContent='';
+      const section = new URL(location.href).searchParams.get('sezione');
+      if (isAdminPage() && dialog.open && ['system-database-panel', 'system-churchtools-panel', 'system-mail-panel'].includes(section)) {
+        const panel = document.getElementById(section);
+        panel.tabIndex = -1;
+        panel.focus({preventScroll:true});
+        panel.scrollIntoView({block:'start'});
+      }
     } catch(error) {
       message.textContent=(content.childElementCount?'Dati precedenti: aggiornamento non riuscito. ':'')+
         (error.status===404?'Il backend è in aggiornamento. Riprova tra poco.':error.message);

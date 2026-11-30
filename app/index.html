@@ -60,7 +60,7 @@
     <div class="account-actions"><details id="admin-menu" hidden>
         <summary class="plain action-with-icon"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Admin</summary>
         <div class="panel admin-menu-items">
-          <a id="open-admin-page" class="admin-entry" href="./admin.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Panoramica Admin</a>
+          <a id="open-admin-page" class="admin-entry" href="./admin.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Area amministrazione</a>
           <button type="button" class="plain" id="manage-users" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v1"/></svg>Utenti</button>
           <button type="button" class="plain" id="open-series"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/></svg>Eventi ricorrenti</button>
           <button type="button" class="plain" id="open-churchtools"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Importa da ChurchTools</button>
@@ -137,40 +137,61 @@
         <h1 id="admin-page-title" tabindex="-1">Panoramica</h1>
         <p id="admin-page-description"></p>
       </header>
-      <section id="admin-overview" aria-label="Riepilogo amministrativo">
+      <section id="admin-overview" aria-label="Dashboard amministrativa">
         <div class="admin-health">
           <div><strong id="admin-health-status" data-state="loading">Verifica dei servizi…</strong><p id="admin-health-time" role="status"></p></div>
           <button type="button" class="plain" id="admin-refresh">Aggiorna dati</button>
         </div>
-        <dl class="admin-metrics">
-          <div><dt>Eventi in agenda</dt><dd id="admin-event-count">—</dd></div>
-          <div><dt>Utenti attivi</dt><dd id="admin-user-count">—</dd></div>
-          <div><dt>Voci nel registro</dt><dd id="admin-activity-count">—</dd></div>
-        </dl>
-        <section class="admin-storage" aria-labelledby="admin-storage-title">
-          <h2 id="admin-storage-title">Database e spazio</h2>
-          <div class="admin-storage-cards">
-            <article class="admin-storage-card">
-              <h3>Database D1</h3>
-              <strong id="admin-database-size">—</strong>
-              <p>Dimensione totale, inclusi allegati e indici</p>
-              <progress id="admin-database-chart" value="0" max="1" hidden aria-label="Dimensione del database a confronto con gli allegati"></progress>
-            </article>
-            <article class="admin-storage-card">
-              <h3>Allegati</h3>
-              <strong id="admin-attachment-size">—</strong>
-              <p id="admin-attachment-detail">File e limite app</p>
-              <progress id="admin-attachment-chart" value="0" max="1" hidden aria-label="Dimensione degli allegati a confronto con il database"></progress>
-            </article>
-          </div>
-          <p class="admin-storage-scale-note">Le due barre usano la stessa scala per confrontare le dimensioni.</p>
-          <div class="admin-storage-limit">
-            <label id="admin-storage-usage" for="admin-storage-meter">Spazio allegati</label>
-            <meter id="admin-storage-meter" min="0" max="100" low="75" high="90" optimum="0" value="0" hidden></meter>
-            <div class="admin-meter-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
-          </div>
-        </section>
-        <h2>Accesso rapido</h2>
+        <div class="admin-metrics">
+          <a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel"><span>Eventi in agenda</span><strong id="admin-event-count">—</strong></a>
+          <a data-admin-module="utenti" href="./admin.html?modulo=utenti"><span>Utenti attivi</span><strong id="admin-user-count">—</strong></a>
+          <a data-admin-module="attivita" href="./admin.html?modulo=attivita"><span>Voci nel registro</span><strong id="admin-activity-count">—</strong></a>
+          <a data-admin-module="email" href="./admin.html?modulo=email"><span>Email in attesa</span><strong id="admin-mail-pending">—</strong></a>
+        </div>
+        <div class="admin-dashboard-grid">
+          <section class="admin-widget admin-storage" aria-labelledby="admin-storage-title">
+            <header><h2 id="admin-storage-title">Database e spazio</h2><a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel">Dettagli</a></header>
+            <div class="admin-storage-cards">
+              <article class="admin-storage-card">
+                <h3 id="admin-database-label">Database D1</h3>
+                <strong id="admin-database-size">—</strong>
+                <p>Dimensione totale, inclusi allegati e indici</p>
+                <progress id="admin-database-chart" value="0" max="1" hidden aria-labelledby="admin-database-label"></progress>
+              </article>
+              <article class="admin-storage-card">
+                <h3 id="admin-attachment-label">Allegati</h3>
+                <strong id="admin-attachment-size">—</strong>
+                <p id="admin-attachment-detail">File e limite app</p>
+                <progress id="admin-attachment-chart" value="0" max="1" hidden aria-labelledby="admin-attachment-label"></progress>
+              </article>
+            </div>
+            <div class="admin-storage-limit">
+              <label id="admin-storage-usage" for="admin-storage-meter">Spazio allegati</label>
+              <meter id="admin-storage-meter" min="0" max="100" low="75" high="90" optimum="0" value="0" hidden></meter>
+              <div class="admin-meter-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+            </div>
+          </section>
+          <section class="admin-widget" aria-labelledby="admin-services-title">
+            <header><h2 id="admin-services-title">Stato dei servizi</h2><a data-admin-module="sistema" href="./admin.html?modulo=sistema">Diagnostica</a></header>
+            <ul class="admin-services">
+              <li><a data-admin-module="sistema" href="./admin.html?modulo=sistema"><span><strong>API e database</strong><small>Risposta del sistema e connessione D1</small></span><span class="admin-signal" id="admin-service-api">In verifica</span></a></li>
+              <li><a data-admin-module="backup" href="./admin.html?modulo=backup"><span><strong>Backup database</strong><small>Disponibilità dell’esportazione SQL</small></span><span class="admin-signal" id="admin-service-backup">In verifica</span></a></li>
+              <li><a data-admin-module="sistema" data-admin-section="system-churchtools-panel" href="./admin.html?modulo=sistema&amp;sezione=system-churchtools-panel"><span><strong>ChurchTools</strong><small>Configurazione del collegamento</small></span><span class="admin-signal" id="admin-service-churchtools">In verifica</span></a></li>
+              <li><a data-admin-module="sistema" data-admin-section="system-mail-panel" href="./admin.html?modulo=sistema&amp;sezione=system-mail-panel"><span><strong>Email e promemoria</strong><small>Configurazione del servizio di invio</small></span><span class="admin-signal" id="admin-service-mail">In verifica</span></a></li>
+            </ul>
+          </section>
+          <section class="admin-widget" aria-labelledby="admin-recent-activity-title">
+            <header><h2 id="admin-recent-activity-title">Ultime attività</h2><a data-admin-module="attivita" href="./admin.html?modulo=attivita">Apri registro</a></header>
+            <p class="admin-feed-message" id="admin-recent-activity-message" role="status">Caricamento…</p>
+            <ol class="admin-feed" id="admin-recent-activity"></ol>
+          </section>
+          <section class="admin-widget" aria-labelledby="admin-recent-mail-title">
+            <header><h2 id="admin-recent-mail-title">Ultime email</h2><a data-admin-module="email" href="./admin.html?modulo=email">Apri storico</a></header>
+            <p class="admin-feed-message" id="admin-recent-mail-message" role="status">Caricamento…</p>
+            <ol class="admin-feed" id="admin-recent-mail"></ol>
+          </section>
+        </div>
+        <h2 class="admin-quick-heading">Accesso rapido</h2>
         <div id="admin-quick-links" class="admin-quick-links"></div>
       </section>
       <div id="admin-module-content"></div>

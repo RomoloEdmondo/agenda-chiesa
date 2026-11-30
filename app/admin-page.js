@@ -1,5 +1,33 @@
 import {isAdmin, jsonApi} from './session.js';
 
+export const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
+
+export const activityLabels = {
+  'event.create':'Evento creato',
+  'attachment.add':'Allegato caricato',
+  'series.create':'Serie creata',
+  'series.edit':'Serie modificata',
+  'series.delete':'Serie eliminata',
+  'attachment.delete':'Allegato rimosso',
+  'event.edit':'Evento modificato',
+  'event.delete':'Evento eliminato',
+  'speaker.add':'Relatore aggiunto',
+  'speaker.remove':'Relatore eliminato',
+  'type.add':'Tipo di evento aggiunto',
+  'type.remove':'Tipo di evento eliminato',
+  'type.color':'Colore del tipo di evento modificato',
+  'user.invite':'Invito creato',
+  'user.reset':'Reimpostazione password richiesta',
+  'user.disable':'Account disattivato',
+  'user.role':'Permessi modificati',
+  'mail.request':'Invio email richiesto',
+  'mail.schedule':'Email programmata',
+  'mail.cancel':'Invio email annullato',
+  'mail.sent':'Email inviata',
+  'mail.failed':'Invio email fallito',
+  'mail.unknown':'Esito invio email non confermato'
+};
+
 const byId = id => document.getElementById(id);
 const modules = {
   panoramica: {title: 'Panoramica', description: 'Controlla lo stato dell’Agenda e apri le funzioni di gestione.'},
@@ -94,6 +122,53 @@ function renderStorage(data) {
   }
 }
 
+const berlinTime = new Intl.DateTimeFormat('it-IT', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin'
+});
+
+function timestamp(value) {
+  if (value == null) return '';
+  const date = new Date(typeof value === 'number' ? value * 1000 : value);
+  return Number.isNaN(date.getTime()) ? '' : berlinTime.format(date);
+}
+
+function showSignal(id, ready, labels) {
+  const signal = byId(id);
+  signal.dataset.state = ready == null ? 'unknown' : ready ? 'ok' : 'warning';
+  signal.textContent = ready == null ? 'Non disponibile' : labels[ready ? 0 : 1];
+}
+
+function renderFeed(id, entries, key, describe, emptyMessage) {
+  const list = byId(id);
+  const message = byId(id + '-message');
+  message.hidden = Boolean(entries?.length);
+  message.textContent = entries ? emptyMessage : 'Dati non disponibili. Usa “Aggiorna dati” per riprovare.';
+  const rows = (entries ?? []).slice(0, 2).map(entry => {
+    const {title, detail, state} = describe(entry);
+    const row = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = moduleUrl(key).href;
+    link.dataset.adminModule = key;
+    const text = document.createElement('span');
+    const label = document.createElement('strong');
+    const meta = document.createElement('small');
+    label.textContent = title;
+    meta.textContent = detail;
+    text.append(label, meta);
+    link.append(text);
+    if (state) {
+      const badge = document.createElement('span');
+      badge.className = 'admin-signal';
+      badge.dataset.state = entry.status === 'sent' ? 'ok' : ['failed', 'unknown'].includes(entry.status) ? 'warning' : 'unknown';
+      badge.textContent = state;
+      link.append(badge);
+    }
+    row.append(link);
+    return row;
+  });
+  list.replaceChildren(...rows);
+}
+
 async function refreshOverview() {
   if (!isAdmin() || loadingOverview) return;
   loadingOverview = true;
@@ -103,21 +178,35 @@ async function refreshOverview() {
   refresh.disabled = true;
   time.textContent = 'Aggiornamento in corso…';
   try {
-    const data = await jsonApi('/api/system');
-    const metrics = data.metrics;
-    const healthy = data.status === 'ok';
+    const [system, backup, activity, mail] = await Promise.allSettled([
+      jsonApi('/api/system'), jsonApi('/api/backups'),
+      jsonApi('/api/activity?page=1'), jsonApi('/api/mail?view=history&page=1')
+    ]);
+    const data = system.value;
+    const healthy = data?.status === 'ok';
     status.dataset.state = healthy ? 'ok' : 'warning';
-    status.textContent = healthy ? 'Servizi operativi' : 'Verifica parziale dei servizi';
-    const checkedAt = new Date(typeof data.checkedAt === 'number' ? data.checkedAt * 1000 : data.checkedAt);
-    time.textContent = Number.isNaN(checkedAt.getTime()) ? '' : 'Ultimo controllo ' + checkedAt.toLocaleString('it-IT');
+    status.textContent = data ? (healthy ? 'Sistema operativo' : 'Verifica parziale del sistema') : 'Stato sistema non disponibile';
+    const checkedAt = timestamp(data?.checkedAt);
+    time.textContent = checkedAt ? 'Ultimo controllo ' + checkedAt : '';
+    const metrics = data?.metrics;
     byId('admin-event-count').textContent = formatValue(metrics?.events?.total);
     byId('admin-user-count').textContent = formatValue(metrics?.users?.active);
-    renderStorage(data);
     byId('admin-activity-count').textContent = formatValue(metrics?.activity?.total);
-  } catch (error) {
-    status.dataset.state = 'warning';
-    status.textContent = 'Riepilogo non disponibile';
-    time.textContent = error.message;
+    byId('admin-mail-pending').textContent = formatValue(metrics?.mail?.pending);
+    renderStorage(data ?? {});
+    showSignal('admin-service-api', data ? healthy && data.database?.status === 'ok' : null, ['Operativo', 'Da verificare']);
+    showSignal('admin-service-backup', backup.value?.configured, ['Pronto', 'Da configurare']);
+    showSignal('admin-service-churchtools', data?.churchtools?.configured, ['Configurato', 'Da configurare']);
+    showSignal('admin-service-mail', data?.mail?.configured ?? data?.configuration?.email, ['Configurato', 'Da configurare']);
+    renderFeed('admin-recent-activity', activity.value?.entries, 'attivita', entry => ({
+      title: activityLabels[entry.action] ?? entry.action,
+      detail: [entry.target, entry.actor, timestamp(entry.time)].filter(Boolean).join(' · ')
+    }), 'Nessuna attività registrata.');
+    renderFeed('admin-recent-mail', mail.value?.jobs, 'email', job => ({
+      title: job.subject || 'Email senza oggetto',
+      detail: [job.recipient, timestamp(job.claimed ?? job.due)].filter(Boolean).join(' · '),
+      state: mailStates[job.status] || 'Stato sconosciuto'
+    }), 'Nessuna email nello storico.');
   } finally {
     refresh.disabled = false;
     loadingOverview = false;
@@ -185,6 +274,7 @@ export function initAdminPage() {
   workspace.addEventListener('click', event => {
     const link = event.target.closest('a[data-admin-module]');
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.dataset.adminSection) return;
     event.preventDefault();
     navigate(link.dataset.adminModule, true, true);
   });
