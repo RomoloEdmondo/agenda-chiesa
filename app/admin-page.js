@@ -1,3 +1,4 @@
+import {serviceTypeKey, shownInServices} from './service-settings.js';
 import {isAdmin, jsonApi} from './session.js';
 
 export const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
@@ -34,6 +35,7 @@ const modules = {
   sistema: {title: 'Stato sistema', trigger: 'open-system', panel: 'system-dialog', description: 'Controlla API, database, spazio degli allegati e servizi collegati.'},
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
+  servizi: {title: 'Programma servizi', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
   backup: {title: 'Backup database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Verifica la configurazione ed esporta una copia del database.'},
   email: {title: 'Storico email', trigger: 'open-mail-history', panel: 'mail-history-dialog', description: 'Consulta lo storico degli invii e dei promemoria.'}
 };
@@ -249,6 +251,7 @@ function navigate(key, updateUrl, focus) {
   if (key === activeModule) return;
   showModule(key, {updateUrl, focus});
   if (key === overview) refreshOverview();
+  else if (modules[key].open) modules[key].open();
   else byId(modules[key].trigger).click();
   if (focus) byId('admin-page-title').focus({preventScroll: true});
 }
@@ -288,6 +291,55 @@ function initAdminTheme(workspace) {
       // Storage may be disabled in the browser.
     }
   });
+}
+
+async function loadServiceVisibility() {
+  const target = byId('admin-services-types');
+  const message = byId('admin-services-status');
+  const save = byId('admin-services-save');
+  const form = byId('admin-services-form');
+  target.replaceChildren();
+  save.disabled = true;
+  message.textContent = 'Caricamento dei tipi di evento…';
+  try {
+    const [settings, catalog, events] = await Promise.all([
+      jsonApi('/api/service-settings'), jsonApi('/api/catalog'), jsonApi('/api/events')
+    ]);
+    const names = new Map();
+    for (const name of [...events.map(event => event.type), ...catalog.filter(entry => entry.kind === 'type' && !entry.removed).map(entry => entry.firstName)]) {
+      if (name) names.set(serviceTypeKey(name), name);
+    }
+    const checks = [...names.values()].sort((a,b) => a.localeCompare(b,'it')).map(type => {
+      const label = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.value = type;
+      check.checked = shownInServices(type, settings.visibility ?? {});
+      label.append(check, type);
+      target.append(label);
+      return check;
+    });
+    message.textContent = checks.length ? '' : 'Nessun tipo di evento disponibile.';
+    save.disabled = !checks.length;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      save.disabled = true;
+      const entries = checks.map(check => ({type:check.value, visible:check.checked}));
+      checks.forEach(check => { check.disabled = true; });
+      try {
+        await jsonApi('/api/service-settings', {kind:'visibility',entries});
+        message.textContent = 'Visibilità aggiornata.';
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        checks.forEach(check => { check.disabled = false; });
+        save.disabled = false;
+      }
+    };
+  } catch (error) {
+    message.textContent = error.message;
+  }
 }
 
 export function initAdminPage() {

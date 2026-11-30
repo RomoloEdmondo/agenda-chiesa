@@ -1,3 +1,4 @@
+import {shownInServices} from './service-settings.js';
 import {calendarEventColor} from './event-types.js';
 import {apiFetch, isAdmin, jsonApi, mayEdit} from './session.js';
 import {agendaPdf, pdfLogoReady} from './agenda-pdf.js';
@@ -28,6 +29,10 @@ const exportUrls = [];
 let month;
 let events = [];
 let catalog = [];
+let visibility = {};
+let speakerEmails = new Map();
+let refreshing = false;
+let lastRefresh = 0;
 let ready = false;
 let busy = false;
 let rosterBusy = false;
@@ -57,6 +62,7 @@ function selectMonth(value) {
   byId('services-next').disabled = month === '9999-12';
   lastInput = null;
   renderEvents();
+  if (ready) load();
 }
 
 function stepMonth(delta) {
@@ -65,8 +71,8 @@ function stepMonth(delta) {
   selectMonth(date.toISOString().slice(0,7));
 }
 
-function forPeriod(from, to) {
-  return events.filter(event => event.date && event.date <= to && (event.end || event.date) >= from).sort(sortedEvents);
+function forPeriod(from, to, source = events) {
+  return source.filter(event => shownInServices(event.type, visibility) && event.date && event.date <= to && (event.end || event.date) >= from).sort(sortedEvents);
 }
 
 function showCounts() {
@@ -169,7 +175,7 @@ function updateContact(name, patch) {
   const key = keyOf(name);
   const updated = {...contacts[key], ...patch};
   try {
-    localStorage.setItem(preferencesKey, JSON.stringify({...contacts, [key]:updated}));
+    localStorage.setItem(preferencesKey, JSON.stringify({...contacts, [key]:{hidden:updated.hidden}}));
     contacts[key] = updated;
     return true;
   } catch {
@@ -179,29 +185,12 @@ function updateContact(name, patch) {
 }
 
 function appendContactControls(panel, person) {
-  const contact = contacts[keyOf(person.name)];
-  const form = make('form', '', 'services-contact-form');
-  const label = make('label', 'Email');
-  const input = make('input');
-  input.type = 'email';
-  input.maxLength = 254;
-  input.placeholder = 'nome@esempio.it';
-  input.value = contact?.email || '';
-  label.append(input);
-  const saveButton = make('button', 'Salva email', 'plain');
   const sendButton = make('button', 'Invia programma del mese', 'primary');
   sendButton.type = 'button';
-  sendButton.disabled = !contact?.email;
-  form.append(label, saveButton, sendButton);
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (updateContact(person.name, {email:input.value.trim()})) {
-      sendButton.disabled = !input.value.trim();
-      set('services-status', 'Indirizzo salvato in questo browser.');
-    }
-  };
+  sendButton.disabled = !speakerEmails.has(keyOf(person.name));
   sendButton.onclick = () => sendProgram(person, sendButton);
-  panel.append(form);
+  panel.append(sendButton);
+  if (sendButton.disabled) panel.append(make('p', 'Aggiungi l’indirizzo nella sezione Relatori.'));
   const remove = make('button', isAdmin() && person.shared ? 'Rimuovi dall’elenco condiviso' : 'Nascondi dall’elenco', 'plain');
   remove.type = 'button';
   remove.onclick = async () => {
@@ -216,21 +205,21 @@ function appendContactControls(panel, person) {
 }
 
 async function sendProgram(person, button) {
-  const email = contacts[keyOf(person.name)]?.email;
-  if (!mayEdit() || !email || button.disabled) return;
+  if (!mayEdit() || button.disabled) return;
   if (drafts.size || busy) {
     set('services-status', 'Salva le assegnazioni prima di inviare il programma.');
     return;
   }
   const period = month;
   const subject = 'Programma servizi · '+monthTitle(period);
-  if (!confirm('Inviare '+subject+' a '+person.name+' ('+email+')?')) return;
   button.disabled = true;
   set('services-status', 'Preparazione del programma da inviare…');
   try {
     const [from,to] = monthBounds(period);
-    const latest = await getCalendar();
-    const items = latest.filter(event => !isCancelled(event) && event.date && event.date <= to && (event.end || event.date) >= from).sort(sortedEvents);
+    const [latest] = await Promise.all([getCalendar(), refreshSettings()]);
+    const email = speakerEmails.get(keyOf(person.name));
+    if (!email) throw new Error('Nessuna email salvata in Relatori per questa persona.');
+    const items = forPeriod(from, to, latest).filter(event => !isCancelled(event));
     if (!items.length) throw new Error('Nessun appuntamento da inviare per questo mese.');
     const personal = event => roles.filter(([key]) => keyOf(event[key]) === keyOf(person.name));
     const schedule = event => [dateText(event.date), displayTime(event), event.title].filter(Boolean).join(' · ');
@@ -246,6 +235,10 @@ async function sendProgram(person, button) {
     const fallback = greeting+own+'\n\nProgramma completo nell’Agenda: '+url.href+signature;
     const body = full.length <= 6000 ? full : fallback;
     if (body.length > 6000) throw new Error('Il riepilogo è troppo lungo per il servizio email.');
+    if (!confirm('Inviare '+subject+' a '+person.name+' ('+email+')?')) {
+      set('services-status', 'Invio annullato.');
+      return;
+    }
     const result = await jsonApi('/api/mail', {id:crypto.randomUUID(), action:'send', to:email, subject, body});
     const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
     set('services-status', messages[result.status] || messages.unknown);
@@ -353,34 +346,45 @@ async function getCalendar() {
   return fresh;
 }
 
+async function refreshSettings() {
+  const result = await jsonApi('/api/service-settings');
+  visibility = result.visibility ?? {};
+  speakerEmails = new Map((result.contacts ?? []).map(({name,email}) => [name,email]));
+}
+
 async function load() {
-  if (busy) return;
-  if (drafts.size && !confirm('Ricaricare il calendario e scartare le assegnazioni non salvate?')) return;
-  busy = true;
-  byId('services-refresh').disabled = true;
-  set('services-status', 'Caricamento del calendario…');
+  if (busy || refreshing || drafts.size || document.hidden) return;
+  refreshing = true;
+  if (!ready) set('services-status', 'Caricamento del calendario…');
   try {
-    const [calendar, names] = await Promise.allSettled([getCalendar(), jsonApi('/api/catalog')]);
+    const [calendar, names, rules] = await Promise.allSettled([
+      getCalendar(), jsonApi('/api/catalog'), refreshSettings()
+    ]);
+    if (busy) return;
     if (calendar.status === 'rejected') throw calendar.reason;
+    if (drafts.size) return;
+    const nextCatalog = names.status === 'fulfilled' ? names.value : catalog;
+    const nextSnapshot = JSON.stringify([calendar.value, nextCatalog, visibility, [...speakerEmails]]);
+    const changed = nextSnapshot !== lastRefresh;
+    const first = !ready;
     events = calendar.value;
+    catalog = nextCatalog;
+    lastRefresh = nextSnapshot;
     ready = true;
-    drafts.clear();
-    if (names.status === 'fulfilled') catalog = names.value;
-    set('services-status', names.status === 'rejected' ? 'Elenco condiviso non disponibile. Puoi usare i nomi già presenti nel calendario.' : mayEdit() ? '' : 'Il tuo account può consultare ed esportare il programma.');
-    renderPeople();
+    if (first) set('services-status', mayEdit() ? '' : 'Il tuo account può consultare ed esportare il programma.');
+    if (rules.status === 'rejected' && first) set('services-status', 'Impostazioni condivise temporaneamente non disponibili.');
+    if (changed) {
+      renderEvents();
+      renderPeople();
+    }
   } catch (error) {
-    set('services-status', error.message);
-  } finally {
-    busy = false;
-    byId('services-refresh').disabled = false;
-    renderEvents();
-  }
+    if (!ready) set('services-status', error.message);
+  } finally { refreshing = false; }
 }
 
 async function save() {
   if (!drafts.size || !mayEdit() || busy) return;
   busy = true;
-  byId('services-refresh').disabled = true;
   set('services-status', 'Salvataggio delle assegnazioni…');
   renderEvents();
   let savedCount = 0;
@@ -438,7 +442,6 @@ async function save() {
     renderPeople();
   } finally {
     busy = false;
-    byId('services-refresh').disabled = false;
     renderEvents();
   }
 }
@@ -515,7 +518,6 @@ async function exportProgram(event) {
     return;
   }
   busy = true;
-  byId('services-refresh').disabled = true;
   renderEvents();
   const buttons = [...event.currentTarget.querySelectorAll('button')];
   for (const button of buttons) button.disabled = true;
@@ -524,7 +526,8 @@ async function exportProgram(event) {
   exportUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   set('services-export-status','Preparazione del programma…');
   try {
-    events = await getCalendar();
+    const [fresh] = await Promise.all([getCalendar(), refreshSettings()]);
+    events = fresh;
     const items = forPeriod(from,to);
     if (!items.length) {
       set('services-export-status','Nessun appuntamento nel periodo selezionato.');
@@ -567,7 +570,6 @@ async function exportProgram(event) {
     set('services-export-status',error.message);
   } finally {
     busy = false;
-    byId('services-refresh').disabled = false;
     for (const button of buttons) button.disabled = false;
     renderEvents();
     renderPeople();
@@ -601,7 +603,13 @@ export function initServices(account) {
     for (const [name, contact] of Object.entries(contacts)) if (contact.hidden) updateContact(name, {hidden:false});
     renderPeople();
   };
-  byId('services-refresh').onclick = load;
+  const refreshWhenIdle = () => {
+    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') &&
+        !document.querySelector('.services-person[open]')) load();
+  };
+  document.addEventListener('visibilitychange', refreshWhenIdle);
+  window.addEventListener('focus', refreshWhenIdle);
+  setInterval(refreshWhenIdle, 45000);
   byId('services-save').onclick = save;
   byId('services-export').onsubmit = exportProgram;
   byId('services-export-scope').onchange = event => {

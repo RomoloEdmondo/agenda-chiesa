@@ -501,11 +501,15 @@ function catalogColorPicker(name) {
       '"><span class="color-swatch" data-color="'+color+'" aria-hidden="true"></span></button>').join('')+'</div></details>';
 }
 
+let emailSpeaker = '';
+let emailRequest = 0;
+
 function renderCatalog() {
   const names = catalogNames(catalogKind);
   $('catalog-list').innerHTML = names.length ? names.map(name=>'<li class="account-row"><span>'+escape(name)+
     '</span><div class="catalog-actions">'+(catalogKind==='type' ? (isAdmin() ? catalogColorPicker(name) :
       '<span class="color-swatch" data-color="'+typeColor(name)+'" aria-label="'+palette[typeColor(name)]+'"></span>') : '')+
+    (isAdmin() && catalogKind==='speaker' ? '<button type="button" class="plain" data-speaker-email="'+escape(name)+'">Email</button>' : '')+
     (isAdmin() ? '<button type="button" class="icon-button delete-icon" data-remove="'+escape(name)+
     '" aria-label="Rimuovi '+escape(name)+'" title="Rimuovi '+escape(name)+'"></button>' : '')+'</div></li>').join('')
     : '<li class="muted">Nessuna voce presente.</li>';
@@ -527,6 +531,28 @@ function catalogBusy(busy) {
 
 $('catalog-list').onclick = async event => {
   if (!isAdmin()) return;
+  const emailButton = event.target.closest('[data-speaker-email]');
+  if (emailButton) {
+    const form = $('catalog-email-form');
+    const request = ++emailRequest;
+    form.hidden = true;
+    $('catalog-message').textContent = 'Caricamento indirizzo…';
+    try {
+      const result = await jsonApi('/api/service-settings');
+      if (request !== emailRequest || catalogKind !== 'speaker') return;
+      emailSpeaker = emailButton.dataset.speakerEmail;
+      $('catalog-form').hidden = true;
+      $('catalog-add').setAttribute('aria-expanded','false');
+      $('catalog-email-name').textContent = emailSpeaker;
+      form.elements.email.value = (result.contacts ?? []).find(contact => contact.name === nameKey(emailSpeaker))?.email || '';
+      form.hidden = false;
+      form.elements.email.focus();
+      $('catalog-message').textContent = '';
+    } catch (error) {
+      if (request === emailRequest) $('catalog-message').textContent = error.message;
+    }
+    return;
+  }
   const swatch = event.target.closest('[data-pick-color]');
   if (swatch && !$('catalog-save').disabled) {
     const picker = swatch.closest('[data-color-type]');
@@ -566,7 +592,34 @@ $('catalog-list').onclick = async event => {
   }
 };
 
+function hideCatalogEmail() {
+  emailRequest++;
+  $('catalog-email-form').hidden = true;
+}
+
+$('catalog-email-cancel').onclick = hideCatalogEmail;
+$('catalog-email-form').onsubmit = async event => {
+  event.preventDefault();
+  if (!isAdmin() || !emailSpeaker) return;
+  const form = event.currentTarget;
+  const submit = form.querySelector('[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  catalogBusy(true);
+  try {
+    await jsonApi('/api/service-settings', {kind:'speaker',name:emailSpeaker,email:form.elements.email.value.trim()});
+    hideCatalogEmail();
+    $('catalog-message').textContent = 'Indirizzo aggiornato.';
+  } catch (error) {
+    $('catalog-message').textContent = error.message;
+  } finally {
+    submit.disabled = false;
+    catalogBusy(false);
+  }
+};
+
 function openCatalog(kind) {
+  hideCatalogEmail();
   catalogKind = kind;
   $('catalog-add').hidden = !isAdmin();
   const isSpeaker = kind==='speaker';
@@ -598,6 +651,7 @@ document.querySelectorAll('[data-catalog]').forEach(button=>{
 });
 $('catalog-add').onclick = () => {
   if (!isAdmin()) return;
+  hideCatalogEmail();
   $('catalog-form').hidden = false;
   $('catalog-add').setAttribute('aria-expanded','true');
   $('catalog-form').elements.firstName.focus();

@@ -117,7 +117,19 @@
     <header class="services-hero">
       <div><a class="services-back" href="./">‹ Torna all’Agenda</a><h1>Programma servizi</h1>
       <p>Assegna Conduzione e Relatore agli appuntamenti della comunità.</p></div>
-      <button type="button" class="plain" id="services-refresh">Aggiorna calendario</button>
+      <details class="services-export-top">
+        <summary><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</summary>
+          <form id="services-export">
+            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
+            <div class="services-range" id="services-range" hidden>
+              <label>Dal<input id="services-from" type="date"></label>
+              <label>Al<input id="services-to" type="date"></label>
+            </div>
+            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
+          </form>
+          <p id="services-export-status" role="status"></p>
+          <div id="services-export-files"></div>
+      </details>
     </header>
     <div class="services-toolbar">
       <div class="services-month-nav">
@@ -137,7 +149,7 @@
         <button type="button" class="primary" id="services-save" disabled>Salva assegnazioni</button></div>
         <div id="services-events" class="services-events"></div>
       </section>
-      <aside class="services-sidebar" aria-label="Persone ed esportazioni">
+      <aside class="services-sidebar" aria-label="Persone">
         <section class="services-panel" id="services-people-panel">
           <h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone</h2>
           <p>Trascina un nome su Conduzione o Relatore, oppure seleziona un campo e apri il nome.</p>
@@ -154,19 +166,7 @@
             <p>Rimuovere un nome dall’elenco conserva gli incarichi già salvati.</p>
           </details>
         </section>
-        <section class="services-panel">
-          <h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</h2>
-          <form id="services-export">
-            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
-            <div class="services-range" id="services-range" hidden>
-              <label>Dal<input id="services-from" type="date"></label>
-              <label>Al<input id="services-to" type="date"></label>
-            </div>
-            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
-          </form>
-          <p id="services-export-status" role="status"></p>
-          <div id="services-export-files"></div>
-        </section>
+
       </aside>
     </div>
   </div>
@@ -267,6 +267,15 @@
         <div id="admin-quick-links" class="admin-quick-links"></div>
       </section>
       <div id="admin-module-content"></div>
+      <dialog id="admin-services-dialog" aria-label="Visibilità Programma servizi">
+        <div class="account-content">
+          <form id="admin-services-form">
+            <fieldset><legend>Tipi di evento visibili</legend><div id="admin-services-types" class="admin-services-types"></div></fieldset>
+            <p id="admin-services-status" role="status"></p>
+            <div><button type="submit" class="primary" id="admin-services-save" disabled>Salva visibilità</button></div>
+          </form>
+        </div>
+      </dialog>
     </div>
   </main>
 </section>
@@ -344,6 +353,12 @@
       <label id="catalog-last-label">Cognome<input name="lastName" maxlength="100"></label>
       <label id="catalog-color-label" hidden>Colore<select name="color"></select></label>
       <button class="primary success" id="catalog-save">Salva</button>
+    </form>
+    <form id="catalog-email-form" hidden>
+      <strong id="catalog-email-name"></strong>
+      <label>Email <input type="email" name="email" maxlength="254" autocomplete="off"></label>
+      <small>Lascia il campo vuoto per rimuovere l’indirizzo.</small>
+      <div class="catalog-email-actions"><button type="submit" class="primary">Salva email</button><button type="button" class="plain" id="catalog-email-cancel">Annulla</button></div>
     </form>
     <p id="catalog-message" role="status"></p>
     <ul id="catalog-list"></ul>
