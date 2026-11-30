@@ -131,7 +131,15 @@
     <a class="admin-return" href="./">‹ Torna all’agenda</a>
   </aside>
   <main class="admin-main">
-    <header class="admin-topbar"><span>Amministrazione <span aria-hidden="true">/</span> <strong id="admin-location"></strong></span><a href="./">Torna all’agenda</a></header>
+    <header class="admin-topbar"><span>Amministrazione <span aria-hidden="true">/</span> <strong id="admin-location"></strong></span>
+      <div class="admin-topbar-actions">
+        <a href="./">Torna all’agenda</a>
+        <button type="button" class="admin-theme-toggle" id="admin-theme-toggle" role="switch" aria-label="Tema scuro" aria-checked="true">
+          <span class="admin-theme-option" data-theme-option="light"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><span>Chiaro</span></span>
+          <span class="admin-theme-option" data-theme-option="dark"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><span>Scuro</span></span>
+        </button>
+      </div>
+    </header>
     <div class="admin-page">
       <header class="admin-page-heading">
         <h1 id="admin-page-title" tabindex="-1">Panoramica</h1>
@@ -139,59 +147,62 @@
       </header>
       <section id="admin-overview" aria-label="Dashboard amministrativa">
         <div class="admin-health">
-          <div><strong id="admin-health-status" data-state="loading">Verifica dei servizi…</strong><p id="admin-health-time" role="status"></p></div>
+          <div class="admin-health-heading"><span class="admin-symbol" data-tone="pulse" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><div><strong id="admin-health-status" data-state="loading">Verifica dei servizi…</strong><p id="admin-health-time" role="status"></p></div></div>
           <button type="button" class="plain" id="admin-refresh">Aggiorna dati</button>
         </div>
         <div class="admin-metrics">
-          <a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel"><span>Eventi in agenda</span><strong id="admin-event-count">—</strong></a>
-          <a data-admin-module="utenti" href="./admin.html?modulo=utenti"><span>Utenti attivi</span><strong id="admin-user-count">—</strong></a>
-          <a data-admin-module="attivita" href="./admin.html?modulo=attivita"><span>Voci nel registro</span><strong id="admin-activity-count">—</strong></a>
-          <a data-admin-module="email" href="./admin.html?modulo=email"><span>Email in attesa</span><strong id="admin-mail-pending">—</strong></a>
+          <a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel"><span class="admin-symbol" data-tone="calendar" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2m-8 3h2"/></svg></span><span class="admin-metric-caption">Eventi in agenda</span><strong id="admin-event-count">—</strong></a>
+          <a data-admin-module="utenti" href="./admin.html?modulo=utenti"><span class="admin-symbol" data-tone="users" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg></span><span class="admin-metric-caption">Utenti attivi</span><strong id="admin-user-count">—</strong></a>
+          <a data-admin-module="attivita" href="./admin.html?modulo=attivita"><span class="admin-symbol" data-tone="log" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg></span><span class="admin-metric-caption">Voci nel registro</span><strong id="admin-activity-count">—</strong></a>
+          <a data-admin-module="email" href="./admin.html?modulo=email"><span class="admin-symbol" data-tone="mail" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span class="admin-metric-caption">Email in attesa</span><strong id="admin-mail-pending">—</strong></a>
         </div>
         <div class="admin-dashboard-grid">
           <section class="admin-widget admin-storage" aria-labelledby="admin-storage-title">
-            <header><h2 id="admin-storage-title">Database e spazio</h2><a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel">Dettagli</a></header>
+            <header><h2 id="admin-storage-title"><span class="admin-symbol" data-tone="database" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span>Database e spazio</h2><a data-admin-module="sistema" data-admin-section="system-database-panel" href="./admin.html?modulo=sistema&amp;sezione=system-database-panel">Dettagli</a></header>
             <div class="admin-storage-cards">
               <article class="admin-storage-card">
-                <h3 id="admin-database-label">Database D1</h3>
+                <h3 id="admin-database-label"><span class="admin-symbol" data-tone="database" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span>Database D1</h3>
                 <strong id="admin-database-size">—</strong>
                 <p>Dimensione totale, inclusi allegati e indici</p>
                 <progress id="admin-database-chart" value="0" max="1" hidden aria-labelledby="admin-database-label"></progress>
               </article>
               <article class="admin-storage-card">
-                <h3 id="admin-attachment-label">Allegati</h3>
+                <h3 id="admin-attachment-label"><span class="admin-symbol" data-tone="attach" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 13 5.7-5.7a2 2 0 0 1 2.8 2.8l-7.8 7.8a3.5 3.5 0 0 1-5-5L13 4.7a5 5 0 0 1 7 7l-8 8"/></svg></span>Allegati</h3>
                 <strong id="admin-attachment-size">—</strong>
                 <p id="admin-attachment-detail">File e limite app</p>
                 <progress id="admin-attachment-chart" value="0" max="1" hidden aria-labelledby="admin-attachment-label"></progress>
               </article>
             </div>
             <div class="admin-storage-limit">
-              <label id="admin-storage-usage" for="admin-storage-meter">Spazio allegati</label>
+              <span class="admin-symbol" data-tone="storage" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 14h18m-13 2.5h.02m3 0h.02"/></svg></span><div class="admin-usage-detail">
+                <label id="admin-storage-usage" for="admin-storage-meter">Spazio allegati</label>
+                <p id="admin-storage-capacity"></p>
+              </div>
               <meter id="admin-storage-meter" min="0" max="100" low="75" high="90" optimum="0" value="0" hidden></meter>
-              <div class="admin-meter-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+              <div class="admin-meter-scale" aria-hidden="true"><span>0 MB</span><span id="admin-storage-ceiling"></span></div>
             </div>
           </section>
           <section class="admin-widget" aria-labelledby="admin-services-title">
-            <header><h2 id="admin-services-title">Stato dei servizi</h2><a data-admin-module="sistema" href="./admin.html?modulo=sistema">Diagnostica</a></header>
+            <header><h2 id="admin-services-title"><span class="admin-symbol" data-tone="pulse" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span>Stato dei servizi</h2><a data-admin-module="sistema" href="./admin.html?modulo=sistema">Diagnostica</a></header>
             <ul class="admin-services">
-              <li><a data-admin-module="sistema" href="./admin.html?modulo=sistema"><span><strong>API e database</strong><small>Risposta del sistema e connessione D1</small></span><span class="admin-signal" id="admin-service-api">In verifica</span></a></li>
-              <li><a data-admin-module="backup" href="./admin.html?modulo=backup"><span><strong>Backup database</strong><small>Disponibilità dell’esportazione SQL</small></span><span class="admin-signal" id="admin-service-backup">In verifica</span></a></li>
-              <li><a data-admin-module="sistema" data-admin-section="system-churchtools-panel" href="./admin.html?modulo=sistema&amp;sezione=system-churchtools-panel"><span><strong>ChurchTools</strong><small>Configurazione del collegamento</small></span><span class="admin-signal" id="admin-service-churchtools">In verifica</span></a></li>
-              <li><a data-admin-module="sistema" data-admin-section="system-mail-panel" href="./admin.html?modulo=sistema&amp;sezione=system-mail-panel"><span><strong>Email e promemoria</strong><small>Configurazione del servizio di invio</small></span><span class="admin-signal" id="admin-service-mail">In verifica</span></a></li>
+              <li><a data-admin-module="sistema" href="./admin.html?modulo=sistema"><span class="admin-symbol" data-tone="pulse" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span class="admin-service-name"><strong>API e database</strong><small>Risposta del sistema e connessione D1</small></span><span class="admin-signal" id="admin-service-api">In verifica</span></a></li>
+              <li><a data-admin-module="backup" href="./admin.html?modulo=backup"><span class="admin-symbol" data-tone="backup" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5M12 3v12m-4-4 4 4 4-4"/></svg></span><span class="admin-service-name"><strong>Backup database</strong><small>Disponibilità dell’esportazione SQL</small></span><span class="admin-signal" id="admin-service-backup">In verifica</span></a></li>
+              <li><a data-admin-module="sistema" data-admin-section="system-churchtools-panel" href="./admin.html?modulo=sistema&amp;sezione=system-churchtools-panel"><span class="admin-symbol" data-tone="link" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg></span><span class="admin-service-name"><strong>ChurchTools</strong><small>Configurazione del collegamento</small></span><span class="admin-signal" id="admin-service-churchtools">In verifica</span></a></li>
+              <li><a data-admin-module="sistema" data-admin-section="system-mail-panel" href="./admin.html?modulo=sistema&amp;sezione=system-mail-panel"><span class="admin-symbol" data-tone="mail" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span class="admin-service-name"><strong>Email e promemoria</strong><small>Configurazione del servizio di invio</small></span><span class="admin-signal" id="admin-service-mail">In verifica</span></a></li>
             </ul>
           </section>
           <section class="admin-widget" aria-labelledby="admin-recent-activity-title">
-            <header><h2 id="admin-recent-activity-title">Ultime attività</h2><a data-admin-module="attivita" href="./admin.html?modulo=attivita">Apri registro</a></header>
+            <header><h2 id="admin-recent-activity-title"><span class="admin-symbol" data-tone="clock" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Ultime attività</h2><a data-admin-module="attivita" href="./admin.html?modulo=attivita">Apri registro</a></header>
             <p class="admin-feed-message" id="admin-recent-activity-message" role="status">Caricamento…</p>
             <ol class="admin-feed" id="admin-recent-activity"></ol>
           </section>
           <section class="admin-widget" aria-labelledby="admin-recent-mail-title">
-            <header><h2 id="admin-recent-mail-title">Ultime email</h2><a data-admin-module="email" href="./admin.html?modulo=email">Apri storico</a></header>
+            <header><h2 id="admin-recent-mail-title"><span class="admin-symbol" data-tone="mail" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>Ultime email</h2><a data-admin-module="email" href="./admin.html?modulo=email">Apri storico</a></header>
             <p class="admin-feed-message" id="admin-recent-mail-message" role="status">Caricamento…</p>
             <ol class="admin-feed" id="admin-recent-mail"></ol>
           </section>
         </div>
-        <h2 class="admin-quick-heading">Accesso rapido</h2>
+        <h2 class="admin-quick-heading"><span class="admin-symbol" data-tone="grid" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Accesso rapido</h2>
         <div id="admin-quick-links" class="admin-quick-links"></div>
       </section>
       <div id="admin-module-content"></div>

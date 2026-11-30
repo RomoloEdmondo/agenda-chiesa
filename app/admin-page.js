@@ -39,6 +39,7 @@ const modules = {
 };
 const overview = 'panoramica';
 const links = new Map();
+const themeStorageKey = 'agenda.admin.theme';
 let activeModule;
 let loadingOverview = false;
 
@@ -111,14 +112,22 @@ function renderStorage(data) {
 
   const meter = byId('admin-storage-meter');
   const label = byId('admin-storage-usage');
-  const available = Number.isFinite(attachments?.bytes) && limit > 0;
+  const capacity = byId('admin-storage-capacity');
+  const ceiling = byId('admin-storage-ceiling');
+  const available = Number.isFinite(attachments?.bytes) && Number.isFinite(limit) && limit > 0;
   meter.hidden = !available;
   if (available) {
     const ratio = attachments.bytes / limit;
     meter.value = Math.min(100, ratio * 100);
-    label.textContent = 'Spazio allegati: ' + percentage.format(ratio) + ' del limite app';
+    label.textContent = 'Spazio allegati · ' + percentage.format(ratio) + ' utilizzato';
+    capacity.textContent = formatSize(attachments.bytes) + ' usati su ' + formatSize(limit) +
+      ' · ' + formatSize(Math.max(0, limit - attachments.bytes)) + ' disponibili';
+    ceiling.textContent = formatSize(limit) + ' · 100%';
+    meter.setAttribute('aria-valuetext', capacity.textContent);
   } else {
-    label.textContent = 'Spazio allegati: dato non disponibile';
+    label.textContent = 'Spazio allegati';
+    capacity.textContent = 'Capacità non disponibile';
+    ceiling.textContent = '';
   }
 }
 
@@ -255,9 +264,36 @@ export function openAdminPanel(dialog) {
   if (!dialog.open) dialog.show();
 }
 
+function initAdminTheme(workspace) {
+  const toggle = byId('admin-theme-toggle');
+  let chosenTheme = 'dark';
+  try {
+    if (localStorage.getItem(themeStorageKey) === 'light') chosenTheme = 'light';
+  } catch {
+    // The theme can still be changed for the current page.
+  }
+
+  function applyTheme(theme) {
+    chosenTheme = theme;
+    workspace.dataset.theme = theme;
+    toggle.setAttribute('aria-checked', String(theme === 'dark'));
+  }
+
+  applyTheme(chosenTheme);
+  toggle.addEventListener('click', () => {
+    applyTheme(chosenTheme === 'dark' ? 'light' : 'dark');
+    try {
+      localStorage.setItem(themeStorageKey, chosenTheme);
+    } catch {
+      // Storage may be disabled in the browser.
+    }
+  });
+}
+
 export function initAdminPage() {
   if (!isAdminPage() || !isAdmin() || links.size) return;
   const workspace = byId('admin-workspace');
+  initAdminTheme(workspace);
   const navigation = byId('admin-navigation');
   const destination = byId('admin-module-content');
   for (const [key, entry] of Object.entries(modules)) {
