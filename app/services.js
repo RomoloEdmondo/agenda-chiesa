@@ -11,8 +11,10 @@ const dateFormat = new Intl.DateTimeFormat('it-IT', {dateStyle: 'medium', timeZo
 const monthFormat = new Intl.DateTimeFormat('it-IT', {month: 'long', year: 'numeric', timeZone: 'UTC'});
 const today = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Berlin'}).format(new Date());
 const validMonth = value => /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(value ?? '') && !value.startsWith('0000');
-const dateText = value => dateFormat.format(new Date(value + 'T12:00:00Z'));
-const monthTitle = value => monthFormat.format(new Date(value + '-01T12:00:00Z'));
+const capitalize = value => value.charAt(0).toLocaleUpperCase('it-IT')+value.slice(1);
+const dateText = value => dateFormat.formatToParts(new Date(value + 'T12:00:00Z'))
+  .map(part => part.type === 'month' ? capitalize(part.value) : part.value).join('');
+const monthTitle = value => capitalize(monthFormat.format(new Date(value + '-01T12:00:00Z')));
 const displayTime = event => [event.time, event.endTime ?? event.churchtools?.endTime].filter(Boolean).join(' – ');
 const sortedEvents = (a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title, 'it');
 const isCancelled = event => event.status === 'Annullato';
@@ -55,12 +57,39 @@ function selectMonth(value) {
   url.hash = '';
   history.replaceState(null, '', url);
   byId('services-month').value = month.slice(5);
-  byId('services-year').value = month.slice(0,4);
+  updateYearChoices();
   byId('services-prev').disabled = month === '0001-01';
   byId('services-next').disabled = month === '9999-12';
   lastInput = null;
   renderEvents();
   if (ready) load();
+}
+
+function updateYearChoices() {
+  const select = byId('services-year');
+  const current = Number(month.slice(0,4));
+  const now = Number(today().slice(0,4));
+  const years = new Set([current]);
+  for (const center of [current,now]) {
+    for (let year = Math.max(1,center-5); year <= Math.min(9999,center+5); year++) years.add(year);
+  }
+  for (const event of events) {
+    for (const date of [event.date,event.end]) if (date) years.add(Number(date.slice(0,4)));
+  }
+  const options = [...years].filter(year => Number.isInteger(year) && year >= 1 && year <= 9999).sort((a,b) => a-b).map(year => {
+    const option = make('option', String(year));
+    option.value = String(year).padStart(4,'0');
+    return option;
+  });
+  select.replaceChildren(...options);
+  select.value = month.slice(0,4);
+}
+
+function eventDetailsUrl(id) {
+  const url = new URL('./', location.href);
+  url.searchParams.set('event', id);
+  url.hash = 'team';
+  return url.href;
 }
 
 function stepMonth(delta) {
@@ -113,12 +142,9 @@ function renderEvents() {
     const tile = make('time', '', 'services-date-tile');
     tile.dateTime = event.date;
     tile.setAttribute('aria-label', dateText(event.date));
-    tile.append(make('span', weekdayFormat.format(date)), make('strong', String(date.getUTCDate())), make('span', monthShort.format(date)));
+    tile.append(make('span', weekdayFormat.format(date)), make('strong', String(date.getUTCDate())), make('span', capitalize(monthShort.format(date))));
     const open = make('a', '', 'services-event-link');
-    const eventUrl = new URL('./', location.href);
-    eventUrl.searchParams.set('event', event.id);
-    eventUrl.hash = 'team';
-    open.href = eventUrl.href;
+    open.href = eventDetailsUrl(event.id);
     open.title = 'Apri scheda evento';
     open.setAttribute('aria-label', 'Apri scheda: '+event.title+' · '+dateText(event.date));
     open.append(tile);
@@ -289,6 +315,35 @@ function showPersonTooltip(anchor, person) {
   tip.style.top = Math.max(8,top)+'px';
 }
 
+function showPersonAssignments(person) {
+  closePersonTooltip();
+  const personKey = keyOf(person.name);
+  const recent = events.filter(event => event.date && !isCancelled(event))
+    .sort((a,b) => sortedEvents(b,a))
+    .flatMap(event => roles.filter(([role]) => (event[role] || '').split(',').some(name => keyOf(name) === personKey))
+      .map(([,label]) => ({event,label}))).slice(0,3);
+  set('services-history-person', person.name);
+  const list = byId('services-history-list');
+  list.replaceChildren();
+  const currentDate = today();
+  for (const {event,label} of recent) {
+    const item = make('li');
+    const link = make('a', event.title);
+    link.href = eventDetailsUrl(event.id);
+    const date = make('time',dateText(event.date));
+    date.dateTime = event.date;
+    const badge = make('span',label);
+    badge.className = 'services-history-badge';
+    item.append(date, link, badge);
+    if ((event.end || event.date) >= currentDate) {
+      item.append(make('span','Programmato','services-history-badge services-history-future'));
+    }
+    list.append(item);
+  }
+  if (!recent.length) list.append(make('li','Nessun incarico salvato.'));
+  byId('services-history-dialog').showModal();
+}
+
 function renderPeople() {
   closePersonTooltip();
   const people = peopleIndex();
@@ -328,7 +383,14 @@ function renderPeople() {
       lastInput.dispatchEvent(new Event('input'));
       lastInput.focus();
     };
-    row.append(name);
+    const historyButton = make('button', '', 'services-person-history');
+    historyButton.type = 'button';
+    historyButton.title = 'Ultimi 3 incarichi';
+    historyButton.setAttribute('aria-label','Ultimi 3 incarichi di '+person.name);
+    historyButton.setAttribute('aria-haspopup','dialog');
+    historyButton.innerHTML = '<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>';
+    historyButton.onclick = () => showPersonAssignments(person);
+    row.append(name,historyButton);
     if (mayEdit()) {
       const email = make('button', '', 'services-person-mail');
       email.type = 'button';
@@ -378,6 +440,7 @@ async function load() {
     if (first) set('services-status', mayEdit() ? '' : 'Il tuo account può consultare ed esportare il programma.');
     if (rules.status === 'rejected' && first) set('services-status', 'Impostazioni condivise temporaneamente non disponibili.');
     if (changed) {
+      updateYearChoices();
       renderEvents();
       renderPeople();
     }
@@ -611,14 +674,13 @@ export function initServices() {
   const monthSelect = byId('services-month');
   const labels = new Intl.DateTimeFormat('it-IT',{month:'long',timeZone:'UTC'});
   for (let i=0; i<12; i++) {
-    const option = make('option',labels.format(new Date(Date.UTC(2026,i,1))));
+    const option = make('option',capitalize(labels.format(new Date(Date.UTC(2026,i,1)))));
     option.value = String(i+1).padStart(2,'0');
     monthSelect.append(option);
   }
   const year = byId('services-year');
   const fromControls = () => {
-    if (!year.reportValidity()) return;
-    selectMonth(year.value.padStart(4,'0')+'-'+monthSelect.value);
+    if (year.value && monthSelect.value) selectMonth(year.value+'-'+monthSelect.value);
   };
   monthSelect.onchange = year.onchange = fromControls;
   byId('services-prev').onclick = () => stepMonth(-1);
@@ -626,7 +688,7 @@ export function initServices() {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   const refreshWhenIdle = () => {
-    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open) load();
+    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-history-dialog').open) load();
   };
   document.addEventListener('visibilitychange', refreshWhenIdle);
   window.addEventListener('focus', refreshWhenIdle);

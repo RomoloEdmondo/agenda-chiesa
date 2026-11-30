@@ -2350,3 +2350,36 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 }
 .services-event-link:hover .services-date-tile { box-shadow:inset 0 0 0 2px var(--tag-ink,#285879); }
 .services-event-link:focus-visible { outline:2px solid #28668e; outline-offset:3px; }
+
+/* Mese e anno fanno da titolo interattivo. */
+.services-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.services-toolbar { justify-content:flex-start; }
+.services-list-head > div { min-width:0; }
+.services-list-head h2 { display:none; }
+.services-list-head h2:has(.services-sr-only) { display:block; height:0; }
+.services-list-head h2 > .action-icon { display:none; }
+.services-title-nav .services-month-group { background:transparent; border:0; padding:0; gap:4px; }
+#services-page .services-title-nav .services-month-group select {
+  width:auto; min-width:0; min-height:36px; border:1px solid transparent;
+  background:#e4edf5; border-radius:8px; padding:3px 4px;
+  color:#193e60; font-size:clamp(1rem,2.2vw,1.42rem);
+}
+#services-page .services-title-nav .services-month-group select:hover { border-color:#a8bfd3; }
+#services-page .services-title-nav #services-current { min-height:34px; }
+#services-page .services-person-history {
+  flex:0 0 32px; display:grid; place-items:center; min-height:32px;
+  border:0; border-radius:6px; background:transparent; color:#285879; padding:3px;
+}
+#services-page .services-person-history:hover { background:#edf5fa; }
+#services-page .services-person-history .action-icon { width:17px; height:17px; }
+#services-history-dialog { width:min(460px,calc(100% - 24px)); }
+#services-history-dialog .dialog-head form { margin:0; }
+#services-history-person { font-weight:750; margin-top:12px; }
+#services-history-list { list-style:none; margin:9px 0 0; padding:0; display:grid; gap:7px; }
+#services-history-list li { padding:9px; border:1px solid #d5e0eb; border-radius:8px; }
+#services-history-list time { display:block; font-size:.8rem; color:#395d79; }
+#services-history-list a { display:block; margin:3px 0 5px; font-weight:700; color:#285879; }
+.services-history-badge { display:inline-block; padding:2px 6px; border-radius:6px; background:#e9f2fa; color:#244e70; margin-right:4px; font-size:.75rem; }
+.services-history-future { background:#e5f2e9; color:#27583d; }
+
+.services-title-nav > .action-icon { width:20px; height:20px; color:#35698e; }
