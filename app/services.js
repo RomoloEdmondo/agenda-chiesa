@@ -261,17 +261,18 @@ function showPersonTooltip(anchor, person) {
 function renderPeople() {
   closePersonTooltip();
   const people = peopleIndex();
-  const search = keyOf(byId('services-search').value);
   byId('services-names').replaceChildren(...people.map(({name}) => {
     const option = make('option');
     option.value = name;
     return option;
   }));
   const target = byId('services-people');
-  const results = people.filter(person => keyOf(person.name).includes(search));
   target.replaceChildren();
-  if (!results.length) target.append(make('p', search ? 'Nessun nome trovato.' : 'Nessuna persona nell’anagrafica Relatori.'));
-  for (const person of results) {
+  const count = byId('services-people-count');
+  count.textContent = String(people.length);
+  count.hidden = !people.length;
+  if (!people.length) target.append(make('p', 'Nessuna persona nell’anagrafica Relatori.'));
+  for (const person of people) {
     const row = make('div', '', 'services-person-row');
     const name = make('button', person.name, 'services-person-name');
     name.type = 'button';
@@ -593,7 +594,6 @@ export function initServices() {
   byId('services-next').onclick = () => stepMonth(1);
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
-  byId('services-search').oninput = renderPeople;
   const refreshWhenIdle = () => {
     if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open) load();
   };

@@ -120,13 +120,15 @@
     </header>
     <div class="services-toolbar">
       <div class="services-month-nav">
-        <button type="button" class="square" id="services-prev" aria-label="Mese precedente">‹</button>
-        <label>Mese <select id="services-month"></select></label>
-        <label>Anno <input id="services-year" type="number" min="1" max="9999" step="1" required></label>
-        <button type="button" class="square" id="services-next" aria-label="Mese successivo">›</button>
+        <div class="services-month-group" role="group" aria-label="Periodo del programma">
+          <button type="button" class="square" id="services-prev" aria-label="Mese precedente"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <label>Mese<select id="services-month"></select></label>
+          <label>Anno<input id="services-year" type="number" min="1" max="9999" step="1" required></label>
+          <button type="button" class="square" id="services-next" aria-label="Mese successivo"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
         <button type="button" class="plain" id="services-current">Questo mese</button>
       </div>
-      <label class="services-filter"><input type="checkbox" id="services-missing"> Solo da completare</label>
+      <label class="services-filter"><input type="checkbox" id="services-missing"><span class="services-filter-track" aria-hidden="true"></span><span>Solo da completare</span></label>
       <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
     </div>
     <p id="services-status" role="status"></p>
@@ -138,9 +140,8 @@
       </section>
       <aside class="services-sidebar" aria-label="Persone">
         <section class="services-panel" id="services-people-panel">
-          <div class="services-people-heading"><h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone</h2><button type="button" class="plain" id="services-edit-people" aria-label="Gestisci Relatori" title="Gestisci Relatori" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button></div>
+          <div class="services-people-heading"><h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone <span class="services-people-count" id="services-people-count" hidden></span></h2><button type="button" class="plain" id="services-edit-people" aria-label="Gestisci Relatori" title="Gestisci Relatori" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button></div>
           <p>Trascina un nome su Conduzione o Relatore, oppure seleziona un campo e tocca il nome.</p>
-          <label>Cerca una persona<input id="services-search" type="search" placeholder="Nome o cognome"></label>
           <datalist id="services-names"></datalist>
           <div id="services-people"></div>
         </section>
