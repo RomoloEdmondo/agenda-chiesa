@@ -2142,10 +2142,9 @@ body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 .services-hero, .services-list-head {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
 }
-.services-hero {
-  padding: clamp(16px, 3vw, 28px); border: 1px solid #c9dce8;
-  border-radius: 17px; background: linear-gradient(115deg,#e1edf6,#f9fcff 74%);
-}
+.services-hero { padding: 2px 0 4px; }
+#services-export-open { background:#fff; border:1px solid #cfdeea; }
+#services-export-open:hover { background:#e9f2fa; }
 .services-back { display: inline-flex; align-items: center; min-height: 36px; color: #285d83; font-size: .88rem; font-weight: 700; }
 .services-hero h1 { font-size: clamp(1.75rem,4vw,2.6rem); letter-spacing: -.04em; }
 .services-hero p, .services-panel p { margin-top: 6px; color: #526d82; line-height: 1.5; }
@@ -2155,12 +2154,11 @@ body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 #services-status:not(:empty) { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: #dcecf7; overflow-wrap: anywhere; }
 .services-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(265px,318px); gap: 18px; align-items: start; margin-top: 18px; }
 .services-list-head {
-  padding: 8px; border: 1px solid #c9dce8; border-radius: 13px; background: #fff;
+  padding: 10px 12px; margin-bottom: 8px; gap: 8px 14px;
+  border: 1px solid #cfdeea; border-radius: 13px; background: #fff;
 }
-.services-list-meta {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  gap:4px 12px; margin:5px 0 8px; color:#526d82; font-size:.88rem;
-}
+#services-summary { margin: 3px 0 0 2px; color: #526d82; font-size: .83rem; }
+#services-summary:empty { display: none; }
 .services-events, .services-sidebar { display: grid; gap: 12px; min-width: 0; }
 .services-sidebar { position: sticky; top: 80px; }
 .services-panel, .services-event, .services-empty {
@@ -2200,11 +2198,12 @@ body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 }
 
 .services-people-jump { display:none; color:#285879; }
-@media (max-width:820px) { .services-people-jump { display:inline-flex; align-items:center; min-height:44px; } }
+@media (max-width:820px) {
+  .services-people-jump { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
+}
 
 /* Compact service planning rows */
 .services-wrap { padding-top: 14px; }
-.services-hero { padding: 10px 16px; }
 .services-hero h1 { font-size: clamp(1.5rem,3vw,2rem); }
 .services-hero p { margin-top: 2px; font-size: .86rem; }
 .services-back { min-height: 28px; }
@@ -2286,32 +2285,47 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 #catalog-import-options label { display:flex; align-items:center; gap:7px; padding:4px; }
 
 /* Navigazione del programma e elenco persone */
-.services-month-nav, .services-period-actions {
-  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+.services-month-group, .services-month-arrows, .services-period-actions {
+  display:flex; align-items:center;
 }
-.services-month-group { display:flex; align-items:center; gap:4px; max-width:100%; }
-.services-month-group > .action-icon { width:20px; height:20px; margin-inline:2px; color:#526d82; }
+.services-month-group { gap:3px; }
+.services-month-group > .action-icon {
+  width:18px; height:18px; flex:none; margin-right:3px; color:#52718c;
+}
+.services-month-arrows {
+  gap:3px; margin-left:6px; border-radius:9px; background:#edf5fc;
+}
 #services-page .services-month-arrow {
-  display:grid; place-items:center; flex:none; width:46px; height:46px; padding:0;
-  border:1px solid #c1d9ee; border-radius:12px; color:#174e7b;
-  background:linear-gradient(145deg,#e9f5ff,#cce5fa);
-  box-shadow:0 2px 6px #102f4f1c,inset 0 1px #fff;
+  display:grid; place-items:center; flex:none; width:44px; padding:0;
+  border:1px solid transparent; border-radius:8px; background:transparent; color:#215887; box-shadow:none;
 }
-#services-page .services-month-arrow:hover:not(:disabled) { background:#b8dcf7; }
-.services-month-arrow .action-icon { width:24px; height:24px; }
+#services-page .services-month-arrow:hover:not(:disabled) { background:#d9ebfa; }
+.services-month-arrow .action-icon { width:21px; height:21px; }
 #services-page .services-month-group select {
-  min-width:0; border:1px solid transparent; border-radius:8px; padding:3px 19px 3px 5px;
-  background-color:#f5f7f9; background-position:right 4px center; background-size:12px;
-  color:#263442; box-shadow:none; font-size:clamp(1rem,2.2vw,1.38rem); font-weight:750;
+  flex:none; min-height:44px; border:1px solid transparent; border-radius:7px;
+  padding:3px 18px 3px 4px; background-color:transparent;
+  background-position:right 3px center; background-size:12px;
+  color:#243444; box-shadow:none; font-size:1.2rem; font-weight:750;
 }
-#services-page .services-month-group select:hover { border-color:#c3d2df; background-color:#edf1f5; }
-#services-current { color:#285879; border:1px solid #d5e0eb; background:#fff; white-space:nowrap; }
+#services-month { width:9rem; }
+#services-year { width:4.85rem; }
+#services-page .services-month-group select:hover { background-color:#f0f4f8; }
+.services-period-actions { flex-wrap:wrap; gap:5px 9px; }
+#services-current {
+  padding-inline:8px; border:1px solid transparent; background:transparent;
+  color:#285879; white-space:nowrap; box-shadow:none;
+}
+#services-current:hover { background:#edf5fc; }
+#services-page #services-save:disabled {
+  opacity:1; background:#f0f3f6; color:#627488; border-color:#e1e7ed; box-shadow:none;
+}
 
 #services-page .services-filter {
-  position:relative; display:inline-flex; align-items:center; gap:8px;
-  min-height:44px; padding:6px 10px; border:1px solid #d5e0eb; border-radius:10px; white-space:nowrap;
-  background:#f6f9fc; color:#284e71; cursor:pointer; font-size:.86rem;
+  position:relative; display:inline-flex; align-items:center; gap:7px;
+  min-height:44px; padding:6px 9px; border:1px solid transparent; border-radius:8px;
+  white-space:nowrap; color:#344e66; cursor:pointer; font-size:.86rem;
 }
+#services-page .services-filter:hover { background:#f0f4f8; }
 #services-page .services-filter > input { position:absolute; width:1px; height:1px; opacity:0; }
 .services-filter-track {
   position:relative; flex:none; width:30px; height:17px;
@@ -2334,9 +2348,15 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 .services-person-row:last-child { border-bottom:0; }
 .services-person-row:hover { background:#f3f8fc; }
 @media (max-width:480px) {
+  .services-list-head { padding:8px; }
   .services-month-nav { width:100%; }
   .services-month-group > .action-icon { display:none; }
-  .services-period-actions { gap:6px; }
+  .services-month-arrows { margin-left:auto; }
+  .services-month-group { gap:2px; }
+  #services-page .services-month-group select { padding-inline:2px 16px; font-size:1rem; }
+  #services-month { width:7.5rem; }
+  #services-year { width:4.05rem; }
+  .services-period-actions { gap:4px 5px; }
 }
 
 .services-event-link {
