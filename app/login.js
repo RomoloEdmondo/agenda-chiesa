@@ -1,3 +1,4 @@
+import {initAdminPage, isAdminPage, openAdminPanel} from './admin-page.js';
 import {initDialogScrollLock} from './dialog-scroll-lock.js';
 import {notice} from './toast.js';
 import {currentToken,setSession,jsonApi} from './session.js';
@@ -170,13 +171,18 @@ function renderLogin() {
 }
 
 async function openAgenda(user) {
+  if (isAdminPage() && user.role !== 'admin') {
+    location.replace('./');
+    return;
+  }
   $('login-shell').hidden = true;
   $('protected-app').hidden = false;
-  $('admin-menu').hidden = user.role!=='admin';
+  $('admin-menu').hidden = $('open-admin-page').hidden = user.role!=='admin';
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
   await import('./agenda.js');
+  initAdminPage();
 }
 
 form.onsubmit = async event => {
@@ -384,7 +390,7 @@ async function modifyUser(data,button) {
       if (!result.code) return;
     }
     if (result.code) {
-      const link=new URL(location.pathname,location.origin);
+      const link=new URL('./', location.href);
       link.hash=(result.reset?'reset':'invito')+'='+result.code;
       $('invite-link').value=link.href;
       pendingInvite = {action:'invite',to:data.email,code:result.code,id:crypto.randomUUID(),reset:result.reset};
@@ -421,7 +427,7 @@ $('manage-users').onclick=async()=>{
   $('account-list').replaceChildren();
   $('user-count').textContent='';
   $('admin-message').textContent='Caricamento utenti…';
-  $('user-admin').showModal();
+  openAdminPanel($('user-admin'));
   try { await loadUsers(); $('admin-message').textContent=''; }
   catch(error) { $('admin-message').textContent=error.message; }
 };

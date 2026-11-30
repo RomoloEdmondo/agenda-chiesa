@@ -1,3 +1,4 @@
+import {openAdminPanel} from './admin-page.js';
 import {isAdmin,jsonApi} from './session.js';
 import {API_BASE} from './config.js';
 const escape=value=>String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -120,13 +121,13 @@ export function initSystemStatus() {
   document.getElementById('open-system').onclick=()=>{
     if(!isAdmin()) return;
     document.getElementById('admin-menu').open=false;
-    dialog.showModal();
+    openAdminPanel(dialog);
     load();
   };
   document.getElementById('mail-back-system').onclick=()=>{
     if(!isAdmin()) return;
     document.getElementById('mail-history-dialog').close();
-    dialog.showModal();
+    openAdminPanel(dialog);
     document.getElementById('open-mail-history').focus();
   };
   refresh.onclick=load;

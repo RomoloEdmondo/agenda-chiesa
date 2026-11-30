@@ -1,3 +1,4 @@
+import {openAdminPanel} from './admin-page.js';
 import {jsonApi,isAdmin} from './session.js';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,7 +65,7 @@ export function initChurchTools({onSaved,onFinished,month}){
   finally{$('ct-use').disabled=false;$('ct-keep').disabled=false;$('ct-skip').disabled=false;$('ct-retry').disabled=false;}
  }
  $('open-churchtools').onclick=async()=>{
-  if(!isAdmin()||running)return;$('admin-menu').open=false;dialog.showModal();$('ct-month').value=month();stop=false;reset();status('Verifica collegamento ChurchTools…');
+  if(!isAdmin()||running)return;$('admin-menu').open=false;openAdminPanel(dialog);$('ct-month').value=month();stop=false;reset();status('Verifica collegamento ChurchTools…');
   try{const data=await jsonApi('/api/churchtools?view=status');$('ct-setup').open=!data.configured;status(data.configured?'Scegli il mese e carica l’anteprima. Nessun dato viene modificato durante l’anteprima.':'Per leggere anche Conduzione e Relatore, configura il Secret CHURCHTOOLS_API_TOKEN indicato sotto.');}catch(error){status(error.message);}
  };
  $('ct-load').onclick=async()=>{

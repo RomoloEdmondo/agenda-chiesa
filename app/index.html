@@ -57,7 +57,7 @@
         </div>
       </details>
     </nav>
-    <div class="account-actions"><details id="admin-menu" hidden>
+    <div class="account-actions"><a id="open-admin-page" class="admin-entry" href="./admin.html" hidden>Amministrazione</a><details id="admin-menu" hidden>
         <summary class="plain action-with-icon"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Admin</summary>
         <div class="panel admin-menu-items">
           <button type="button" class="plain" id="manage-users"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v1"/></svg>Utenti</button>
@@ -120,6 +120,40 @@
     </nav>
   </div>
 </footer>
+<section id="admin-workspace" hidden>
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="./admin.html">
+      <img src="./simbolo-ruchheim.webp" width="48" height="37" alt="">
+      <span><strong>Agenda Ruchheim</strong><small>Amministrazione</small></span>
+    </a>
+    <nav id="admin-navigation" aria-label="Moduli amministrativi"></nav>
+    <a class="admin-return" href="./">‹ Torna all’agenda</a>
+  </aside>
+  <main class="admin-main">
+    <header class="admin-topbar"><span>Amministrazione <span aria-hidden="true">/</span> <strong id="admin-location"></strong></span><a href="./">Torna all’agenda</a></header>
+    <div class="admin-page">
+      <header class="admin-page-heading">
+        <h1 id="admin-page-title" tabindex="-1">Panoramica</h1>
+        <p id="admin-page-description"></p>
+      </header>
+      <section id="admin-overview" aria-label="Riepilogo amministrativo">
+        <div class="admin-health">
+          <div><strong id="admin-health-status" data-state="loading">Verifica dei servizi…</strong><p id="admin-health-time" role="status"></p></div>
+          <button type="button" class="plain" id="admin-refresh">Aggiorna dati</button>
+        </div>
+        <dl class="admin-metrics">
+          <div><dt>Eventi in agenda</dt><dd id="admin-event-count">—</dd></div>
+          <div><dt>Utenti attivi</dt><dd id="admin-user-count">—</dd></div>
+          <div><dt>Spazio database</dt><dd id="admin-database-size">—</dd></div>
+          <div><dt>Voci nel registro</dt><dd id="admin-activity-count">—</dd></div>
+        </dl>
+        <h2>Accesso rapido</h2>
+        <div id="admin-quick-links" class="admin-quick-links"></div>
+      </section>
+      <div id="admin-module-content"></div>
+    </div>
+  </main>
+</section>
 <dialog id="editor" aria-labelledby="editor-label">
   <form id="event-form">
     <div class="dialog-head"><div class="editor-heading"><div class="editor-meta"><p class="eyebrow" id="editor-label">Scheda evento</p><span id="event-import-mark" class="event-import-mark" tabindex="0" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg>Importato da ChurchTools</span></div><h2 id="edit-title"></h2><input type="text" name="title" id="event-title" aria-label="Titolo evento" placeholder="Titolo del nuovo evento" maxlength="5000" required hidden disabled></div><div id="editor-type"></div><button type="button" id="edit-event" aria-label="Modifica evento" title="Modifica evento" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg><span>Modifica</span></button><button type="button" class="square" id="close-editor" aria-label="Chiudi">×</button></div>

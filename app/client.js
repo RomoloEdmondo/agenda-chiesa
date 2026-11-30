@@ -1,3 +1,4 @@
+import {openAdminPanel} from './admin-page.js';
 import {initChurchTools} from './churchtools-import.js';
 import {initSystemStatus} from './system-status.js';
 import {agendaPdf,pdfLogoReady} from './agenda-pdf.js';
@@ -1295,7 +1296,7 @@ $('open-series').onclick = async () => {
   seriesForm.hidden = true;
   $('series-list').replaceChildren();
   seriesMessage.textContent = 'Caricamento…';
-  $('series-dialog').showModal();
+  openAdminPanel($('series-dialog'));
   try { await refreshSeries(); seriesMessage.textContent = ''; }
   catch(error) { seriesMessage.textContent = error.message; }
 };
@@ -1314,7 +1315,7 @@ $('open-activity').onclick = async () => {
   activityPage = 1;
   $('activity-list').replaceChildren();
   $('activity-pages').replaceChildren();
-  $('activity-dialog').showModal();
+  openAdminPanel($('activity-dialog'));
   await loadActivity();
 };
 
@@ -1326,7 +1327,7 @@ $('open-mail-history').onclick = async () => {
   $('mail-history-pages').replaceChildren();
   $('mail-history').replaceChildren();
   $('mail-history-message').textContent = 'Caricamento…';
-  $('mail-history-dialog').showModal();
+  openAdminPanel($('mail-history-dialog'));
   try { await loadAdminMailHistory(); }
   catch (error) { $('mail-history-message').textContent = error.message; }
 };
@@ -1706,7 +1707,7 @@ let backupBusy=false;
 $('open-backup').onclick=async()=>{
   if(!isAdmin()) return;
   $('admin-menu').open=false;
-  $('backup-dialog').showModal();
+  openAdminPanel($('backup-dialog'));
   if(backupBusy) return;
   $('backup-download').disabled=true;
   $('backup-message').textContent='Verifica configurazione…';

@@ -10,7 +10,7 @@ export function initDialogScrollLock(){
   const capture=(element,props)=>props.map(name=>[name,element.style.getPropertyValue(name),element.style.getPropertyPriority(name)]);
   const restore=(element,values)=>values.forEach(([name,value,priority])=>value?element.style.setProperty(name,value,priority):element.style.removeProperty(name));
   function sync(){
-   const open=document.querySelector('dialog[open]');
+   const open=document.querySelector('dialog[open]:not([data-admin-panel])');
    if(open&&!saved){
     const body=document.body,html=document.documentElement;
     const gap=Math.max(0,window.innerWidth-html.clientWidth);
@@ -44,7 +44,7 @@ export function initDialogScrollLock(){
    const point=event.touches[0],dx=point.clientX-touch.x,dy=point.clientY-touch.y;
    touch={x:point.clientX,y:point.clientY};
    const target=event.target.nodeType===1?event.target:event.target.parentElement;
-   const dialog=target.closest('dialog[open]');
+   const dialog=target.closest('dialog[open]:not([data-admin-panel])');
    if(!dialog){if(event.cancelable)event.preventDefault();return;}
    // Horizontal gestures remain available for event and calendar navigation.
    if(Math.abs(dx)>Math.abs(dy)*1.2||!dy)return;
