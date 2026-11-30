@@ -569,8 +569,8 @@ export function initServices() {
   byId('services-edit-people').onclick = () => document.querySelector('[data-catalog="speaker"]').click();
   catalogDialog.addEventListener('close', async () => {
     try {
-      const [names] = await Promise.all([jsonApi('/api/catalog'), refreshSettings()]);
-      catalog = names;
+      catalog = await jsonApi('/api/catalog');
+      try { await refreshSettings(); } catch {}
       renderPeople();
     } catch (error) { notice(error.message,'error'); }
   });

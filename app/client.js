@@ -504,7 +504,80 @@ function catalogColorPicker(name) {
 let emailSpeaker = '';
 let emailRequest = 0;
 
+function renderSpeakerRecovery() {
+  const panel = $('catalog-import-speakers');
+  panel.hidden = !isAdmin() || catalogKind !== 'speaker';
+  if (panel.hidden) return;
+  const known = new Set(catalog.filter(entry => entry.kind === 'speaker').map(entry => nameKey(catalogName(entry))));
+  const found = new Map();
+  for (const event of events) {
+    for (const value of (event.speaker || '').split(',')) {
+      const name = value.trim().normalize('NFC').replace(/\s+/g,' ');
+      const parts = name.split(' ');
+      if (parts.length < 2 || parts[0].length > 100 || parts.slice(1).join(' ').length > 100) continue;
+      if (!known.has(nameKey(name))) found.set(nameKey(name),name);
+    }
+  }
+  const fieldset = $('catalog-import-options');
+  const legend = fieldset.querySelector('legend');
+  fieldset.replaceChildren(legend);
+  for (const name of [...found.values()].sort((a,b) => a.localeCompare(b,'it'))) {
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.name = 'speaker';
+    check.value = name;
+    check.checked = true;
+    label.append(check, name);
+    fieldset.append(label);
+  }
+  if (!found.size) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Nessun nominativo da recuperare.';
+    fieldset.append(empty);
+  }
+  $('catalog-import-save').disabled = !found.size;
+}
+
+$('catalog-import-form').onsubmit = async event => {
+  event.preventDefault();
+  if (!isAdmin() || catalogKind !== 'speaker' || $('catalog-save').disabled) return;
+  const names = new FormData(event.currentTarget).getAll('speaker');
+  if (!names.length) {
+    $('catalog-message').textContent = 'Seleziona almeno un relatore.';
+    return;
+  }
+  catalogBusy(true);
+  $('catalog-import-options').disabled = true;
+  $('catalog-import-save').disabled = true;
+  const errors = [];
+  let imported = 0;
+  try {
+    for (const name of names) {
+      const [firstName,...last] = name.split(' ');
+      try {
+        const entry = await jsonApi('/api/catalog',{kind:'speaker',firstName,lastName:last.join(' ')});
+        catalog = catalog.filter(item => item.kind !== 'speaker' || nameKey(catalogName(item)) !== nameKey(name));
+        catalog.push(entry);
+        imported++;
+      } catch (error) {
+        errors.push(name+': '+error.message);
+      }
+    }
+    if (errors.length) {
+      try { catalog = await jsonApi('/api/catalog'); } catch {}
+    }
+    render();
+    $('catalog-message').textContent = [imported === 1 ? '1 relatore recuperato.' : imported ? imported+' relatori recuperati.' : '', ...errors].filter(Boolean).join(' ');
+  } finally {
+    catalogBusy(false);
+    $('catalog-import-options').disabled = false;
+    renderCatalog();
+  }
+};
+
 function renderCatalog() {
+  renderSpeakerRecovery();
   const names = catalogNames(catalogKind);
   $('catalog-list').innerHTML = names.length ? names.map(name=>'<li class="account-row"><span>'+escape(name)+
     '</span><div class="catalog-actions">'+(catalogKind==='type' ? (isAdmin() ? catalogColorPicker(name) :
@@ -620,6 +693,7 @@ $('catalog-email-form').onsubmit = async event => {
 
 function openCatalog(kind) {
   hideCatalogEmail();
+  $('catalog-import-speakers').open = false;
   catalogKind = kind;
   $('catalog-add').hidden = !isAdmin();
   const isSpeaker = kind==='speaker';
@@ -1704,6 +1778,7 @@ async function load() {
     render();
     try {
       catalog = await jsonApi('/api/catalog');
+      if ($('catalog-dialog').open) renderCatalog();
       fillTypes(new URLSearchParams(location.search).get('type-filter') || $('type-filter').value);
       render();
     } catch (error) {
