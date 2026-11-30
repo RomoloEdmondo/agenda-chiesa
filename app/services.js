@@ -114,7 +114,15 @@ function renderEvents() {
     tile.dateTime = event.date;
     tile.setAttribute('aria-label', dateText(event.date));
     tile.append(make('span', weekdayFormat.format(date)), make('strong', String(date.getUTCDate())), make('span', monthShort.format(date)));
-    card.append(tile);
+    const open = make('a', '', 'services-event-link');
+    const eventUrl = new URL('./', location.href);
+    eventUrl.searchParams.set('event', event.id);
+    eventUrl.hash = 'team';
+    open.href = eventUrl.href;
+    open.title = 'Apri scheda evento';
+    open.setAttribute('aria-label', 'Apri scheda: '+event.title+' · '+dateText(event.date));
+    open.append(tile);
+    card.append(open);
     const header = make('header');
     const info = make('div');
     info.append(make('h3', event.title));
@@ -204,7 +212,30 @@ async function sendProgram(person, button) {
       set('services-status', '');
       return;
     }
-    const result = await jsonApi('/api/mail', {id:crypto.randomUUID(), action:'send', to:email, subject, body});
+    await pdfLogoReady();
+    const programRows = items.map(event => ({
+      date:dateText(event.date), time:displayTime(event), title:event.title,
+      responsible:event.responsible || '', speaker:event.speaker || '',
+      color:calendarEventColor(event,catalog),
+      ownResponsible:keyOf(event.responsible) === keyOf(person.name),
+      ownSpeaker:keyOf(event.speaker) === keyOf(person.name)
+    }));
+    const eventsForPdf = programRows.map(row => ({title:row.title, fields:[
+      ['Data',row.date], ['Orario',row.time],
+      ['Guida/Conduzione',row.responsible], ['Relatore',row.speaker]
+    ]}));
+    const title = monthTitle(period);
+    const pdf = agendaPdf('Programma servizi',[],{monthly:[{label:title,events:eventsForPdf}]});
+    if (pdf.size > 450000) throw new Error('Il PDF è troppo grande per l’invio. Puoi scaricarlo dal programma.');
+    const bytes = new Uint8Array(await pdf.arrayBuffer());
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 16384) {
+      binary += String.fromCharCode(...bytes.subarray(offset,offset+16384));
+    }
+    const result = await jsonApi('/api/mail', {
+      id:crypto.randomUUID(), action:'program', to:email, subject, body,
+      program:{name:person.name, period:title, rows:programRows, filename:'programma-servizi-'+period+'.pdf', pdf:btoa(binary)}
+    });
     const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
     set('services-status', '');
     notice(messages[result.status] || messages.unknown, result.status === 'sent' || result.status === 'pending' ? 'success' : 'error');

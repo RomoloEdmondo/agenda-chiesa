@@ -2343,3 +2343,10 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   #services-year { width:4rem; }
   #services-page .services-month-group :is(input,select) { font-size:1rem; }
 }
+
+.services-event-link {
+  display:block; grid-column:1; grid-row:1 / span 3; align-self:start;
+  border-radius:9px; text-decoration:none;
+}
+.services-event-link:hover .services-date-tile { box-shadow:inset 0 0 0 2px var(--tag-ink,#285879); }
+.services-event-link:focus-visible { outline:2px solid #28668e; outline-offset:3px; }
