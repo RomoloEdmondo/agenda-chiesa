@@ -118,23 +118,30 @@
       <h1>Programma servizi</h1>
       <button type="button" class="plain action-with-icon" id="services-export-open" aria-haspopup="dialog"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</button>
     </header>
-    <div class="services-toolbar">
-      <label class="services-filter"><input type="checkbox" id="services-missing"><span class="services-filter-track" aria-hidden="true"></span><span>Solo da completare</span></label>
-      <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
-    </div>
     <p id="services-status" role="status"></p>
     <div class="services-layout">
       <section aria-labelledby="services-period">
-        <div class="services-list-head"><div><h2><span id="services-period" class="services-sr-only"></span></h2>      <div class="services-month-nav services-title-nav"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
-        <div class="services-month-group" role="group" aria-label="Periodo del programma">
-          <button type="button" class="square" id="services-prev" aria-label="Mese precedente"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-          <select id="services-month" aria-label="Mese"></select>
-          <select id="services-year" aria-label="Anno"></select>
-          <button type="button" class="square" id="services-next" aria-label="Mese successivo"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <h2 id="services-period" class="services-sr-only"></h2>
+        <div class="services-list-head">
+          <div class="services-month-nav">
+            <div class="services-month-group" role="group" aria-label="Periodo del programma">
+              <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+              <button type="button" class="services-month-arrow" id="services-prev" aria-label="Mese precedente"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <select id="services-month" aria-label="Mese"></select>
+              <select id="services-year" aria-label="Anno"></select>
+              <button type="button" class="services-month-arrow" id="services-next" aria-label="Mese successivo"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+            <div class="services-period-actions">
+              <button type="button" class="plain" id="services-current">Questo mese</button>
+              <label class="services-filter"><input type="checkbox" id="services-missing"><span class="services-filter-track" aria-hidden="true"></span><span>Solo da completare</span></label>
+            </div>
+          </div>
+          <button type="button" class="primary" id="services-save" disabled>Salva assegnazioni</button>
         </div>
-        <button type="button" class="plain" id="services-current">Questo mese</button>
-      </div><p id="services-summary"></p></div>
-        <button type="button" class="primary" id="services-save" disabled>Salva assegnazioni</button></div>
+        <div class="services-list-meta">
+          <p id="services-summary"></p>
+          <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
+        </div>
         <div id="services-events" class="services-events"></div>
       </section>
       <aside class="services-sidebar" aria-label="Persone">
