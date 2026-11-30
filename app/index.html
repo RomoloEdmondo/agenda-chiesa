@@ -52,6 +52,7 @@
       <details id="catalog-menu" hidden>
         <summary class="square" aria-label="Menu di gestione"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="agenda-nav-menu-label" aria-hidden="true">Menu</span></summary>
         <div class="panel catalog-menu-items">
+          <a class="plain services-menu-link" href="./servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2 2 4-4"/></svg>Programma servizi</a>
           <button type="button" class="plain" data-catalog="speaker"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/></svg>Relatori</button>
           <button type="button" class="plain" data-catalog="type"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h9l9 9-8 8-10-10V4Z"/><circle cx="7.5" cy="8" r="1"/></svg>Tipi di evento</button>
         </div>
@@ -109,6 +110,65 @@
   </section>
   <section id="prep" class="panel standalone" hidden></section>
   <section id="team" class="panel standalone" hidden></section>
+</main>
+
+<main id="services-page" hidden>
+  <div class="services-wrap">
+    <header class="services-hero">
+      <div><a class="services-back" href="./">‹ Torna all’Agenda</a><h1>Programma servizi</h1>
+      <p>Assegna Conduzione e Relatore agli appuntamenti della comunità.</p></div>
+      <button type="button" class="plain" id="services-refresh">Aggiorna calendario</button>
+    </header>
+    <div class="services-toolbar">
+      <div class="services-month-nav">
+        <button type="button" class="square" id="services-prev" aria-label="Mese precedente">‹</button>
+        <label>Mese <select id="services-month"></select></label>
+        <label>Anno <input id="services-year" type="number" min="1" max="9999" step="1" required></label>
+        <button type="button" class="square" id="services-next" aria-label="Mese successivo">›</button>
+        <button type="button" class="plain" id="services-current">Questo mese</button>
+      </div>
+      <label class="services-filter"><input type="checkbox" id="services-missing"> Solo da completare</label>
+      <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
+    </div>
+    <p id="services-status" role="status"></p>
+    <div class="services-layout">
+      <section aria-labelledby="services-period">
+        <div class="services-list-head"><div><h2 id="services-period"></h2><p id="services-summary"></p></div>
+        <button type="button" class="primary" id="services-save" disabled>Salva assegnazioni</button></div>
+        <div id="services-events" class="services-events"></div>
+      </section>
+      <aside class="services-sidebar" aria-label="Persone ed esportazioni">
+        <section class="services-panel" id="services-people-panel">
+          <h2>Persone</h2>
+          <p>Apri un nome per vedere gli ultimi incarichi. Puoi usarlo nel campo Conduzione o Relatore.</p>
+          <label>Cerca una persona<input id="services-search" type="search" placeholder="Nome o cognome"></label>
+          <datalist id="services-names"></datalist>
+          <div id="services-people"></div>
+          <details id="services-manage" hidden><summary>Gestisci elenco condiviso</summary>
+            <form id="services-person-form">
+              <label>Nome<input name="firstName" required maxlength="100"></label>
+              <label>Cognome<input name="lastName" required maxlength="100"></label>
+              <button type="submit" class="plain">Aggiungi persona</button>
+            </form>
+            <p>Rimuovere un nome dall’elenco conserva gli incarichi già salvati.</p>
+          </details>
+        </section>
+        <section class="services-panel">
+          <h2>Esporta programma</h2>
+          <form id="services-export">
+            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
+            <div class="services-range" id="services-range" hidden>
+              <label>Dal<input id="services-from" type="date"></label>
+              <label>Al<input id="services-to" type="date"></label>
+            </div>
+            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
+          </form>
+          <p id="services-export-status" role="status"></p>
+          <div id="services-export-files"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
 </main>
 <footer class="church-footer">
   <div class="church-footer-inner">

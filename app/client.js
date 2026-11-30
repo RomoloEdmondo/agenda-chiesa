@@ -1649,12 +1649,12 @@ async function load() {
     const response = await apiFetch('/api/events');
     if (!response.ok) throw new Error('Calendario non disponibile');
     events = await response.json();
+    $('catalog-menu').hidden = false;
     fillTypes(new URLSearchParams(location.search).get('type-filter') || $('type-filter').value);
 
     render();
     try {
       catalog = await jsonApi('/api/catalog');
-      $('catalog-menu').hidden = false;
       fillTypes(new URLSearchParams(location.search).get('type-filter') || $('type-filter').value);
       render();
     } catch (error) {

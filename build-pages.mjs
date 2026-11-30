@@ -6,9 +6,9 @@ if (api && !/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(api)) throw new Error('API_
 mkdirSync('public',{recursive:true});
 for (const file of ['style.css','login.js','session.js','event-types.js','logo-ruchheim.webp','simbolo-ruchheim.webp','trash.svg','toast.js','favicon.png','condivisione.jpg','agenda-pdf.js']) copyFileSync('app/'+file,'public/'+file);
 const agenda = readFileSync('app/client.js','utf8');
-const version = createHash('sha256').update(agenda).update(readFileSync('app/agenda-pdf.js')).update(readFileSync('app/style.css')).update(readFileSync('app/login.js')).update(readFileSync('app/session.js')).update(readFileSync('app/toast.js')).update(readFileSync('app/system-status.js')).update(readFileSync('app/churchtools-import.js')).update(readFileSync('app/dialog-scroll-lock.js')).update(readFileSync('app/admin-page.js')).update(readFileSync('app/index.html')).digest('hex').slice(0,12);
+const version = createHash('sha256').update(agenda).update(readFileSync('app/agenda-pdf.js')).update(readFileSync('app/style.css')).update(readFileSync('app/login.js')).update(readFileSync('app/session.js')).update(readFileSync('app/toast.js')).update(readFileSync('app/system-status.js')).update(readFileSync('app/churchtools-import.js')).update(readFileSync('app/dialog-scroll-lock.js')).update(readFileSync('app/admin-page.js')).update(readFileSync('app/index.html')).update(readFileSync('app/services.js')).digest('hex').slice(0,12);
 writeFileSync('public/agenda.js',agenda.replace('./churchtools-import.js','./churchtools-import.js?v='+version).replace('./system-status.js','./system-status.js?v='+version).replace('./agenda-pdf.js','./agenda-pdf.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
-writeFileSync('public/login.js',readFileSync('app/login.js','utf8').replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./agenda.js','./agenda.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
+writeFileSync('public/login.js',readFileSync('app/login.js','utf8').replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./agenda.js','./agenda.js?v='+version).replace('./services.js','./services.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 writeFileSync('public/system-status.js',readFileSync('app/system-status.js','utf8').replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 writeFileSync('public/churchtools-import.js',readFileSync('app/churchtools-import.js','utf8').replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 copyFileSync('app/dialog-scroll-lock.js','public/dialog-scroll-lock.js');
@@ -18,9 +18,12 @@ const csp = "default-src 'self'; script-src 'self'; img-src 'self' blob:; style-
 const html = readFileSync('app/index.html','utf8').replace('./login.js','./login.js?v='+version).replace('./style.css','./style.css?v='+version).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">');
 // Use a fresh HTML URL when the agenda links to a newly published admin page.
 const agendaHtml = html.replace('id="open-admin-page" class="admin-entry" href="./admin.html"', 'id="open-admin-page" class="admin-entry" href="./admin.html?v='+version+'"');
-writeFileSync('public/index.html', agendaHtml);
+writeFileSync('public/index.html', agendaHtml.replace('href="./servizi.html"', 'href="./servizi.html?v='+version+'"'));
 
 
 
 writeFileSync('public/admin-page.js', readFileSync('app/admin-page.js', 'utf8').replace('./session.js','./session.js?v='+version));
 writeFileSync('public/admin.html', html.replace('<body>', '<body data-page="admin">').replace('<title>Agenda', '<title>Amministrazione'));
+
+writeFileSync('public/services.js', readFileSync('app/services.js','utf8').replace('./session.js','./session.js?v='+version).replace('./agenda-pdf.js','./agenda-pdf.js?v='+version));
+writeFileSync('public/servizi.html', html.replace('<body>', '<body data-page="services">').replace('<title>Agenda', '<title>Programma servizi'));
