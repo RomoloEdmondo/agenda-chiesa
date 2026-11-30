@@ -2278,12 +2278,6 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   #services-page :is(.services-person-name,.services-person-mail,#services-edit-people) { min-height:40px; }
 }
 
-#catalog-import-speakers { margin-block:10px; padding:9px 12px; border:1px solid var(--line); border-radius:9px; }
-#catalog-import-speakers summary { cursor:pointer; font-weight:650; }
-#catalog-import-speakers p { margin-block:6px; font-size:.86rem; }
-#catalog-import-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:5px 10px; max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
-#catalog-import-options label { display:flex; align-items:center; gap:7px; padding:4px; }
-
 /* Navigazione del programma e elenco persone */
 .services-month-group, .services-month-arrows, .services-period-actions {
   display:flex; align-items:center;
@@ -2382,4 +2376,5 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 #services-history-list a { display:block; margin:3px 0 5px; font-weight:700; color:#285879; }
 .services-history-badge { display:inline-block; padding:2px 6px; border-radius:6px; background:#e9f2fa; color:#244e70; margin-right:4px; font-size:.75rem; }
 .services-history-future { background:#e5f2e9; color:#27583d; }
+.services-history-completed { background:#edf0f3; color:#4c5763; }
 

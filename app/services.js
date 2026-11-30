@@ -335,9 +335,9 @@ function showPersonAssignments(person) {
     const badge = make('span',label);
     badge.className = 'services-history-badge';
     item.append(date, link, badge);
-    if ((event.end || event.date) >= currentDate) {
-      item.append(make('span','Programmato','services-history-badge services-history-future'));
-    }
+    const completed = (event.end || event.date) < currentDate;
+    item.append(make('span', completed ? 'Concluso' : 'Programmato',
+      'services-history-badge '+(completed ? 'services-history-completed' : 'services-history-future')));
     list.append(item);
   }
   if (!recent.length) list.append(make('li','Nessun incarico salvato.'));
