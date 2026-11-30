@@ -2094,3 +2094,35 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   #admin-overview .admin-metrics > a { padding-inline: 8px; column-gap: 6px; }
   #admin-overview .admin-metrics .admin-symbol { width: 25px; height: 25px; }
 }
+
+/* User rows and account details share the administration theme. */
+#admin-workspace[data-theme="dark"] #user-admin :is(.user-list-row, .user-detail-heading) {
+  background: var(--dash-widget);
+  border-color: var(--dash-border);
+  color: var(--dash-text);
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-list-row:is(:hover, :focus-visible) {
+  background: var(--dash-hover);
+  border-color: var(--dash-cyan);
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-identity small {
+  color: var(--dash-muted);
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-list-row > .ui-chevron {
+  color: var(--dash-cyan);
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-status {
+  background: var(--dash-hover);
+  color: var(--dash-muted);
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-status[data-state="active"] {
+  background: #20453d;
+  color: #b6eed4;
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-status[data-state="pending"] {
+  background: #4a3a2a;
+  color: #ffda9d;
+}
+#admin-workspace[data-theme="dark"] #user-admin .user-actions .user-danger {
+  color: var(--dash-red);
+}
