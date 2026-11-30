@@ -183,7 +183,7 @@ async function openAgenda(user) {
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
   if (document.body.dataset.page === 'services') {
     const {initServices} = await import('./services.js');
-    initServices();
+    initServices(user.email);
     return;
   }
   await import('./agenda.js');

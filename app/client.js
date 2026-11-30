@@ -4,7 +4,7 @@ import {initSystemStatus} from './system-status.js';
 import {agendaPdf,pdfLogoReady} from './agenda-pdf.js';
 import {notice} from './toast.js';
 import {apiFetch, isAdmin, jsonApi, mayEdit} from './session.js';
-import {types, statuses} from './event-types.js';
+import {types, statuses, palette, calendarEventColor} from './event-types.js';
 const $ = id => document.getElementById(id);
 
 const agendaNav = document.querySelector('.agenda-nav');
@@ -416,17 +416,8 @@ let catalogKind;
 const catalogName = entry => [entry.firstName,entry.lastName].filter(Boolean).join(' ');
 const nameKey = value => value.trim().normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('it');
 
-const palette = {blue:'Blu',green:'Verde',yellow:'Giallo',pink:'Rosa',orange:'Arancione',
-  gray:'Grigio',purple:'Viola',teal:'Turchese',red:'Rosso',brown:'Marrone'};
-const defaultColors = {agape:'yellow',bambini:'pink',concerto:'pink',convegno:'purple',
-  culto:'green',donne:'blue',seminario:'purple',uomini:'blue',cinema:'green'};
-
-const eventColor = event => event.color || typeColor(event.type);
-function typeColor(name) {
-  const key = nameKey(name);
-  const color = catalog.find(entry=>entry.kind==='type' && nameKey(catalogName(entry))===key)?.color;
-  return Object.hasOwn(palette,color) ? color : (Object.hasOwn(defaultColors,key) ? defaultColors[key] : 'gray');
-}
+const eventColor = event => calendarEventColor(event, catalog);
+const typeColor = name => eventColor({type:name});
 
 const colorOptions = selected => Object.entries(palette).map(([id,label])=>option(id,label,id===selected)).join('');
 

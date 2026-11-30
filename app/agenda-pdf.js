@@ -17,7 +17,7 @@ export function pdfLogoReady() {
   return logo.complete && logo.naturalWidth ? null : logo.decode();
 }
 
-export function agendaPdf(title,events,{single=false}={}) {
+export function agendaPdf(title,events,{single=false,monthly}={}) {
   const logoCanvas = document.createElement('canvas');
   logoCanvas.width = 300;
   logoCanvas.height = Math.round(300*logo.naturalHeight/logo.naturalWidth);
@@ -95,12 +95,26 @@ export function agendaPdf(title,events,{single=false}={}) {
         row(value || 'Da definire',margin+123,contentWidth-133,9.5);
       }
     }
-    offset+=9;
+    offset+=monthly ? 4 : 9;
     // Every event is laid out before pagination and drawn as one indivisible block.
     const decoration='0.83 0.88 0.93 RG 0.5 w '+margin+' '+(-offset)+' m '+(pageWidth-margin)+' '+(-offset)+' l S\n'+
       '0.31 0.48 0.63 RG 2 w '+margin+' 9 m '+margin+' -9 l S\n';
     return {commands:decoration+commands,height:offset+14};
   }
+  if (monthly?.length) {
+    for (const group of monthly) {
+      page();
+      stream += text(margin,y,group.label,12,true,'0.20 0.39 0.54');
+      y -= 24;
+      const blocks = group.events.map(eventBlock);
+      const total = blocks.reduce((sum, block) => sum + block.height, 0);
+      const scale = Math.min(1,(y-48)/Math.max(1,total));
+      for (const block of blocks) {
+        stream += 'q '+scale+' 0 0 '+scale+' '+(margin*(1-scale))+' '+y+' cm\n'+block.commands+'Q\n';
+        y -= block.height*scale;
+      }
+    }
+  } else {
   page();
   if(!events.length) stream+=text(margin,y,'Nessun appuntamento con i filtri selezionati.',10);
   for(const event of events) {
@@ -112,6 +126,7 @@ export function agendaPdf(title,events,{single=false}={}) {
     // Exceptionally long events shrink together, preserving all text on one page.
     stream+='q 1 0 0 1 '+margin+' '+y+' cm '+scale+' 0 0 '+scale+' '+(-margin*scale)+' 0 cm\n'+block.commands+'Q\n';
     y-=height;
+  }
   }
   pages.push(stream);
   const objects = [

@@ -1,3 +1,4 @@
+import {calendarEventColor} from './event-types.js';
 import {apiFetch, isAdmin, jsonApi, mayEdit} from './session.js';
 import {agendaPdf, pdfLogoReady} from './agenda-pdf.js';
 
@@ -31,6 +32,10 @@ let ready = false;
 let busy = false;
 let rosterBusy = false;
 let lastInput;
+let preferencesKey;
+let contacts = Object.create(null);
+const weekdayFormat = new Intl.DateTimeFormat('it-IT', {weekday:'short', timeZone:'UTC'});
+const monthShort = new Intl.DateTimeFormat('it-IT', {month:'short', timeZone:'UTC'});
 
 function monthBounds(value) {
   const [year, part] = value.split('-').map(Number);
@@ -99,10 +104,18 @@ function renderEvents() {
   }
   for (const event of list) {
     const card = make('article', '', 'services-event');
+    card.dataset.color = calendarEventColor(event, catalog);
+    const date = new Date(event.date+'T12:00:00Z');
+    const tile = make('time', '', 'services-date-tile');
+    tile.dateTime = event.date;
+    tile.setAttribute('aria-label', dateText(event.date));
+    tile.append(make('span', weekdayFormat.format(date)), make('strong', String(date.getUTCDate())), make('span', monthShort.format(date)));
+    card.append(tile);
     const header = make('header');
     const info = make('div');
-    info.append(make('p', [dateText(event.date), event.end && event.end !== event.date ? dateText(event.end) : '', displayTime(event)].filter(Boolean).join(' · '), 'services-event-date'));
     info.append(make('h3', event.title));
+    const timeLabel = [displayTime(event), event.end && event.end !== event.date ? 'fino al '+dateText(event.end) : ''].filter(Boolean).join(' · ');
+    if (timeLabel) info.append(make('p', timeLabel, 'services-event-date'));
     header.append(info, make('span', '', 'services-event-state'));
     card.append(header);
     if (event.description?.trim()) card.append(make('p', event.description, 'services-event-description'));
@@ -115,6 +128,7 @@ function renderEvents() {
       input.placeholder = 'Da assegnare';
       input.setAttribute('list', 'services-names');
       input.disabled = busy || !mayEdit();
+      installDropTarget(input);
       input.addEventListener('focus', () => { lastInput = input; });
       input.addEventListener('input', () => {
         const updated = {...(drafts.get(event.id) ?? assignments(event)), [key]: input.value.trim()};
@@ -130,6 +144,114 @@ function renderEvents() {
     markCard(card, event);
     target.append(card);
   }
+}
+
+function installDropTarget(input) {
+  const acceptsPerson = event => !input.disabled && Array.from(event.dataTransfer.types).includes('application/x-agenda-person');
+  input.addEventListener('dragover', event => {
+    if (!acceptsPerson(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    input.classList.add('services-drop-target');
+  });
+  input.addEventListener('dragleave', () => input.classList.remove('services-drop-target'));
+  input.addEventListener('drop', event => {
+    if (!acceptsPerson(event)) return;
+    event.preventDefault();
+    input.classList.remove('services-drop-target');
+    input.value = event.dataTransfer.getData('application/x-agenda-person');
+    input.dispatchEvent(new Event('input'));
+    input.focus();
+  });
+}
+
+function updateContact(name, patch) {
+  const key = keyOf(name);
+  const updated = {...contacts[key], ...patch};
+  try {
+    localStorage.setItem(preferencesKey, JSON.stringify({...contacts, [key]:updated}));
+    contacts[key] = updated;
+    return true;
+  } catch {
+    set('services-status', 'Il browser non consente di salvare le preferenze delle persone.');
+    return false;
+  }
+}
+
+function appendContactControls(panel, person) {
+  const contact = contacts[keyOf(person.name)];
+  const form = make('form', '', 'services-contact-form');
+  const label = make('label', 'Email');
+  const input = make('input');
+  input.type = 'email';
+  input.maxLength = 254;
+  input.placeholder = 'nome@esempio.it';
+  input.value = contact?.email || '';
+  label.append(input);
+  const saveButton = make('button', 'Salva email', 'plain');
+  const sendButton = make('button', 'Invia programma del mese', 'primary');
+  sendButton.type = 'button';
+  sendButton.disabled = !contact?.email;
+  form.append(label, saveButton, sendButton);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (updateContact(person.name, {email:input.value.trim()})) {
+      sendButton.disabled = !input.value.trim();
+      set('services-status', 'Indirizzo salvato in questo browser.');
+    }
+  };
+  sendButton.onclick = () => sendProgram(person, sendButton);
+  panel.append(form);
+  const remove = make('button', isAdmin() && person.shared ? 'Rimuovi dall’elenco condiviso' : 'Nascondi dall’elenco', 'plain');
+  remove.type = 'button';
+  remove.onclick = async () => {
+    if (isAdmin() && person.shared) {
+      if (!confirm('Rimuovere «'+person.name+'» dall’elenco condiviso?')) return;
+      await changeRoster({firstName:person.name, remove:true});
+    } else if (updateContact(person.name, {hidden:true})) {
+      renderPeople();
+    }
+  };
+  panel.append(remove);
+}
+
+async function sendProgram(person, button) {
+  const email = contacts[keyOf(person.name)]?.email;
+  if (!mayEdit() || !email || button.disabled) return;
+  if (drafts.size || busy) {
+    set('services-status', 'Salva le assegnazioni prima di inviare il programma.');
+    return;
+  }
+  const period = month;
+  const subject = 'Programma servizi · '+monthTitle(period);
+  if (!confirm('Inviare '+subject+' a '+person.name+' ('+email+')?')) return;
+  button.disabled = true;
+  set('services-status', 'Preparazione del programma da inviare…');
+  try {
+    const [from,to] = monthBounds(period);
+    const latest = await getCalendar();
+    const items = latest.filter(event => !isCancelled(event) && event.date && event.date <= to && (event.end || event.date) >= from).sort(sortedEvents);
+    if (!items.length) throw new Error('Nessun appuntamento da inviare per questo mese.');
+    const personal = event => roles.filter(([key]) => keyOf(event[key]) === keyOf(person.name));
+    const schedule = event => [dateText(event.date), displayTime(event), event.title].filter(Boolean).join(' · ');
+    const duties = items.flatMap(event => personal(event).map(([,label]) => '► '+schedule(event)+' · '+label.toLocaleUpperCase('it')));
+    const fullProgram = items.map(event => schedule(event)+'\n'+roles.map(([key,label]) =>
+      label+': '+(event[key] || 'Da assegnare')+(keyOf(event[key]) === keyOf(person.name) ? ' ◄ IL TUO INCARICO' : '')).join(' | '));
+    const greeting = 'Ciao '+person.name+',\n\necco il programma servizi di '+monthTitle(period)+'.\n\nI TUOI INCARICHI\n';
+    const signature = '\n\nChristliche Gemeinde Ruchheim';
+    const url = new URL('./servizi.html', location.href);
+    url.searchParams.set('mese', period);
+    const own = duties.join('\n') || 'Nessun incarico assegnato.';
+    const full = greeting+own+'\n\nPROGRAMMA COMPLETO\n'+fullProgram.join('\n\n')+signature;
+    const fallback = greeting+own+'\n\nProgramma completo nell’Agenda: '+url.href+signature;
+    const body = full.length <= 6000 ? full : fallback;
+    if (body.length > 6000) throw new Error('Il riepilogo è troppo lungo per il servizio email.');
+    const result = await jsonApi('/api/mail', {id:crypto.randomUUID(), action:'send', to:email, subject, body});
+    const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
+    set('services-status', messages[result.status] || messages.unknown);
+  } catch (error) {
+    set('services-status', error.message);
+  } finally { button.disabled = false; }
 }
 
 function peopleIndex() {
@@ -152,7 +274,7 @@ function peopleIndex() {
       if (!old || sortedEvents(old, event) < 0) person.history[role] = event;
     }
   }
-  return [...people.values()].filter(person => !person.removed).sort((a,b) => a.name.localeCompare(b.name,'it'));
+  return [...people.values()].filter(person => !person.removed && !contacts[keyOf(person.name)]?.hidden).sort((a,b) => a.name.localeCompare(b.name,'it'));
 }
 
 function renderPeople() {
@@ -164,6 +286,7 @@ function renderPeople() {
     option.value = person.name;
     return option;
   }));
+  byId('services-restore-people').hidden = !Object.values(contacts).some(contact => contact.hidden);
   const target = byId('services-people');
   const results = people.filter(person => keyOf(person.name).includes(search));
   target.replaceChildren();
@@ -171,11 +294,17 @@ function renderPeople() {
   for (const person of results) {
     const details = make('details', '', 'services-person');
     const summary = make('summary', person.name);
+    summary.draggable = mayEdit();
+    summary.addEventListener('dragstart', event => {
+      event.dataTransfer.setData('application/x-agenda-person', person.name);
+      event.dataTransfer.setData('text/plain', person.name);
+      event.dataTransfer.effectAllowed = 'copy';
+    });
     const panel = make('div', '', 'services-person-info');
     for (const [key, title] of roles) {
       const event = person.history[key];
       const line = make('p');
-      line.append(make('strong', title), make('span', event ? dateText(event.date)+' · '+event.title : 'Nessun incarico passato'));
+      line.append(make('strong', 'Ultimo servizio · '+title), make('span', event ? dateText(event.date)+' · '+event.title : 'Nessun incarico passato'));
       panel.append(line);
     }
     if (mayEdit()) {
@@ -192,16 +321,7 @@ function renderPeople() {
       };
       panel.append(action);
     }
-    if (isAdmin() && person.shared) {
-      const remove = make('button', 'Rimuovi dall’elenco', 'plain');
-      remove.type = 'button';
-      remove.onclick = () => {
-        if (confirm('Rimuovere «'+person.name+'» dall’elenco condiviso?')) {
-          changeRoster({firstName:person.name, remove:true});
-        }
-      };
-      panel.append(remove);
-    }
+    if (mayEdit()) appendContactControls(panel, person);
     const preview = make('div', '', 'services-person-preview');
     preview.setAttribute('aria-hidden','true');
     for (const line of panel.querySelectorAll('p')) preview.append(line.cloneNode(true));
@@ -415,11 +535,25 @@ async function exportProgram(event) {
     const filename = 'programma-servizi-'+(custom ? from+'_'+to : exportMonth);
     if (event.submitter?.value !== 'png') {
       await pdfLogoReady();
-      const rows = items.map(item => ({
-        title: item.title+(isCancelled(item) ? ' (Annullato)' : ''),
-        fields: [['Data',dateText(item.date)],['Orario',displayTime(item)],['Guida/Conduzione',item.responsible || ''],['Relatore',item.speaker || '']]
-      }));
-      download(agendaPdf('Programma servizi · '+label,rows),filename+'.pdf');
+      const groups = new Map();
+      for (const item of items) {
+        const firstMonth = (item.date > from ? item.date : from).slice(0,7);
+        const last = item.end || item.date;
+        const lastMonth = (last < to ? last : to).slice(0,7);
+        const date = new Date(firstMonth+'-01T12:00:00Z');
+        for (let key = firstMonth; key <= lastMonth; ) {
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push({
+            title:item.title+(isCancelled(item) ? ' (Annullato)' : ''),
+            fields:[['Data',dateText(item.date)],['Orario',displayTime(item)],['Guida/Conduzione',item.responsible || ''],['Relatore',item.speaker || '']]
+          });
+          if (key === lastMonth) break;
+          date.setUTCMonth(date.getUTCMonth()+1);
+          key = date.toISOString().slice(0,7);
+        }
+      }
+      const monthly = [...groups.keys()].sort().map(key => ({label:monthTitle(key), events:groups.get(key)}));
+      download(agendaPdf('Programma servizi',[],{monthly}),filename+'.pdf');
     } else {
       const pageSize = 24;
       const pageCount = Math.ceil(items.length/pageSize);
@@ -440,7 +574,9 @@ async function exportProgram(event) {
   }
 }
 
-export function initServices() {
+export function initServices(account) {
+  preferencesKey = 'agenda.services.contacts.' + keyOf(account);
+  try { Object.assign(contacts, JSON.parse(localStorage.getItem(preferencesKey) || '{}')); } catch {}
   byId('services-page').hidden = false;
   byId('services-manage').hidden = !isAdmin();
   const monthSelect = byId('services-month');
@@ -461,6 +597,10 @@ export function initServices() {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   byId('services-search').oninput = renderPeople;
+  byId('services-restore-people').onclick = () => {
+    for (const [name, contact] of Object.entries(contacts)) if (contact.hidden) updateContact(name, {hidden:false});
+    renderPeople();
+  };
   byId('services-refresh').onclick = load;
   byId('services-save').onclick = save;
   byId('services-export').onsubmit = exportProgram;
