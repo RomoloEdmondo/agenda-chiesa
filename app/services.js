@@ -203,71 +203,269 @@ function installDropTarget(input) {
   });
 }
 
+function namesForRole(value) {
+  return String(value || '').split(/[,;/\n]+/).map(name => name.trim().replace(/\s+/g,' ')).filter(Boolean);
+}
+
+function assignedPeople(items) {
+  const people = new Map();
+  for (const event of items) {
+    for (const [key] of roles) {
+      for (const name of namesForRole(event[key])) people.set(keyOf(name),name);
+    }
+  }
+  for (const {kind,removed,firstName,lastName} of catalog) {
+    const name = [firstName,lastName].filter(Boolean).join(' ');
+    if (kind === 'speaker' && !removed && people.has(keyOf(name))) people.set(keyOf(name),name);
+  }
+  return [...people.values()].sort((a,b) => a.localeCompare(b,'it')).map(name => ({
+    name, email:speakerEmails.get(keyOf(name))
+  }));
+}
+
+const calendarOffset = new Intl.DateTimeFormat('en-GB',{
+  timeZone:'Europe/Berlin', timeZoneName:'longOffset', hour:'numeric'
+});
+const calendarStamp = date => date.toISOString().replace(/[-:]|\.\d{3}/g,'');
+const calendarText = value => String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'')
+  .replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/[,;]/g,'\\$&');
+const nextDate = date => new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+const hasTime = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value || '');
+
+function berlinStamp(date,time) {
+  const wallTime = new Date(date+'T'+time+':00Z');
+  const offset = instant => {
+    const name = calendarOffset.formatToParts(instant).find(part => part.type === 'timeZoneName').value;
+    const match = name.match(/GMT([+-])(\d{2}):(\d{2})/);
+    return match ? (match[1] === '-' ? -1 : 1) * (Number(match[2])*60+Number(match[3]))*60000 : 0;
+  };
+  const initialOffset = offset(new Date(wallTime.getTime()-4*3600000));
+  const candidate = new Date(wallTime.getTime()-initialOffset);
+  const actualOffset = offset(candidate);
+  const adjusted = new Date(wallTime.getTime()-actualOffset);
+  return calendarStamp(offset(adjusted) === actualOffset ? adjusted : candidate);
+}
+
+function makeCalendar(items,personal) {
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda Ruchheim//Programma Servizi//IT','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const stamp = calendarStamp(new Date());
+  for (const event of items) {
+    const duties = personal(event);
+    if (!duties.length) continue;
+    const end = event.end && event.end >= event.date ? event.end : event.date;
+    const endTime = event.endTime || event.churchtools?.endTime;
+    lines.push('BEGIN:VEVENT','UID:'+encodeURIComponent(event.id)+'@agenda-ruchheim','DTSTAMP:'+stamp,
+      'SUMMARY:'+calendarText('Servizio '+event.title),
+      'LOCATION:'+calendarText(event.place?.trim() || 'Christliche Gemeinde Ruchheim, Oggersheimer Str. 2, 67071 Ludwigshafen'),
+      'DESCRIPTION:'+calendarText('Incarico: '+duties.map(([,label]) => label).join(' e ')));
+    if (hasTime(event.time)) {
+      const first = berlinStamp(event.date,event.time);
+      const last = hasTime(endTime) ? berlinStamp(end,endTime) : end > event.date ? berlinStamp(nextDate(end),'00:00') : '';
+      lines.push('DTSTART:'+first);
+      if (last > first) lines.push('DTEND:'+last);
+    } else {
+      lines.push('DTSTART;VALUE=DATE:'+event.date.replaceAll('-',''));
+      lines.push('DTEND;VALUE=DATE:'+nextDate(end).replaceAll('-',''));
+    }
+    lines.push('END:VEVENT');
+  }
+  if (!lines.includes('BEGIN:VEVENT')) return '';
+  lines.push('END:VCALENDAR');
+  const encoder = new TextEncoder();
+  const folded = lines.map(line => {
+    let output = '';
+    let width = 0;
+    for (const char of line) {
+      const bytes = encoder.encode(char).length;
+      if (width+bytes > 75) { output += '\r\n '; width = 1; }
+      output += char;
+      width += bytes;
+    }
+    return output;
+  });
+  return encodeBytes(encoder.encode(folded.join('\r\n')+'\r\n'));
+}
+
+function encodeBytes(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 16384) {
+    binary += String.fromCharCode(...bytes.subarray(offset,offset+16384));
+  }
+  return btoa(binary);
+}
+
+async function prepareMailProgram(from,to,custom) {
+  const [fresh] = await Promise.all([getCalendar(),refreshSettings()]);
+  const items = forPeriod(from,to,fresh).filter(event => !isCancelled(event));
+  if (!items.length) throw new Error('Nessun appuntamento nel periodo selezionato.');
+  if (items.length > 200) throw new Error('Scegli un intervallo con al massimo 200 appuntamenti.');
+  const period = custom ? dateText(from)+' – '+dateText(to) : monthTitle(from.slice(0,7));
+  const filePeriod = custom ? from+'_'+to : from.slice(0,7);
+  return {from,to,period,filePeriod,items,people:assignedPeople(items)};
+}
+
+async function mailProgramFile({items,from,to}) {
+  await pdfLogoReady();
+  const pdf = agendaPdf('Programma servizi',[],{monthly:programPdfMonths(items,from,to)});
+  if (pdf.size > 450000) throw new Error('Il PDF è troppo grande per l’invio. Scegli un periodo più breve.');
+  return encodeBytes(new Uint8Array(await pdf.arrayBuffer()));
+}
+
+async function sendPersonalProgram({name,email},{items,from,period,filePeriod},pdf) {
+  const key = keyOf(name);
+  const isOwn = value => namesForRole(value).some(assigned => keyOf(assigned) === key);
+  const personal = event => roles.filter(([role]) => isOwn(event[role]));
+  const ics = makeCalendar(items,personal);
+  const schedule = items.flatMap(event => personal(event).map(([,label]) =>
+    [dateText(event.date),displayTime(event),event.title,label].filter(Boolean).join(' · ')));
+  const url = new URL('./servizi.html', location.href);
+  url.searchParams.set('mese',from.slice(0,7));
+  const greeting = 'Ciao '+name+',\n\necco il programma servizi per il periodo '+period+'.';
+  const attachment = ics ? '\nApri il file .ics allegato per aggiungere i tuoi incarichi al calendario.' : '';
+  const signature = '\n\nProgramma completo in allegato e nell’Agenda: '+url.href+'\n\nChristliche Gemeinde Ruchheim';
+  const detailed = greeting+'\n\nI TUOI INCARICHI\n'+(schedule.join('\n') || 'Nessun incarico assegnato.')+attachment+signature;
+  const body = detailed.length <= 6000 ? detailed : greeting+attachment+signature;
+  return jsonApi('/api/mail', {
+    id:crypto.randomUUID(), action:ics ? 'program-calendar' : 'program', to:email, subject:'Programma servizi · '+period, body,
+    program:{
+      name,period,filename:'programma-servizi-'+filePeriod+'.pdf',pdf,ics,
+      rows:items.map(event => ({
+        date:dateText(event.date),time:displayTime(event),title:event.title,
+        responsible:event.responsible || '',speaker:event.speaker || '',
+        color:calendarEventColor(event,catalog),ownResponsible:isOwn(event.responsible),ownSpeaker:isOwn(event.speaker)
+      }))
+    }
+  });
+}
+
 async function sendProgram(person, button) {
   if (!mayEdit() || button.disabled) return;
   if (drafts.size || busy) {
-    set('services-status', 'Salva le assegnazioni prima di inviare il programma.');
+    notice('Salva le assegnazioni prima di inviare il programma.','error');
     return;
   }
-  const period = month;
-  const subject = 'Programma servizi · '+monthTitle(period);
   button.disabled = true;
-  set('services-status', 'Preparazione del programma da inviare…');
   try {
-    const [from,to] = monthBounds(period);
-    const [latest] = await Promise.all([getCalendar(), refreshSettings()]);
+    const details = await prepareMailProgram(...monthBounds(month),false);
     const email = speakerEmails.get(keyOf(person.name));
     if (!email) throw new Error('Nessuna email salvata in Relatori per questa persona.');
-    const items = forPeriod(from, to, latest).filter(event => !isCancelled(event));
-    if (!items.length) throw new Error('Nessun appuntamento da inviare per questo mese.');
-    const personal = event => roles.filter(([key]) => keyOf(event[key]) === keyOf(person.name));
-    const schedule = event => [dateText(event.date), displayTime(event), event.title].filter(Boolean).join(' · ');
-    const duties = items.flatMap(event => personal(event).map(([,label]) => '► '+schedule(event)+' · '+label.toLocaleUpperCase('it')));
-    const fullProgram = items.map(event => schedule(event)+'\n'+roles.map(([key,label]) =>
-      label+': '+(event[key] || 'Da assegnare')+(keyOf(event[key]) === keyOf(person.name) ? ' ◄ IL TUO INCARICO' : '')).join(' | '));
-    const greeting = 'Ciao '+person.name+',\n\necco il programma servizi di '+monthTitle(period)+'.\n\nI TUOI INCARICHI\n';
-    const signature = '\n\nChristliche Gemeinde Ruchheim';
-    const url = new URL('./servizi.html', location.href);
-    url.searchParams.set('mese', period);
-    const own = duties.join('\n') || 'Nessun incarico assegnato.';
-    const full = greeting+own+'\n\nPROGRAMMA COMPLETO\n'+fullProgram.join('\n\n')+signature;
-    const fallback = greeting+own+'\n\nProgramma completo nell’Agenda: '+url.href+signature;
-    const body = full.length <= 6000 ? full : fallback;
-    if (body.length > 6000) throw new Error('Il riepilogo è troppo lungo per il servizio email.');
-    if (!confirm('Inviare '+subject+' a '+person.name+' ('+email+')?')) {
-      set('services-status', '');
+    if (!confirm('Inviare il programma di '+details.period+' a '+person.name+' ('+email+')?')) return;
+    const result = await sendPersonalProgram({...person,email},details,await mailProgramFile(details));
+    const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
+    notice(messages[result.status] || messages.unknown, result.status === 'sent' || result.status === 'pending' ? 'success' : 'error');
+  } catch (error) { notice(error.message,'error'); }
+  finally { button.disabled = !speakerEmails.has(keyOf(person.name)); }
+}
+
+function initBulkMail() {
+  const dialog = byId('services-mail-dialog');
+  const open = byId('services-mail-open');
+  const form = byId('services-mail-form');
+  const scope = byId('services-mail-scope');
+  const from = byId('services-mail-from');
+  const to = byId('services-mail-to');
+  const preview = byId('services-mail-preview');
+  const send = byId('services-mail-send');
+  const close = byId('services-mail-close');
+  const status = message => set('services-mail-status',message);
+  let snapshot;
+  let sending = false;
+  const reset = () => {
+    snapshot = undefined;
+    send.hidden = true;
+    status('');
+    byId('services-mail-missing').textContent = '';
+  };
+  open.hidden = !mayEdit();
+  open.onclick = () => {
+    if (drafts.size || busy) {
+      notice('Salva le assegnazioni prima di inviare il programma.','error');
       return;
     }
-    await pdfLogoReady();
-    const programRows = items.map(event => ({
-      date:dateText(event.date), time:displayTime(event), title:event.title,
-      responsible:event.responsible || '', speaker:event.speaker || '',
-      color:calendarEventColor(event,catalog),
-      ownResponsible:keyOf(event.responsible) === keyOf(person.name),
-      ownSpeaker:keyOf(event.speaker) === keyOf(person.name)
-    }));
-    const eventsForPdf = programRows.map(row => ({title:row.title, fields:[
-      ['Data',row.date], ['Orario',row.time],
-      ['Guida/Conduzione',row.responsible], ['Relatore',row.speaker]
-    ]}));
-    const title = monthTitle(period);
-    const pdf = agendaPdf('Programma servizi',[],{monthly:[{label:title,events:eventsForPdf}]});
-    if (pdf.size > 450000) throw new Error('Il PDF è troppo grande per l’invio. Puoi scaricarlo dal programma.');
-    const bytes = new Uint8Array(await pdf.arrayBuffer());
-    let binary = '';
-    for (let offset = 0; offset < bytes.length; offset += 16384) {
-      binary += String.fromCharCode(...bytes.subarray(offset,offset+16384));
+    reset();
+    scope.value = 'month';
+    [from.value,to.value] = monthBounds(month);
+    byId('services-mail-range').hidden = true;
+    dialog.showModal();
+  };
+  form.oninput = () => {
+    reset();
+    byId('services-mail-range').hidden = scope.value !== 'range';
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    reset();
+    const custom = scope.value === 'range';
+    const bounds = custom ? [from.value,to.value] : monthBounds(month);
+    if (!bounds[0] || !bounds[1] || bounds[0] > bounds[1]) {
+      status('Indica un intervallo valido.');
+      return;
     }
-    const result = await jsonApi('/api/mail', {
-      id:crypto.randomUUID(), action:'program', to:email, subject, body,
-      program:{name:person.name, period:title, rows:programRows, filename:'programma-servizi-'+period+'.pdf', pdf:btoa(binary)}
-    });
-    const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
-    set('services-status', '');
-    notice(messages[result.status] || messages.unknown, result.status === 'sent' || result.status === 'pending' ? 'success' : 'error');
-  } catch (error) {
-    set('services-status', error.message);
-  } finally { button.disabled = false; }
+    const query = [scope.value,...bounds].join('|');
+    preview.disabled = true;
+    status('Controllo dei destinatari…');
+    try {
+      const details = await prepareMailProgram(...bounds,custom);
+      const selected = scope.value === 'range' ? [from.value,to.value] : monthBounds(month);
+      if (!dialog.open || query !== [scope.value,...selected].join('|')) return;
+      const recipients = details.people.filter(person => person.email);
+      const missing = details.people.filter(person => !person.email).map(person => person.name);
+      set('services-mail-missing', missing.length ? missing.length+' email mancanti: '+missing.join(', ') : '');
+      status(!details.people.length ? 'Nessuna persona assegnata nel periodo.' :
+        recipients.length ? details.period+' · '+recipients.length+' destinatari con email.' : 'Nessun destinatario con un indirizzo email.');
+      if (recipients.length) {
+        snapshot = {details,recipients,missing};
+        send.hidden = false;
+        send.textContent = 'Invia '+recipients.length+' email';
+      }
+    } catch (error) { status(error.message); }
+    finally { preview.disabled = false; }
+  };
+  dialog.addEventListener('cancel',event => { if (sending) event.preventDefault(); });
+  send.onclick = async () => {
+    if (!snapshot || sending || drafts.size || busy || !mayEdit()) return;
+    const {details,recipients,missing} = snapshot;
+    snapshot = undefined;
+    sending = true;
+    send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = true;
+    let sent = 0;
+    const queued = [], failed = [], uncertain = [], skipped = [];
+    let problem = '';
+    try {
+      status('Preparazione degli allegati…');
+      const pdf = await mailProgramFile(details);
+      for (const [index,person] of recipients.entries()) {
+        status('Invio '+(index+1)+' di '+recipients.length+' · '+person.name);
+        try {
+          const result = await sendPersonalProgram(person,details,pdf);
+          if (result.status === 'sent') sent++;
+          else if (['pending','sending'].includes(result.status)) queued.push(person.name);
+          else if (result.status === 'failed') failed.push(person.name);
+          else uncertain.push(person.name);
+        } catch (error) {
+          const oldBackend = error.status === 400 && error.message === 'Azione non valida.';
+          if (oldBackend || [401,403,429,503].includes(error.status)) {
+            problem = oldBackend ? 'La nuova versione del servizio email non è ancora attiva.' : error.message;
+            skipped.push(...recipients.slice(index).map(({name}) => name));
+            break;
+          }
+          (error.status && error.status < 500 && error.status !== 409 ? failed : uncertain).push(person.name);
+        }
+      }
+      const summary = [sent+' email inviate',missing.length+' email mancanti',
+        ...(queued.length ? ['In coda: '+queued.join(', ')] : []),
+        ...(failed.length ? ['Non riuscite: '+failed.join(', ')] : []),
+        ...(uncertain.length ? ['Esito da verificare: '+uncertain.join(', ')] : []),
+        ...(skipped.length ? ['Invio non tentato: '+skipped.join(', ')] : []),problem].filter(Boolean).join(' · ');
+      status(summary);
+      notice(sent+' email inviate · '+missing.length+' email mancanti', sent ? 'success' : 'error');
+    } catch (error) { status(error.message); }
+    finally {
+      sending = false;
+      send.hidden = true;
+      send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = false;
+    }
+  };
 }
 
 function peopleIndex() {
@@ -573,6 +771,27 @@ function programImage(title, items, page) {
   return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Esportazione immagine non riuscita.')), 'image/png'));
 }
 
+function programPdfMonths(items,from,to) {
+  const groups = new Map();
+  for (const item of items) {
+    const firstMonth = (item.date > from ? item.date : from).slice(0,7);
+    const last = item.end || item.date;
+    const lastMonth = (last < to ? last : to).slice(0,7);
+    const date = new Date(firstMonth+'-01T12:00:00Z');
+    for (let key = firstMonth; key <= lastMonth; ) {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({
+        title:item.title+(isCancelled(item) ? ' (Annullato)' : ''),
+        fields:[['Data',dateText(item.date)],['Orario',displayTime(item)],['Guida/Conduzione',item.responsible || ''],['Relatore',item.speaker || '']]
+      });
+      if (key === lastMonth) break;
+      date.setUTCMonth(date.getUTCMonth()+1);
+      key = date.toISOString().slice(0,7);
+    }
+  }
+  return [...groups.keys()].sort().map(key => ({label:monthTitle(key), events:groups.get(key)}));
+}
+
 async function exportProgram(event) {
   event.preventDefault();
   const custom = byId('services-export-scope').value === 'range';
@@ -606,24 +825,7 @@ async function exportProgram(event) {
     const filename = 'programma-servizi-'+(custom ? from+'_'+to : exportMonth);
     if (event.submitter?.value !== 'png') {
       await pdfLogoReady();
-      const groups = new Map();
-      for (const item of items) {
-        const firstMonth = (item.date > from ? item.date : from).slice(0,7);
-        const last = item.end || item.date;
-        const lastMonth = (last < to ? last : to).slice(0,7);
-        const date = new Date(firstMonth+'-01T12:00:00Z');
-        for (let key = firstMonth; key <= lastMonth; ) {
-          if (!groups.has(key)) groups.set(key, []);
-          groups.get(key).push({
-            title:item.title+(isCancelled(item) ? ' (Annullato)' : ''),
-            fields:[['Data',dateText(item.date)],['Orario',displayTime(item)],['Guida/Conduzione',item.responsible || ''],['Relatore',item.speaker || '']]
-          });
-          if (key === lastMonth) break;
-          date.setUTCMonth(date.getUTCMonth()+1);
-          key = date.toISOString().slice(0,7);
-        }
-      }
-      const monthly = [...groups.keys()].sort().map(key => ({label:monthTitle(key), events:groups.get(key)}));
+      const monthly = programPdfMonths(items,from,to);
       download(agendaPdf('Programma servizi',[],{monthly}),filename+'.pdf');
     } else {
       const pageSize = 24;
@@ -669,6 +871,7 @@ export function initServices() {
       renderPeople();
     } catch (error) { notice(error.message,'error'); }
   });
+  initBulkMail();
   const exportDialog = byId('services-export-dialog');
   byId('services-export-open').onclick = () => exportDialog.showModal();
   const monthSelect = byId('services-month');
@@ -688,7 +891,7 @@ export function initServices() {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   const refreshWhenIdle = () => {
-    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-history-dialog').open) load();
+    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-mail-dialog').open && !byId('services-history-dialog').open) load();
   };
   document.addEventListener('visibilitychange', refreshWhenIdle);
   window.addEventListener('focus', refreshWhenIdle);

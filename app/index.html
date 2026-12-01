@@ -116,7 +116,10 @@
   <div class="services-wrap">
     <header class="services-hero">
       <h1>Programma servizi</h1>
+      <div class="services-hero-actions">
+        <button type="button" class="primary action-with-icon" id="services-mail-open" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Invia programma</button>
       <button type="button" class="plain action-with-icon" id="services-export-open" aria-haspopup="dialog"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</button>
+      </div>
     </header>
     <p id="services-status" role="status"></p>
     <div class="services-layout">
@@ -173,6 +176,30 @@
           </form>
           <p id="services-export-status" role="status"></p>
           <div id="services-export-files"></div>
+  </div>
+</dialog>
+<dialog id="services-mail-dialog" aria-labelledby="services-mail-title">
+  <div class="dialog-head">
+    <h2 id="services-mail-title">Invia programma</h2>
+    <form method="dialog"><button class="square" id="services-mail-close" aria-label="Chiudi">×</button></form>
+  </div>
+  <div class="account-content">
+    <p>Ogni destinatario riceve un’email personale con il PDF e un file calendario dei propri incarichi.</p>
+    <form id="services-mail-form">
+      <label>Periodo<select id="services-mail-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
+      <div class="services-range" id="services-mail-range" hidden>
+        <label>Dal<input id="services-mail-from" type="date"></label>
+        <label>Al<input id="services-mail-to" type="date"></label>
+      </div>
+      <div class="services-export-actions">
+        <button type="submit" class="plain" id="services-mail-preview">Verifica destinatari</button>
+        <button type="button" class="primary" id="services-mail-send" hidden>Invia email</button>
+      </div>
+    </form>
+    <div class="services-mail-report" aria-live="polite">
+      <p id="services-mail-status" role="status"></p>
+      <p id="services-mail-missing"></p>
+    </div>
   </div>
 </dialog>
 <footer class="church-footer">

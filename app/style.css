@@ -2378,3 +2378,14 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 .services-history-future { background:#e5f2e9; color:#27583d; }
 .services-history-completed { background:#edf0f3; color:#4c5763; }
 
+
+.services-hero-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#services-mail-dialog { width:min(520px,calc(100% - 24px)); }
+#services-mail-dialog .dialog-head form { margin:0; }
+#services-mail-dialog .account-content { display:grid; gap:12px; padding:0 16px 16px; }
+#services-mail-dialog p { line-height:1.5; }
+#services-mail-form { display:grid; gap:10px; }
+#services-mail-form :is(input,select) { width:100%; min-width:0; }
+.services-mail-report { display:grid; gap:6px; overflow-wrap:anywhere; }
+.services-mail-report p:empty, .services-mail-report:not(:has(p:not(:empty))) { display:none; }
+#services-mail-missing { padding:8px 10px; border-radius:8px; background:#fff3dc; color:#614313; }
