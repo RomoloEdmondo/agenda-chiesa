@@ -1574,11 +1574,10 @@ function updateEventNavigation(){
   $('event-next').disabled=index<0 || index>=editorSequence.length-1;
 }
 function positionEventNavigation(){
-  if(!$('editor').open || $('event-navigation').hidden) return;
+  if(mobileNavigation.matches || !$('editor').open || $('event-navigation').hidden) return;
   const rect=$('editor').getBoundingClientRect();
   const nav=$('event-navigation');
-  const mobile=mobileNavigation.matches;
-  nav.style.setProperty('--event-nav-y',Math.round(mobile?rect.bottom+12:rect.top+rect.height/2)+'px');
+  nav.style.setProperty('--event-nav-y',Math.round(rect.top+rect.height/2)+'px');
   nav.style.setProperty('--event-nav-left',Math.max(8,rect.left-70)+'px');
   nav.style.setProperty('--event-nav-right',Math.min(window.innerWidth-64,rect.right+14)+'px');
 }
@@ -1591,7 +1590,7 @@ function navigateEvent(direction){
   active=events.find(e=>e.id===next.id)||next;
   active={...active,endTime:active.endTime ?? active.churchtools?.endTime ?? ''};
   renderEditor(false);
-  $('editor').scrollTop=0;
+  $('details').scrollTop=0;
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('details').animate) $('details').animate([{opacity:.35,transform:'translateX('+direction*12+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
   positionEventNavigation();
 }

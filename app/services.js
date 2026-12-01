@@ -367,6 +367,8 @@ function initBulkMail() {
   const preview = byId('services-mail-preview');
   const send = byId('services-mail-send');
   const close = byId('services-mail-close');
+  const report = byId('services-mail-result');
+  byId('services-mail-result-close').onclick = () => { report.hidden = true; open.focus(); };
   const status = message => set('services-mail-status',message);
   let snapshot;
   let sending = false;
@@ -431,6 +433,7 @@ function initBulkMail() {
     let sent = 0;
     const queued = [], failed = [], uncertain = [], skipped = [];
     let problem = '';
+    let summary;
     try {
       status('Preparazione degli allegati…');
       const pdf = await mailProgramFile(details);
@@ -452,18 +455,20 @@ function initBulkMail() {
           (error.status && error.status < 500 && error.status !== 409 ? failed : uncertain).push(person.name);
         }
       }
-      const summary = [sent+' email inviate',missing.length+' email mancanti',
+      summary = [sent+' email '+(sent === 1 ? 'inviata' : 'inviate'),
         ...(queued.length ? ['In coda: '+queued.join(', ')] : []),
         ...(failed.length ? ['Non riuscite: '+failed.join(', ')] : []),
         ...(uncertain.length ? ['Esito da verificare: '+uncertain.join(', ')] : []),
         ...(skipped.length ? ['Invio non tentato: '+skipped.join(', ')] : []),problem].filter(Boolean).join(' · ');
-      status(summary);
-      notice(sent+' email inviate · '+missing.length+' email mancanti', sent ? 'success' : 'error');
-    } catch (error) { status(error.message); }
+    } catch (error) { summary = error.message; }
     finally {
       sending = false;
       send.hidden = true;
       send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = false;
+      dialog.close();
+      report.hidden = false;
+      set('services-mail-result-summary',summary);
+      set('services-mail-result-missing',missing.length ? missing.length+' email mancanti: '+missing.join(', ') : '');
     }
   };
 }

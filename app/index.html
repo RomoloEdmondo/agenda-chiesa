@@ -122,6 +122,13 @@
       </div>
     </header>
     <p id="services-status" role="status"></p>
+    <div id="services-mail-result" class="services-mail-result" hidden>
+      <div role="status" aria-atomic="true">
+        <p id="services-mail-result-summary"></p>
+        <p id="services-mail-result-missing"></p>
+      </div>
+      <button type="button" class="plain square" id="services-mail-result-close" aria-label="Chiudi riepilogo invio">×</button>
+    </div>
     <div class="services-layout">
       <section aria-labelledby="services-period">
         <h2 id="services-period" class="services-sr-only"></h2>
@@ -314,6 +321,7 @@
   <form id="event-form">
     <div class="dialog-head"><div class="editor-heading"><div class="editor-meta"><p class="eyebrow" id="editor-label">Scheda evento</p><span id="event-import-mark" class="event-import-mark" tabindex="0" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg>Importato da ChurchTools</span></div><h2 id="edit-title"></h2><input type="text" name="title" id="event-title" aria-label="Titolo evento" placeholder="Titolo del nuovo evento" maxlength="5000" required hidden disabled></div><div id="editor-type"></div><button type="button" id="edit-event" aria-label="Modifica evento" title="Modifica evento" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg><span>Modifica</span></button><button type="button" class="square" id="close-editor" aria-label="Chiudi">×</button></div>
     <div id="details"></div>
+    <nav id="event-navigation" class="event-navigation" aria-label="Navigazione eventi" hidden><button type="button" class="event-nav-button" id="event-previous" aria-label="Evento precedente" title="Evento precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span>Precedente</span></button><button type="button" class="event-nav-button" id="event-next" aria-label="Evento successivo" title="Evento successivo"><span>Successivo</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></nav>
     <div class="dialog-footer">
       <p id="form-message" role="alert"></p>
       <button type="button" class="danger-outline" id="delete-event" aria-label="Elimina evento" hidden><span class="delete-icon" aria-hidden="true"></span><span class="delete-event-label">Elimina evento</span></button>
@@ -326,7 +334,7 @@
         </div>
       </details>
       <div class="editor-actions">
-        <nav id="event-navigation" class="event-navigation" aria-label="Navigazione eventi" hidden><button type="button" class="event-nav-button" id="event-previous" aria-label="Evento precedente" title="Evento precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" class="event-nav-button" id="event-next" aria-label="Evento successivo" title="Evento successivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></nav><button type="button" class="plain" id="cancel">Chiudi</button>
+        <button type="button" class="plain" id="cancel">Chiudi</button>
         <button class="primary success action-with-icon" id="save"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></svg>Salva</button>
       </div>
     </div>
