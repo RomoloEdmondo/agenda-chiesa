@@ -57,6 +57,7 @@ function requestEditorClose(){
  $('editor').close();
 }
 let editorSequence=[];
+let onEditorChange;
 
 const option = (value,label=value,selected=false) => '<option value="'+escape(value)+'"'+(selected?' selected':'')+'>'+escape(label)+'</option>';
 const dateLabel = event => event.date
@@ -700,17 +701,23 @@ const isChurchPlace = value => !value || [
 ].some(name=>name.toLowerCase()===value.trim().toLowerCase());
 const churchMap = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(churchAddress);
 
-function openEditor(event, editing=!event, date='') {
+function openEditor(event, editing=!event, date='', context) {
+  onEditorChange = context?.onChange;
   isNewEvent = !event;
   active = event || {id:crypto.randomUUID(),revision:0,title:'',type:'',status:'Da preparare',date,end:'',time:'',endTime:'',place:'',speaker:'',responsible:'',description:'',materials:'',tasks:[{label:'Definire i responsabili',done:false}]};
   active={...active,endTime:active.endTime ?? active.churchtools?.endTime ?? ''};
-  editorSequence=sorted(events.filter(matches));
+  editorSequence=context?.sequence ?? sorted(events.filter(matches));
   if(event && !editorSequence.some(e=>e.id===event.id)) editorSequence=sorted(events);
   renderEditor(editing);
   $('event-title').autofocus = !event && editing && canSave;
   $('close-editor').autofocus = !$('event-title').autofocus;
   $('editor').showModal();
   requestAnimationFrame(positionEventNavigation);
+}
+
+export function openServicesEvent(event, sequence, onChange) {
+  canSave = mayEdit();
+  openEditor(event, false, '', {sequence,onChange});
 }
 
 let releaseAttachmentPreview = () => {};
@@ -1085,6 +1092,7 @@ $('delete-event').onclick = async () => {
     if (!response.ok) throw new Error(result.error);
     events = events.filter(event=>event.id!==id);
     $('editor').close();
+    onEditorChange?.(id);
     fillTypes();
 
     render();
@@ -1451,6 +1459,7 @@ async function save(event) {
 
     if (saved.date && view==='agenda') month = saved.date.slice(0,7);
     $('editor').close();
+    onEditorChange?.(saved.id,saved);
     fillTypes();
 
     render();
@@ -1568,7 +1577,7 @@ $('new-event').onclick = () => openEditor();
 
 function updateEventNavigation(){
   const nav=$('event-navigation');
-  nav.hidden=!editorReadOnly || isNewEvent;
+  nav.hidden=!editorReadOnly || isNewEvent || editorSequence.length<2;
   const index=editorSequence.findIndex(e=>e.id===active?.id);
   $('event-previous').disabled=index<=0;
   $('event-next').disabled=index<0 || index>=editorSequence.length-1;
@@ -1587,7 +1596,7 @@ function navigateEvent(direction){
   const index=editorSequence.findIndex(e=>e.id===active?.id);
   const next=editorSequence[index+direction];
   if(index<0 || !next) return;
-  active=events.find(e=>e.id===next.id)||next;
+  active=onEditorChange ? next : (events.find(e=>e.id===next.id)||next);
   active={...active,endTime:active.endTime ?? active.churchtools?.endTime ?? ''};
   renderEditor(false);
   $('details').scrollTop=0;
@@ -1598,7 +1607,7 @@ function navigateEvent(direction){
 let editorBackdropStart=false;
 const outsideEventSheet=event=>{
   if(event.target.closest?.('#event-navigation')) return false;
-  const rect=$('editor').getBoundingClientRect();
+  const rect=$(mobileNavigation.matches ? 'event-form' : 'editor').getBoundingClientRect();
   return event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom;
 };
 $('editor').addEventListener('pointerdown',event=>{

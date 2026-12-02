@@ -181,10 +181,10 @@ async function openAgenda(user) {
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
-  await import('./agenda.js');
+  const {openServicesEvent} = await import('./agenda.js');
   if (document.body.dataset.page === 'services') {
     const {initServices} = await import('./services.js');
-    initServices();
+    initServices(openServicesEvent);
     return;
   }
   initAdminPage();

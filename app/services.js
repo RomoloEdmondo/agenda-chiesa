@@ -39,6 +39,7 @@ let lastRefresh = 0;
 let ready = false;
 let busy = false;
 let lastInput;
+let openEventEditor;
 const weekdayFormat = new Intl.DateTimeFormat('it-IT', {weekday:'short', timeZone:'UTC'});
 const monthShort = new Intl.DateTimeFormat('it-IT', {month:'short', timeZone:'UTC'});
 
@@ -85,11 +86,31 @@ function updateYearChoices() {
   select.value = month.slice(0,4);
 }
 
-function eventDetailsUrl(id) {
-  const url = new URL('./', location.href);
-  url.searchParams.set('event', id);
-  url.hash = 'team';
-  return url.href;
+function applyEventChange(id, saved) {
+  const index = events.findIndex(event => event.id === id);
+  if (index < 0) return;
+  if (saved) {
+    const draft = drafts.get(id);
+    if (draft) {
+      const current = assignments(events[index]);
+      const updated = assignments(saved);
+      const rebased = {...updated};
+      for (const [key] of roles) {
+        if (draft[key] !== current[key]) rebased[key] = draft[key];
+      }
+      if (roles.some(([key]) => rebased[key] !== updated[key])) drafts.set(id, rebased);
+      else drafts.delete(id);
+    }
+    events[index] = saved;
+  } else {
+    events.splice(index, 1);
+    drafts.delete(id);
+  }
+  lastInput = null;
+  renderEvents();
+  renderPeople();
+  const button = byId('services-events').querySelector('[data-services-event="'+CSS.escape(id)+'"]');
+  if (button && !byId('services-history-dialog').open) button.focus({preventScroll:true});
 }
 
 function stepMonth(delta) {
@@ -143,8 +164,10 @@ function renderEvents() {
     tile.dateTime = event.date;
     tile.setAttribute('aria-label', dateText(event.date));
     tile.append(make('span', weekdayFormat.format(date)), make('strong', String(date.getUTCDate())), make('span', capitalize(monthShort.format(date))));
-    const open = make('a', '', 'services-event-link');
-    open.href = eventDetailsUrl(event.id);
+    const open = make('button', '', 'services-event-link');
+    open.type = 'button';
+    open.dataset.servicesEvent = event.id;
+    open.onclick = () => openEventEditor(event,list,applyEventChange);
     open.title = 'Apri scheda evento';
     open.setAttribute('aria-label', 'Apri scheda: '+event.title+' · '+dateText(event.date));
     open.append(tile);
@@ -528,23 +551,30 @@ function showPersonAssignments(person) {
   set('services-history-person', person.name);
   const list = byId('services-history-list');
   list.replaceChildren();
+  const sequence = [...new Map(recent.map(({event}) => [event.id,event])).values()].sort(sortedEvents);
+  const changeHistoryEvent = (id,saved) => {
+    applyEventChange(id,saved);
+    showPersonAssignments(person);
+  };
   const currentDate = today();
   for (const {event,label} of recent) {
     const item = make('li');
-    const link = make('a', event.title);
-    link.href = eventDetailsUrl(event.id);
+    const open = make('button', event.title);
+    open.type = 'button';
+    open.onclick = () => openEventEditor(event,sequence, changeHistoryEvent);
     const date = make('time',dateText(event.date));
     date.dateTime = event.date;
     const badge = make('span',label);
     badge.className = 'services-history-badge';
-    item.append(date, link, badge);
+    item.append(date, open, badge);
     const completed = (event.end || event.date) < currentDate;
     item.append(make('span', completed ? 'Concluso' : 'Programmato',
       'services-history-badge '+(completed ? 'services-history-completed' : 'services-history-future')));
     list.append(item);
   }
   if (!recent.length) list.append(make('li','Nessun incarico salvato.'));
-  byId('services-history-dialog').showModal();
+  const dialog = byId('services-history-dialog');
+  if (!dialog.open) dialog.showModal();
 }
 
 function renderPeople() {
@@ -629,7 +659,7 @@ async function load() {
     const [calendar, names, rules] = await Promise.allSettled([
       getCalendar(), jsonApi('/api/catalog'), refreshSettings()
     ]);
-    if (busy) return;
+    if (busy || byId('editor').open) return;
     if (calendar.status === 'rejected') throw calendar.reason;
     if (drafts.size) return;
     const nextCatalog = names.status === 'fulfilled' ? names.value : catalog;
@@ -855,7 +885,9 @@ async function exportProgram(event) {
   }
 }
 
-export function initServices() {
+export function initServices(showEvent) {
+  openEventEditor = showEvent;
+  const editor = byId('editor');
   byId('services-page').hidden = false;
   document.body.append(byId('notice'));
   const tooltip = make('div', '', 'services-person-tooltip');
@@ -896,7 +928,7 @@ export function initServices() {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   const refreshWhenIdle = () => {
-    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-mail-dialog').open && !byId('services-history-dialog').open) load();
+    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-mail-dialog').open && !byId('services-history-dialog').open && !editor.open) load();
   };
   document.addEventListener('visibilitychange', refreshWhenIdle);
   window.addEventListener('focus', refreshWhenIdle);
