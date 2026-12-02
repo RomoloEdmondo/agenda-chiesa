@@ -2404,14 +2404,23 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 #services-history-dialog { width:min(460px,calc(100% - 24px)); }
 #services-history-dialog .dialog-head form { margin:0; }
 #services-history-person { font-weight:750; margin-top:12px; }
-#services-history-list { list-style:none; margin:9px 0 0; padding:0; display:grid; gap:7px; }
-#services-history-list li { padding:9px; border:1px solid #d5e0eb; border-radius:8px; }
+#services-history-list { margin-top:12px; }
+.services-history-group + .services-history-group { margin-top:14px; padding-top:14px; border-top:1px solid #d5e0eb; }
+.services-history-group h3 { margin-bottom:6px; color:#3e5267; font-size:.8rem; font-weight:700; letter-spacing:0; }
+.services-history-group ol { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
+.services-history-group li { padding:9px; border:1px solid #d5e0eb; border-radius:8px; }
+.services-history-group[data-state="completed"] li { background:#f6f7f9; border-color:#e0e5eb; }
+.services-history-group[data-state="completed"] :is(button,time) { color:#4e5e70; }
 #services-history-list time { display:block; font-size:.8rem; color:#395d79; }
 #services-history-list button {
   display:block; padding:0; margin:3px 0 5px; border:0; background:transparent;
   box-shadow:none; font-weight:700; color:#285879; text-align:left; text-decoration:underline;
 }
 .services-history-badge { display:inline-block; padding:2px 6px; border-radius:6px; background:#e9f2fa; color:#244e70; margin-right:4px; font-size:.75rem; }
+.services-history-badge[data-role="responsible"] { background:#e8f1fa; color:#244e70; }
+.services-history-badge[data-role="speaker"] { background:#f1eaf7; color:#5f3d75; }
+.services-history-group[data-state="completed"] [data-role="responsible"] { background:#e9edf2; color:#465b71; }
+.services-history-group[data-state="completed"] [data-role="speaker"] { background:#eeeaf2; color:#62516e; }
 .services-history-future { background:#e5f2e9; color:#27583d; }
 .services-history-completed { background:#edf0f3; color:#4c5763; }
 

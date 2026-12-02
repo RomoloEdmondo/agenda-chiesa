@@ -170,6 +170,8 @@ function renderLogin() {
   form.elements.password.minLength = mode==='login' ? 0 : 12;
 }
 
+let servicesNavigation;
+
 async function openAgenda(user) {
   if (isAdminPage() && user.role !== 'admin') {
     location.replace('./');
@@ -184,7 +186,7 @@ async function openAgenda(user) {
   const {openServicesEvent} = await import('./agenda.js');
   if (document.body.dataset.page === 'services') {
     const {initServices} = await import('./services.js');
-    initServices(openServicesEvent);
+    servicesNavigation = initServices(openServicesEvent);
     return;
   }
   initAdminPage();
@@ -255,9 +257,11 @@ $('password-form').onsubmit = async event => {
 };
 
 $('logout').onclick = async () => {
+  if (servicesNavigation && !servicesNavigation.confirmLeave()) return;
   try { await jsonApi('/api/logout',{}); }
   catch (error) { if (error.status!==401) { notice(error.message); return; } }
   setSession(null);
+  servicesNavigation?.allowUnload();
   location.reload();
 };
 

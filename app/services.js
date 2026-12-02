@@ -29,6 +29,10 @@ const make = (tag, text, className) => {
 const set = (id, value) => { byId(id).textContent = value; };
 const drafts = new Map();
 const exportUrls = [];
+function warnBeforeUnload(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
 let month;
 let events = [];
 let catalog = [];
@@ -124,6 +128,8 @@ function forPeriod(from, to, source = events) {
 }
 
 function showCounts() {
+  if (drafts.size) window.addEventListener('beforeunload', warnBeforeUnload);
+  else window.removeEventListener('beforeunload', warnBeforeUnload);
   const monthly = forPeriod(...monthBounds(month)).map(event => ({...event, ...drafts.get(event.id)}));
   const pending = monthly.filter(missing).length;
   const cancelled = monthly.filter(isCancelled).length;
@@ -549,7 +555,7 @@ function recentAssignments(personName, currentDate) {
   return events.filter(event => event.date && event.date >= from && !isCancelled(event))
     .sort(sortedEvents)
     .flatMap(event => roles.filter(([role]) => namesForRole(event[role]).some(name => keyOf(name) === personKey))
-      .map(([,label]) => ({event,label}))).slice(0,4);
+      .map(([role,label]) => ({event,role,label}))).slice(0,4);
 }
 
 function showPersonAssignments(person) {
@@ -564,22 +570,33 @@ function showPersonAssignments(person) {
     applyEventChange(id,saved);
     showPersonAssignments(person);
   };
-  for (const {event,label} of recent) {
-    const item = make('li');
-    const open = make('button', event.title);
-    open.type = 'button';
-    open.onclick = () => openEventEditor(event,sequence, changeHistoryEvent);
-    const date = make('time',dateText(event.date));
-    date.dateTime = event.date;
-    const badge = make('span',label);
-    badge.className = 'services-history-badge';
-    item.append(date, open, badge);
-    const completed = (event.end || event.date) < currentDate;
-    item.append(make('span', completed ? 'Concluso' : 'Programmato',
-      'services-history-badge '+(completed ? 'services-history-completed' : 'services-history-future')));
-    list.append(item);
+  const past = [], upcoming = [];
+  for (const assignment of recent) {
+    ((assignment.event.end || assignment.event.date) < currentDate ? past : upcoming).push(assignment);
   }
-  if (!recent.length) list.append(make('li','Nessun incarico dagli ultimi 30 giorni in poi.'));
+  for (const [label,state,assignments] of [['Conclusi','completed',past],['In programma','future',upcoming]]) {
+    if (!assignments.length) continue;
+    const group = make('section','', 'services-history-group');
+    group.dataset.state = state;
+    const entries = make('ol');
+    group.append(make('h3',label), entries);
+    for (const {event,role,label} of assignments) {
+      const item = make('li');
+      const open = make('button', event.title);
+      open.type = 'button';
+      open.onclick = () => openEventEditor(event,sequence,changeHistoryEvent);
+      const date = make('time',dateText(event.date));
+      date.dateTime = event.date;
+      const badge = make('span',label,'services-history-badge');
+      badge.dataset.role = role;
+      const status = make('span',state === 'completed' ? 'Concluso' : 'Programmato',
+        'services-history-badge services-history-'+state);
+      item.append(date,open,badge,status);
+      entries.append(item);
+    }
+    list.append(group);
+  }
+  if (!recent.length) list.append(make('p','Nessun incarico dagli ultimi 30 giorni in poi.'));
   const dialog = byId('services-history-dialog');
   if (!dialog.open) dialog.showModal();
 }
@@ -951,10 +968,11 @@ export function initServices(showEvent) {
       byId('services-to').value = to;
     }
   };
-  window.addEventListener('beforeunload',event=>{
-    if (drafts.size) { event.preventDefault(); event.returnValue = true; }
-  });
   const requested = new URL(location.href).searchParams.get('mese');
   selectMonth(validMonth(requested) ? requested : today().slice(0,7));
   load();
+  return {
+    confirmLeave: () => !drafts.size || window.confirm('Ci sono assegnazioni non salvate. Vuoi uscire e perdere le modifiche?'),
+    allowUnload: () => window.removeEventListener('beforeunload',warnBeforeUnload)
+  };
 }
