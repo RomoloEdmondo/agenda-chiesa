@@ -1713,14 +1713,24 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
 .admin-brand small { color: #506b80; margin-top: 3px; }
 #admin-navigation { display: grid; gap: 4px; }
 .admin-module-link {
-  display: flex; align-items: center; gap: 10px; padding: 9px 11px;
-  min-height: 44px; border-radius: 10px;
-  color: #34566e; text-decoration: none; font-weight: 600; font-size: .9rem;
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+  min-height: 48px; border-radius: 10px;
+  color: #34566e; text-decoration: none; font-weight: 650; font-size: .96rem;
 }
-.admin-module-link .action-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+.admin-module-link .action-icon { flex: 0 0 20px; width: 20px; height: 20px; }
 .admin-module-link:hover { background: #edf3fa; }
 .admin-module-link[aria-current="page"] { color: #204e75; background: #e1edfa; box-shadow: inset 3px 0 #457ca9; }
-.admin-return { margin-top: auto; padding: 12px 8px; color: #2e5e84; font-size: .86rem; font-weight: 650; text-decoration: none; }
+.admin-return { margin-top: auto; }
+.admin-return-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  min-height:46px; padding:8px 13px; border:1px solid var(--dash-return-border);
+  border-radius:10px; background:var(--dash-return-bg); color:#f7faff;
+  box-shadow:0 2px 6px #101f3826; font-size:.9rem; font-weight:700; text-decoration:none;
+  white-space:nowrap;
+}
+.admin-return-button .action-icon { width:19px; height:19px; flex:none; }
+.admin-return-button:hover { background:var(--dash-return-hover); }
+.admin-return-button:focus-visible { outline:2px solid var(--dash-cyan); outline-offset:3px; }
 .admin-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 62px; padding: 12px clamp(16px, 4vw, 48px);
@@ -1868,6 +1878,9 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   --dash-track: #dce5f1;
   --dash-icon-bg: #e8f0fb;
   --dash-bar: #5655b5;
+  --dash-return-bg: #315687;
+  --dash-return-hover: #254774;
+  --dash-return-border: #254774;
   color: var(--dash-text);
   background: var(--dash-canvas);
   color-scheme: light;
@@ -1887,6 +1900,9 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   --dash-track: #11182f;
   --dash-icon-bg: #374163;
   --dash-bar: #9daafd;
+  --dash-return-bg: #39578a;
+  --dash-return-hover: #446397;
+  --dash-return-border: #536fa2;
   color-scheme: dark;
 }
 
@@ -1904,7 +1920,6 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   color: var(--dash-muted);
 }
 
-#admin-workspace :is(.admin-return, .admin-topbar a) { color: var(--dash-cyan); }
 #admin-workspace .admin-module-link:hover { background: var(--dash-hover); }
 #admin-workspace .admin-module-link[aria-current="page"] {
   color: var(--dash-text);
@@ -2112,7 +2127,7 @@ body[data-page="admin"] #protected-app > :is(.top, .wrap, .church-footer) { disp
   color: var(--dash-red);
 }
 @media (max-width: 720px) {
-  .admin-topbar-actions > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .admin-topbar-actions > .admin-return-button { display: inline-flex; }
 }
 @media (max-width: 480px) {
   .admin-topbar { flex-wrap: wrap; }

@@ -35,7 +35,7 @@ const modules = {
   sistema: {title: 'Stato sistema', trigger: 'open-system', panel: 'system-dialog', description: 'Controlla API, database, spazio degli allegati e servizi collegati.'},
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
-  servizi: {title: 'Programma servizi', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
+  servizi: {title: 'Programma servizi', iconSelector: '.services-menu-link svg', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
   backup: {title: 'Backup database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Verifica la configurazione ed esporta una copia del database.'},
   email: {title: 'Storico email', trigger: 'open-mail-history', panel: 'mail-history-dialog', description: 'Consulta lo storico degli invii e dei promemoria.'}
 };
@@ -63,7 +63,7 @@ function buildLink(key, quickLink = false) {
   const link = document.createElement('a');
   link.href = moduleUrl(key).href;
   link.dataset.adminModule = key;
-  const icon = byId(entry.trigger)?.querySelector('svg');
+  const icon = entry.iconSelector ? document.querySelector(entry.iconSelector) : byId(entry.trigger)?.querySelector('svg');
   if (quickLink) {
     if (icon) {
       const badge = document.createElement('span');
@@ -79,6 +79,7 @@ function buildLink(key, quickLink = false) {
   } else {
     link.className = 'admin-module-link';
     if (icon) link.append(icon.cloneNode(true));
+    else if (key === overview) link.insertAdjacentHTML('beforeend', '<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg>');
     link.append(entry.title);
   }
   return link;
