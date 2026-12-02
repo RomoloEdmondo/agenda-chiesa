@@ -589,9 +589,7 @@ function showPersonAssignments(person) {
       date.dateTime = event.date;
       const badge = make('span',label,'services-history-badge');
       badge.dataset.role = role;
-      const status = make('span',state === 'completed' ? 'Concluso' : 'Programmato',
-        'services-history-badge services-history-'+state);
-      item.append(date,open,badge,status);
+      item.append(date,open,badge);
       entries.append(item);
     }
     list.append(group);
