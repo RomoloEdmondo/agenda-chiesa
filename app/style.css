@@ -2289,7 +2289,15 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   min-height:32px; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:#285879;
 }
 #services-page .services-person-name { flex:1; min-width:0; text-align:left; font-size:.86rem; font-weight:650; overflow-wrap:anywhere; }
-#services-page .services-person-name[draggable="true"] { cursor:grab; }
+#services-page .services-person-name[draggable="true"] {
+  display:flex; align-items:center; gap:7px; cursor:grab;
+}
+#services-page .services-person-name[draggable="true"]::before {
+  content:""; flex:none; width:10px; height:15px; color:#5c758a;
+  background-image:radial-gradient(circle,currentColor 1px,transparent 1.4px);
+  background-size:5px 5px;
+}
+#services-page .services-person-name[draggable="true"]:active { cursor:grabbing; }
 #services-page .services-person-mail { flex:0 0 34px; display:grid; place-items:center; }
 #services-page .services-person-mail .action-icon { width:17px; height:17px; }
 #services-page :is(.services-person-name,.services-person-mail):hover { background:#edf5fa; }
@@ -2316,7 +2324,7 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   gap:3px; margin-left:6px; border-radius:9px; background:#edf5fc;
 }
 #services-page .services-month-arrow {
-  display:grid; place-items:center; flex:none; width:44px; padding:0;
+  display:grid; place-items:center; flex:none; width:44px; min-height:49px; padding:0;
   border:1px solid transparent; border-radius:8px; background:transparent; color:#215887; box-shadow:none;
 }
 #services-page .services-month-arrow:hover:not(:disabled) { background:#d9ebfa; }
@@ -2332,10 +2340,10 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 #services-page .services-month-group select:hover { background-color:#f0f4f8; }
 .services-period-actions { flex-wrap:wrap; gap:5px 9px; }
 #services-current {
-  padding-inline:8px; border:1px solid transparent; background:transparent;
+  padding-inline:8px; border:1px solid #d5e0eb; background:#f6f9fc;
   color:#285879; white-space:nowrap; box-shadow:none;
 }
-#services-current:hover { background:#edf5fc; }
+#services-current:hover { background:#e9f2fa; border-color:#c3d6e5; }
 #services-page #services-save:disabled {
   opacity:1; background:#f0f3f6; color:#627488; border-color:#e1e7ed; box-shadow:none;
 }

@@ -541,13 +541,21 @@ function showPersonTooltip(anchor, person) {
   tip.style.top = Math.max(8,top)+'px';
 }
 
+function recentAssignments(personName, currentDate) {
+  const cutoff = new Date(currentDate+'T00:00:00Z');
+  cutoff.setUTCDate(cutoff.getUTCDate()-30);
+  const from = cutoff.toISOString().slice(0,10);
+  const personKey = keyOf(personName);
+  return events.filter(event => event.date && event.date >= from && !isCancelled(event))
+    .sort(sortedEvents)
+    .flatMap(event => roles.filter(([role]) => namesForRole(event[role]).some(name => keyOf(name) === personKey))
+      .map(([,label]) => ({event,label}))).slice(0,4);
+}
+
 function showPersonAssignments(person) {
   closePersonTooltip();
-  const personKey = keyOf(person.name);
-  const recent = events.filter(event => event.date && !isCancelled(event))
-    .sort((a,b) => sortedEvents(b,a))
-    .flatMap(event => roles.filter(([role]) => (event[role] || '').split(',').some(name => keyOf(name) === personKey))
-      .map(([,label]) => ({event,label}))).slice(0,3);
+  const currentDate = today();
+  const recent = recentAssignments(person.name,currentDate);
   set('services-history-person', person.name);
   const list = byId('services-history-list');
   list.replaceChildren();
@@ -556,7 +564,6 @@ function showPersonAssignments(person) {
     applyEventChange(id,saved);
     showPersonAssignments(person);
   };
-  const currentDate = today();
   for (const {event,label} of recent) {
     const item = make('li');
     const open = make('button', event.title);
@@ -572,7 +579,7 @@ function showPersonAssignments(person) {
       'services-history-badge '+(completed ? 'services-history-completed' : 'services-history-future')));
     list.append(item);
   }
-  if (!recent.length) list.append(make('li','Nessun incarico salvato.'));
+  if (!recent.length) list.append(make('li','Nessun incarico dagli ultimi 30 giorni in poi.'));
   const dialog = byId('services-history-dialog');
   if (!dialog.open) dialog.showModal();
 }
@@ -618,8 +625,8 @@ function renderPeople() {
     };
     const historyButton = make('button', '', 'services-person-history');
     historyButton.type = 'button';
-    historyButton.title = 'Ultimi 3 incarichi';
-    historyButton.setAttribute('aria-label','Ultimi 3 incarichi di '+person.name);
+    historyButton.title = 'Ultimi incarichi';
+    historyButton.setAttribute('aria-label','Ultimi incarichi di '+person.name);
     historyButton.setAttribute('aria-haspopup','dialog');
     historyButton.innerHTML = '<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>';
     historyButton.onclick = () => showPersonAssignments(person);
