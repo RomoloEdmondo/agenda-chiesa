@@ -8,6 +8,9 @@ import {types, statuses, palette, calendarEventColor} from './event-types.js';
 const $ = id => document.getElementById(id);
 
 const agendaNav = document.querySelector('.agenda-nav');
+if (document.body.dataset.page === 'services') {
+  agendaNav.querySelector('.services-menu-link').setAttribute('aria-current','page');
+}
 const headerActions = document.querySelector('.top-inner .account-actions');
 const mobileNavigation = window.matchMedia('(max-width: 760px), (max-width: 1100px) and (hover: none) and (pointer: coarse)');
 
