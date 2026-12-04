@@ -505,14 +505,22 @@ function catalogColorPicker(name) {
       '"><span class="color-swatch" data-color="'+color+'" aria-hidden="true"></span></button>').join('')+'</div></details>';
 }
 
+let catalogPreviousName = '';
 let emailSpeaker = '';
 let emailRequest = 0;
+
+function catalogIcon(action,name,label,icon) {
+  return '<button type="button" class="plain catalog-icon" data-'+action+'="'+escape(name)+
+    '" aria-label="'+label+' · '+escape(name)+'" title="'+label+'">'+icon+'</button>';
+}
 
 function renderCatalog() {
   const names = catalogNames(catalogKind);
   $('catalog-list').innerHTML = names.length ? names.map(name=>'<li class="account-row"><span>'+escape(name)+
     '</span><div class="catalog-actions">'+(catalogKind==='type' ? (isAdmin() ? catalogColorPicker(name) :
       '<span class="color-swatch" data-color="'+typeColor(name)+'" aria-label="'+palette[typeColor(name)]+'"></span>') : '')+
+    catalogIcon('catalog-history',name,catalogKind==='speaker' ? 'Ultimi incarichi' : 'Ultimi eventi','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>')+
+    (isAdmin() ? catalogIcon('catalog-rename',name,'Modifica nome','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>') : '')+
     (isAdmin() && catalogKind==='speaker' ? '<button type="button" class="plain" data-speaker-email="'+escape(name)+'">Email</button>' : '')+
     (isAdmin() ? '<button type="button" class="icon-button delete-icon" data-remove="'+escape(name)+
     '" aria-label="Rimuovi '+escape(name)+'" title="Rimuovi '+escape(name)+'"></button>' : '')+'</div></li>').join('')
@@ -528,13 +536,31 @@ function updateCatalog(entry) {
 }
 
 function catalogBusy(busy) {
-  $('catalog-save').disabled = busy;
+  $('catalog-save').disabled = $('catalog-add').disabled = $('catalog-cancel').disabled = busy;
   $('catalog-dialog').querySelector('[method="dialog"] button').disabled = busy;
   $('catalog-list').querySelectorAll('button,select').forEach(control=>control.disabled=busy);
 }
 
 $('catalog-list').onclick = async event => {
-  if (!isAdmin()) return;
+  const historyButton = event.target.closest('[data-catalog-history]');
+  if (historyButton) {
+    const kind = catalogKind, dialog = $('catalog-dialog');
+    historyButton.disabled = true;
+    try {
+      const {openCatalogHistory} = await import('./services.js');
+      await openCatalogHistory(kind,historyButton.dataset.catalogHistory,openServicesEvent,
+        () => dialog.open && !$('editor').open && !$('services-history-dialog').open && catalogKind===kind && historyButton.isConnected);
+    } catch (error) {
+      $('catalog-message').textContent = error.message;
+    } finally { historyButton.disabled = $('catalog-save').disabled; }
+    return;
+  }
+  if (!isAdmin() || $('catalog-save').disabled) return;
+  const rename = event.target.closest('[data-catalog-rename]');
+  if (rename) {
+    showCatalogForm(rename.dataset.catalogRename);
+    return;
+  }
   const emailButton = event.target.closest('[data-speaker-email]');
   if (emailButton) {
     const form = $('catalog-email-form');
@@ -545,8 +571,7 @@ $('catalog-list').onclick = async event => {
       const result = await jsonApi('/api/service-settings');
       if (request !== emailRequest || catalogKind !== 'speaker') return;
       emailSpeaker = emailButton.dataset.speakerEmail;
-      $('catalog-form').hidden = true;
-      $('catalog-add').setAttribute('aria-expanded','false');
+      hideCatalogForm();
       $('catalog-email-name').textContent = emailSpeaker;
       form.elements.email.value = (result.contacts ?? []).find(contact => contact.name === nameKey(emailSpeaker))?.email || '';
       form.hidden = false;
@@ -622,6 +647,34 @@ $('catalog-email-form').onsubmit = async event => {
   }
 };
 
+function hideCatalogForm() {
+  const form = $('catalog-form');
+  form.reset();
+  form.hidden = true;
+  catalogPreviousName = '';
+  $('catalog-add').setAttribute('aria-expanded','false');
+}
+
+function showCatalogForm(name='') {
+  hideCatalogEmail();
+  hideCatalogForm();
+  const form = $('catalog-form');
+  catalogPreviousName = name;
+  $('catalog-rename-note').hidden = !name;
+  if (name) {
+    const entry = catalog.find(item=>item.kind===catalogKind && !item.removed && nameKey(catalogName(item))===nameKey(name));
+    form.elements.firstName.value = entry?.firstName ?? name;
+    form.elements.lastName.value = entry?.lastName ?? '';
+  }
+  // The color remains editable from the type's swatch.
+  $('catalog-color-label').hidden = Boolean(name) || catalogKind==='speaker';
+  form.elements.color.disabled = $('catalog-color-label').hidden;
+  $('catalog-message').textContent = '';
+  form.hidden = false;
+  $('catalog-add').setAttribute('aria-expanded','true');
+  form.elements.firstName.focus();
+}
+
 function openCatalog(kind) {
   hideCatalogEmail();
   catalogKind = kind;
@@ -643,8 +696,7 @@ function openCatalog(kind) {
   $('catalog-form').elements.lastName.required = isSpeaker;
   $('catalog-form').reset();
   mountColorChoices($('catalog-form'));
-  $('catalog-form').hidden = true;
-  $('catalog-add').setAttribute('aria-expanded','false');
+  hideCatalogForm();
   $('catalog-message').textContent = '';
   renderCatalog();
   $('catalog-dialog').showModal();
@@ -653,13 +705,8 @@ function openCatalog(kind) {
 document.querySelectorAll('[data-catalog]').forEach(button=>{
   button.onclick = () => openCatalog(button.dataset.catalog);
 });
-$('catalog-add').onclick = () => {
-  if (!isAdmin()) return;
-  hideCatalogEmail();
-  $('catalog-form').hidden = false;
-  $('catalog-add').setAttribute('aria-expanded','true');
-  $('catalog-form').elements.firstName.focus();
-};
+$('catalog-add').onclick = () => { if (isAdmin()) showCatalogForm(); };
+$('catalog-cancel').onclick = () => { hideCatalogForm(); $('catalog-add').focus(); };
 $('catalog-dialog').addEventListener('cancel',event=>{
   if ($('catalog-save').disabled) event.preventDefault();
 });
@@ -670,19 +717,34 @@ $('catalog-form').onsubmit = async event => {
   const form = event.currentTarget;
   const data = {kind:catalogKind,...Object.fromEntries(new FormData(form))};
   const label = catalogName({...data,lastName:catalogKind==='speaker' ? data.lastName : ''});
-  if (catalogNames(catalogKind).some(name=>nameKey(name)===nameKey(label))) {
+  const previous = catalogPreviousName;
+  if (catalogNames(catalogKind).some(name=>nameKey(name)===nameKey(label) && nameKey(name)!==nameKey(previous))) {
     $('catalog-message').textContent = 'Questa voce è già presente.';
     return;
   }
   catalogBusy(true);
   $('catalog-message').textContent = '';
   try {
-    updateCatalog(await jsonApi('/api/catalog',data));
-    form.reset();
-    form.hidden = true;
-    $('catalog-add').setAttribute('aria-expanded','false');
+    if (previous && catalogKind==='type') data.color = typeColor(previous);
+    const entry = await jsonApi(previous ? '/api/catalog/rename' : '/api/catalog',
+      previous ? {...data,previousName:previous} : data);
+    hideCatalogForm();
     $('catalog-add').focus();
-    $('catalog-message').textContent = 'Voce aggiunta.';
+    if (previous) {
+      if (nameKey(previous)!==nameKey(label)) {
+        catalog = catalog.filter(item=>item.kind!==catalogKind || nameKey(catalogName(item))!==nameKey(previous));
+        catalog.push({kind:catalogKind,firstName:previous,removed:true});
+      }
+      try {
+        events = await jsonApi('/api/events');
+      } catch {
+        $('catalog-message').textContent = 'Nome salvato. Ricarica l’agenda per vedere gli eventi aggiornati.';
+        updateCatalog(entry);
+        return;
+      }
+    }
+    updateCatalog(entry);
+    $('catalog-message').textContent = previous ? 'Nome aggiornato anche negli eventi.' : 'Voce aggiunta.';
   } catch (error) {
     $('catalog-message').textContent = error.message;
   } finally {

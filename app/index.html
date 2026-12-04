@@ -171,7 +171,7 @@
   </div>
 </main>
 <dialog id="services-history-dialog" aria-labelledby="services-history-title">
-  <div class="dialog-head"><h2 id="services-history-title">Ultimi incarichi <span class="services-history-person"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="services-history-person"></span></span></h2><form method="dialog"><button class="square" aria-label="Chiudi" autofocus>×</button></form></div>
+  <div class="dialog-head"><h2 id="services-history-title"><span id="services-history-heading">Ultimi incarichi</span> <span class="services-history-person"><svg id="services-history-person-icon" class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="services-history-person"></span></span></h2><form method="dialog"><button class="square" aria-label="Chiudi" autofocus>×</button></form></div>
   <div class="account-content">
     <div id="services-history-scroll" role="region" aria-label="Elenco cronologico degli incarichi" tabindex="0">
       <ol id="services-history-list"></ol>
@@ -413,12 +413,16 @@
     <form method="dialog"><button class="square" aria-label="Chiudi">×</button></form>
   </div>
   <div class="account-content catalog-content">
-    <button type="button" class="primary" id="catalog-add" aria-controls="catalog-form" aria-expanded="false">＋ Aggiungi</button>
+    <button type="button" class="primary success action-with-icon" id="catalog-add" aria-controls="catalog-form" aria-expanded="false"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Aggiungi</span></button>
     <form id="catalog-form" hidden>
+      <p id="catalog-rename-note" hidden>Il nuovo nome comparirà anche negli eventi già salvati.</p>
       <label><span id="catalog-first-label"></span><input name="firstName" required maxlength="100"></label>
       <label id="catalog-last-label">Cognome<input name="lastName" maxlength="100"></label>
       <label id="catalog-color-label" hidden>Colore<select name="color"></select></label>
-      <button class="primary success" id="catalog-save">Salva</button>
+      <div class="catalog-email-actions">
+        <button class="primary success" id="catalog-save">Salva</button>
+        <button type="button" class="plain" id="catalog-cancel">Annulla</button>
+      </div>
     </form>
     <form id="catalog-email-form" hidden>
       <strong id="catalog-email-name"></strong>

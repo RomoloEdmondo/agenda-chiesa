@@ -2704,3 +2704,11 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
     border-top-color:#334d80; box-shadow:0 -4px 18px #12203a36;
   }
 }
+
+#catalog-form :is(#catalog-rename-note,.catalog-email-actions) { grid-column:1 / -1; }
+#catalog-rename-note { color:var(--muted); font-size:.88rem; }
+#catalog-list .catalog-icon { display:grid; place-items:center; width:32px; min-height:32px; padding:0; }
+#catalog-list .catalog-icon:hover { background:var(--soft); }
+@media (pointer:coarse) {
+  #catalog-list .catalog-icon { width:36px; min-height:44px; }
+}

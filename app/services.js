@@ -558,24 +558,71 @@ function showPersonTooltip(anchor, person) {
   tip.style.top = Math.max(8,top)+'px';
 }
 
-function recentAssignments(personName, currentDate) {
+function recentAssignments(name, kind, currentDate, source) {
   const cutoff = new Date(currentDate+'T00:00:00Z');
   cutoff.setUTCDate(cutoff.getUTCDate()-365);
   const from = cutoff.toISOString().slice(0,10);
-  const personKey = keyOf(personName);
-  return events.filter(event => event.date && (event.end || event.date) >= from && !isCancelled(event))
+  const key = keyOf(name);
+  return source.filter(event => event.date && (event.end || event.date) >= from && !isCancelled(event))
     .sort(sortedEvents)
     .flatMap(event => {
-      const duties = roles.filter(([role]) => namesForRole(event[role]).some(name => keyOf(name) === personKey));
+      if (kind==='type') return keyOf(event.type)===key ? [{event,duties:[]}] : [];
+      const duties = roles.filter(([role]) => namesForRole(event[role]).some(person => keyOf(person) === key));
       return duties.length ? [{event,duties}] : [];
     });
 }
 
+let historyReady = false;
+function initHistoryDialog() {
+  if (historyReady) return;
+  historyReady = true;
+  const historyDialog = byId('services-history-dialog');
+  const isHistoryBackdrop = event => {
+    if (event.target !== historyDialog) return false;
+    const rect = historyDialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX >= rect.right ||
+      event.clientY < rect.top || event.clientY >= rect.bottom;
+  };
+  let historyBackdropPressed = false;
+  historyDialog.addEventListener('pointerdown', event => {
+    historyBackdropPressed = event.button === 0 && isHistoryBackdrop(event);
+  });
+  historyDialog.addEventListener('pointercancel', () => { historyBackdropPressed = false; });
+  historyDialog.addEventListener('click', event => {
+    const shouldClose = historyBackdropPressed && isHistoryBackdrop(event);
+    historyBackdropPressed = false;
+    if (shouldClose) historyDialog.close();
+  });
+}
+
+export async function openCatalogHistory(kind,name,openEvent,shouldOpen) {
+  const source = await getCalendar();
+  if (!shouldOpen()) return;
+  const render = () => showAssignments(kind,name,source,openEvent,(id,saved)=>{
+    const index = source.findIndex(event=>event.id===id);
+    if (saved && index>=0) source[index] = saved;
+    else if (index>=0) source.splice(index,1);
+    render();
+  });
+  render();
+}
+
 function showPersonAssignments(person) {
   closePersonTooltip();
+  showAssignments('speaker',person.name,events,openEventEditor,(id,saved)=>{
+    applyEventChange(id,saved);
+    showPersonAssignments(person);
+  });
+}
+
+function showAssignments(kind,name,source,openEvent,onChange) {
+  initHistoryDialog();
   const currentDate = today();
-  const assignments = recentAssignments(person.name,currentDate);
-  set('services-history-person', person.name);
+  const isType = kind==='type';
+  const assignments = recentAssignments(name,kind,currentDate,source);
+  set('services-history-heading',isType ? 'Ultimi eventi' : 'Ultimi incarichi');
+  set('services-history-person',name);
+  byId('services-history-person-icon').style.display = isType ? 'none' : '';
   const dialog = byId('services-history-dialog');
   const scroll = byId('services-history-scroll');
   const opening = !dialog.open;
@@ -584,11 +631,10 @@ function showPersonAssignments(person) {
   const empty = byId('services-history-empty');
   list.hidden = !assignments.length;
   empty.hidden = assignments.length > 0;
+  empty.textContent = isType ? 'Nessun evento di questo tipo negli ultimi 365 giorni o in programma.' :
+    'Nessun incarico negli ultimi 365 giorni o in programma.';
+  scroll.setAttribute('aria-label', isType ? 'Elenco cronologico degli eventi' : 'Elenco cronologico degli incarichi');
   const sequence = assignments.map(({event}) => event);
-  const changeHistoryEvent = (id,saved) => {
-    applyEventChange(id,saved);
-    showPersonAssignments(person);
-  };
 
   const rows = document.createDocumentFragment();
   for (const {event,duties} of assignments) {
@@ -598,7 +644,7 @@ function showPersonAssignments(person) {
 
     const open = make('button','', 'services-history-event');
     open.type = 'button';
-    open.onclick = () => openEventEditor(event,sequence,changeHistoryEvent);
+    open.onclick = () => openEvent(event,sequence,onChange);
     const heading = make('span','', 'services-history-event-meta');
     const date = make('time',dateText(event.date));
     date.dateTime = event.date;
@@ -933,23 +979,6 @@ async function exportProgram(event) {
 export function initServices(showEvent) {
   openEventEditor = showEvent;
   const editor = byId('editor');
-  const historyDialog = byId('services-history-dialog');
-  const isHistoryBackdrop = event => {
-    if (event.target !== historyDialog) return false;
-    const rect = historyDialog.getBoundingClientRect();
-    return event.clientX < rect.left || event.clientX >= rect.right ||
-      event.clientY < rect.top || event.clientY >= rect.bottom;
-  };
-  let historyBackdropPressed = false;
-  historyDialog.addEventListener('pointerdown', event => {
-    historyBackdropPressed = event.button === 0 && isHistoryBackdrop(event);
-  });
-  historyDialog.addEventListener('pointercancel', () => { historyBackdropPressed = false; });
-  historyDialog.addEventListener('click', event => {
-    const shouldClose = historyBackdropPressed && isHistoryBackdrop(event);
-    historyBackdropPressed = false;
-    if (shouldClose) historyDialog.close();
-  });
   byId('services-page').hidden = false;
   document.body.append(byId('notice'));
   const tooltip = make('div', '', 'services-person-tooltip');
@@ -968,6 +997,7 @@ export function initServices(showEvent) {
       catalog = await jsonApi('/api/catalog');
       try { await refreshSettings(); } catch {}
       renderPeople();
+      await load();
     } catch (error) { notice(error.message,'error'); }
   });
   initBulkMail();
