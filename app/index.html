@@ -118,8 +118,8 @@
       <div class="services-hero-top">
         <h1>Programma servizi</h1>
         <div class="services-hero-actions">
-          <button type="button" class="primary action-with-icon" id="services-mail-open" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Invia programma</button>
-          <button type="button" class="plain action-with-icon" id="services-export-open" aria-haspopup="dialog"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</button>
+          <button type="button" class="primary action-with-icon" id="services-mail-open" aria-haspopup="dialog" hidden aria-label="Invia programma"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span class="services-action-full">Invia programma</span><span class="services-action-short" aria-hidden="true">Invia</span></button>
+          <button type="button" class="plain action-with-icon" id="services-export-open" aria-haspopup="dialog" aria-label="Esporta programma"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span class="services-action-full">Esporta programma</span><span class="services-action-short" aria-hidden="true">Esporta</span></button>
         </div>
       </div>
       <div class="services-list-head">
@@ -136,13 +136,13 @@
             <button type="button" class="services-month-arrow" id="services-prev" aria-label="Mese precedente"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
             <button type="button" class="services-month-arrow" id="services-next" aria-label="Mese successivo"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
+          <button type="button" class="plain" id="services-current">Questo mese</button>
+          <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
         </div>
         <div class="services-period-actions">
-          <button type="button" class="plain" id="services-current">Questo mese</button>
           <label class="services-filter"><input type="checkbox" id="services-missing"><span class="services-filter-track" aria-hidden="true"></span><span>Solo da completare</span></label>
           <button type="button" class="primary success" id="services-save" disabled>Salva assegnazioni</button>
         </div>
-        <a class="services-people-jump" href="#services-people-panel">Vai alle persone</a>
       </div>
     </header>
     <p id="services-status" role="status"></p>
