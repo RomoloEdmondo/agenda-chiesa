@@ -549,54 +549,64 @@ function showPersonTooltip(anchor, person) {
 
 function recentAssignments(personName, currentDate) {
   const cutoff = new Date(currentDate+'T00:00:00Z');
-  cutoff.setUTCDate(cutoff.getUTCDate()-30);
+  cutoff.setUTCDate(cutoff.getUTCDate()-365);
   const from = cutoff.toISOString().slice(0,10);
   const personKey = keyOf(personName);
-  return events.filter(event => event.date && event.date >= from && !isCancelled(event))
+  return events.filter(event => event.date && (event.end || event.date) >= from && !isCancelled(event))
     .sort(sortedEvents)
-    .flatMap(event => roles.filter(([role]) => namesForRole(event[role]).some(name => keyOf(name) === personKey))
-      .map(([role,label]) => ({event,role,label}))).slice(0,4);
+    .flatMap(event => {
+      const duties = roles.filter(([role]) => namesForRole(event[role]).some(name => keyOf(name) === personKey));
+      return duties.length ? [{event,duties}] : [];
+    });
 }
 
 function showPersonAssignments(person) {
   closePersonTooltip();
   const currentDate = today();
-  const recent = recentAssignments(person.name,currentDate);
+  const assignments = recentAssignments(person.name,currentDate);
   set('services-history-person', person.name);
+  const dialog = byId('services-history-dialog');
+  const scroll = byId('services-history-scroll');
+  const opening = !dialog.open;
+  const previousScroll = scroll.scrollTop;
   const list = byId('services-history-list');
-  list.replaceChildren();
-  const sequence = [...new Map(recent.map(({event}) => [event.id,event])).values()].sort(sortedEvents);
+  const empty = byId('services-history-empty');
+  list.hidden = !assignments.length;
+  empty.hidden = assignments.length > 0;
+  const sequence = assignments.map(({event}) => event);
   const changeHistoryEvent = (id,saved) => {
     applyEventChange(id,saved);
     showPersonAssignments(person);
   };
-  const past = [], upcoming = [];
-  for (const assignment of recent) {
-    ((assignment.event.end || assignment.event.date) < currentDate ? past : upcoming).push(assignment);
-  }
-  for (const [label,state,assignments] of [['Conclusi','completed',past],['In programma','future',upcoming]]) {
-    if (!assignments.length) continue;
-    const group = make('section','', 'services-history-group');
-    group.dataset.state = state;
-    const entries = make('ol');
-    group.append(make('h3',label), entries);
-    for (const {event,role,label} of assignments) {
-      const item = make('li');
-      const open = make('button', event.title);
-      open.type = 'button';
-      open.onclick = () => openEventEditor(event,sequence,changeHistoryEvent);
-      const date = make('time',dateText(event.date));
-      date.dateTime = event.date;
+
+  const rows = document.createDocumentFragment();
+  for (const {event,duties} of assignments) {
+    const item = make('li');
+    const upcoming = (event.end || event.date) >= currentDate;
+    item.dataset.state = upcoming ? 'future' : 'completed';
+
+    const open = make('button','', 'services-history-event');
+    open.type = 'button';
+    open.onclick = () => openEventEditor(event,sequence,changeHistoryEvent);
+    const heading = make('span','', 'services-history-event-meta');
+    const date = make('time',dateText(event.date));
+    date.dateTime = event.date;
+    heading.append(date);
+    if (upcoming) heading.append(make('span','In programma','services-history-status'));
+
+    const badges = make('span','', 'services-history-duties');
+    for (const [role,label] of duties) {
       const badge = make('span',label,'services-history-badge');
       badge.dataset.role = role;
-      item.append(date,open,badge);
-      entries.append(item);
+      badges.append(badge);
     }
-    list.append(group);
+    open.append(heading,make('span',event.title,'services-history-event-title'),badges);
+    item.append(open);
+    rows.append(item);
   }
-  if (!recent.length) list.append(make('p','Nessun incarico dagli ultimi 30 giorni in poi.'));
-  const dialog = byId('services-history-dialog');
-  if (!dialog.open) dialog.showModal();
+  list.replaceChildren(rows);
+  if (opening) dialog.showModal();
+  scroll.scrollTop = opening ? scroll.scrollHeight : previousScroll;
 }
 
 function renderPeople() {

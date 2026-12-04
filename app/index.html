@@ -167,8 +167,13 @@
   </div>
 </main>
 <dialog id="services-history-dialog" aria-labelledby="services-history-title">
-  <div class="dialog-head"><h2 id="services-history-title">Ultimi incarichi</h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
-  <div class="account-content"><p class="services-history-person"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="services-history-person"></span></p><div id="services-history-list"></div></div>
+  <div class="dialog-head"><h2 id="services-history-title">Ultimi incarichi</h2><form method="dialog"><button class="square" aria-label="Chiudi" autofocus>×</button></form></div>
+  <div class="account-content"><p class="services-history-person"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="services-history-person"></span></p>
+    <div id="services-history-scroll" role="region" aria-label="Elenco cronologico degli incarichi" tabindex="0">
+      <ol id="services-history-list"></ol>
+      <p id="services-history-empty" hidden>Nessun incarico negli ultimi 365 giorni o in programma.</p>
+    </div>
+  </div>
 </dialog>
 <dialog id="services-export-dialog" aria-labelledby="services-export-title">
   <div class="dialog-head"><h2 id="services-export-title">Esporta programma</h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
