@@ -863,7 +863,10 @@ function renderEditor(editing) {
       : readOnly ? '' : '<label>Carica allegato · max 5 MB<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.md"></label>')+
     '<p class="muted" role="status"></p><ul></ul><div class="attachment-preview"></div></section>';
   $('edit-event').hidden = !readOnly || !canSave;
-  $('editor-label').textContent = readOnly ? 'Scheda evento' : 'Modifica evento';
+  const editorLabel = $('editor-label');
+  editorLabel.hidden = readOnly;
+  editorLabel.textContent = isNewEvent ? 'Nuovo evento' : 'Modifica evento';
+  $('editor').setAttribute('aria-labelledby',readOnly ? 'edit-title' : 'editor-label');
   const importMark=$('event-import-mark');
   importMark.hidden=!active.churchtools;
   const importedAt=active.churchtools?.importedAt;
