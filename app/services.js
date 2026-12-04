@@ -600,7 +600,9 @@ function showPersonAssignments(person) {
       badge.dataset.role = role;
       badges.append(badge);
     }
-    open.append(heading,make('span',event.title,'services-history-event-title'),badges);
+    const details = make('span','', 'services-history-event-details');
+    details.append(make('span',event.title,'services-history-event-title'),badges);
+    open.append(heading,details);
     item.append(open);
     rows.append(item);
   }
@@ -920,6 +922,23 @@ async function exportProgram(event) {
 export function initServices(showEvent) {
   openEventEditor = showEvent;
   const editor = byId('editor');
+  const historyDialog = byId('services-history-dialog');
+  const isHistoryBackdrop = event => {
+    if (event.target !== historyDialog) return false;
+    const rect = historyDialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX >= rect.right ||
+      event.clientY < rect.top || event.clientY >= rect.bottom;
+  };
+  let historyBackdropPressed = false;
+  historyDialog.addEventListener('pointerdown', event => {
+    historyBackdropPressed = event.button === 0 && isHistoryBackdrop(event);
+  });
+  historyDialog.addEventListener('pointercancel', () => { historyBackdropPressed = false; });
+  historyDialog.addEventListener('click', event => {
+    const shouldClose = historyBackdropPressed && isHistoryBackdrop(event);
+    historyBackdropPressed = false;
+    if (shouldClose) historyDialog.close();
+  });
   byId('services-page').hidden = false;
   document.body.append(byId('notice'));
   const tooltip = make('div', '', 'services-person-tooltip');
