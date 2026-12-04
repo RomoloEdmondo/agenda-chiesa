@@ -179,43 +179,61 @@
     </div>
   </div>
 </dialog>
-<dialog id="services-export-dialog" aria-labelledby="services-export-title">
-  <div class="dialog-head"><h2 id="services-export-title">Esporta programma</h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
+<dialog id="services-export-dialog" class="services-program-dialog" aria-labelledby="services-export-title">
+  <div class="dialog-head">
+    <h2 id="services-export-title"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Esporta programma</span></h2>
+    <form method="dialog"><button class="square" aria-label="Chiudi">×</button></form>
+  </div>
   <div class="account-content">
-          <form id="services-export">
-            <label>Periodo<select id="services-export-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
-            <div class="services-range" id="services-range" hidden>
-              <label>Dal<input id="services-from" type="date"></label>
-              <label>Al<input id="services-to" type="date"></label>
-            </div>
-            <div class="services-export-actions"><button type="submit" class="primary" value="pdf">PDF</button><button type="submit" class="plain" value="png">Immagine PNG</button></div>
-          </form>
-          <p id="services-export-status" role="status"></p>
-          <div id="services-export-files"></div>
+    <p class="services-dialog-intro">Scegli il periodo e il formato da scaricare.</p>
+    <form id="services-export">
+      <label class="services-dialog-period"><span><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Periodo</span>
+        <select id="services-export-scope"><option value="month"></option><option value="range">Intervallo di date</option></select>
+      </label>
+      <div class="services-range" id="services-range" hidden>
+        <label>Dal<input id="services-from" type="date"></label>
+        <label>Al<input id="services-to" type="date"></label>
+      </div>
+      <div class="services-format-actions">
+        <button type="submit" class="plain" value="pdf"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zm0 0v7h7M8 14h8m-8 3h6"/></svg><span><strong>Scarica PDF</strong><small>Una pagina per mese</small></span></button>
+        <button type="submit" class="plain" value="png"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg><span><strong>Scarica PNG</strong><small>Immagine da condividere</small></span></button>
+      </div>
+    </form>
+    <p id="services-export-status" role="status"></p>
+    <div id="services-export-files"></div>
   </div>
 </dialog>
-<dialog id="services-mail-dialog" aria-labelledby="services-mail-title">
+<dialog id="services-mail-dialog" class="services-program-dialog" aria-labelledby="services-mail-title">
   <div class="dialog-head">
-    <h2 id="services-mail-title">Invia programma</h2>
+    <h2 id="services-mail-title"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span>Invia programma</span></h2>
     <form method="dialog"><button class="square" id="services-mail-close" aria-label="Chiudi">×</button></form>
   </div>
   <div class="account-content">
-    <p>Ogni destinatario riceve un’email personale con il PDF e un file calendario dei propri incarichi.</p>
+    <p class="services-dialog-intro">Verifica chi ha un incarico nel periodo scelto. Ogni destinatario riceve il PDF del programma e un file calendario con i propri incarichi.</p>
     <form id="services-mail-form">
-      <label>Periodo<select id="services-mail-scope"><option value="month">Mese visualizzato</option><option value="range">Intervallo di date</option></select></label>
+      <label class="services-dialog-period"><span><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Periodo</span>
+        <select id="services-mail-scope"><option value="month"></option><option value="range">Intervallo di date</option></select>
+      </label>
       <div class="services-range" id="services-mail-range" hidden>
         <label>Dal<input id="services-mail-from" type="date"></label>
         <label>Al<input id="services-mail-to" type="date"></label>
       </div>
+      <div class="services-mail-report" aria-live="polite">
+        <p id="services-mail-status"></p>
+        <div class="services-mail-warning" id="services-mail-warning" hidden>
+          <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.8 3 18a1.5 1.5 0 0 0 1.3 2.2h15.4A1.5 1.5 0 0 0 21 18L13.7 4.8a2 2 0 0 0-3.4 0zM12 9v4m0 3h.01"/></svg>
+          <div>
+            <strong id="services-mail-warning-title"></strong>
+            <p id="services-mail-missing"></p>
+            <p id="services-mail-warning-hint"></p>
+          </div>
+        </div>
+      </div>
       <div class="services-export-actions">
-        <button type="submit" class="plain" id="services-mail-preview">Verifica destinatari</button>
-        <button type="button" class="primary" id="services-mail-send" hidden>Invia email</button>
+        <button type="submit" class="plain action-with-icon" id="services-mail-preview"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m5 10v-2a6 6 0 0 0-3-5"/></svg><span>Verifica destinatari</span></button>
+        <button type="button" class="primary success action-with-icon" id="services-mail-send" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span id="services-mail-send-label">Invia email</span></button>
       </div>
     </form>
-    <div class="services-mail-report" aria-live="polite">
-      <p id="services-mail-status" role="status"></p>
-      <p id="services-mail-missing"></p>
-    </div>
   </div>
 </dialog>
 <footer class="church-footer">

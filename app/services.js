@@ -405,7 +405,7 @@ function initBulkMail() {
     snapshot = undefined;
     send.hidden = true;
     status('');
-    byId('services-mail-missing').textContent = '';
+    byId('services-mail-warning').hidden = true;
   };
   open.hidden = !mayEdit();
   open.onclick = () => {
@@ -414,6 +414,7 @@ function initBulkMail() {
       return;
     }
     reset();
+    scope.options[0].textContent = monthTitle(month);
     scope.value = 'month';
     [from.value,to.value] = monthBounds(month);
     byId('services-mail-range').hidden = true;
@@ -441,13 +442,23 @@ function initBulkMail() {
       if (!dialog.open || query !== [scope.value,...selected].join('|')) return;
       const recipients = details.people.filter(person => person.email);
       const missing = details.people.filter(person => !person.email).map(person => person.name);
-      set('services-mail-missing', missing.length ? missing.length+' email mancanti: '+missing.join(', ') : '');
-      status(!details.people.length ? 'Nessuna persona assegnata nel periodo.' :
-        recipients.length ? details.period+' · '+recipients.length+' destinatari con email.' : 'Nessun destinatario con un indirizzo email.');
+      const count = recipients.length;
+      const warning = byId('services-mail-warning');
+      status(count ? details.period+' · '+count+(count === 1 ? ' destinatario con email' : ' destinatari con email') : '');
+      warning.hidden = true;
+      if (!count || missing.length) {
+        const heading = !details.people.length ? 'Nessuna persona assegnata nel periodo' :
+          !count ? 'Nessun destinatario ha un indirizzo email' :
+          missing.length === 1 ? '1 indirizzo email mancante' : missing.length+' indirizzi email mancanti';
+        set('services-mail-warning-title',heading);
+        set('services-mail-missing',missing.join(', '));
+        set('services-mail-warning-hint',missing.length ? 'Puoi aggiungere gli indirizzi in Relatori.' : '');
+        warning.hidden = false;
+      }
       if (recipients.length) {
         snapshot = {details,recipients,missing};
         send.hidden = false;
-        send.textContent = 'Invia '+recipients.length+' email';
+        set('services-mail-send-label','Invia '+count+' email');
       }
     } catch (error) { status(error.message); }
     finally { preview.disabled = false; }
@@ -961,7 +972,10 @@ export function initServices(showEvent) {
   });
   initBulkMail();
   const exportDialog = byId('services-export-dialog');
-  byId('services-export-open').onclick = () => exportDialog.showModal();
+  byId('services-export-open').onclick = () => {
+    byId('services-export-scope').options[0].textContent = monthTitle(month);
+    exportDialog.showModal();
+  };
   const monthSelect = byId('services-month');
   const labels = new Intl.DateTimeFormat('it-IT',{month:'long',timeZone:'UTC'});
   for (let i=0; i<12; i++) {
