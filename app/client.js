@@ -693,7 +693,7 @@ $('catalog-form').onsubmit = async event => {
 const fields = [
   ['title','Titolo','text'],['type','Tipo evento','suggestions'],['date','Data','date'],
   ['end','Data fine','date'],['time','Orario','time'],['place','Luogo','text'],
-  ['responsible','Guida/Conduzione','text'],['speaker','Relatore','suggestions'],
+  ['responsible','Guida/Conduzione','suggestions'],['speaker','Relatore','suggestions'],
   ['status','Stato preparazione','select'],['description','Descrizione','textarea']
 ];
 
@@ -885,7 +885,7 @@ function renderEditor(editing) {
   const typeSlot = $('editor-type');
   $('editor').classList.toggle('event-preview',readOnly);
   updateEventNavigation();
-  const fieldIcons = {"date":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18\"/></svg>","time":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>"};
+  const fieldIcons = {"date":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18\"/></svg>","time":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>","place":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.4\"/></svg>"};
 
   function previewField(key,label) {
     const value = escape(active[key]);
@@ -904,17 +904,21 @@ function renderEditor(editing) {
         ? '<a class="preview-place-link" href="'+churchMap+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape(churchPlace)+'">'+escape(churchPlace)+'</a>'
         : place ? '<a class="preview-place-link" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place)+'" target="_blank" rel="noopener noreferrer">'+escape(place)+'</a>' : '';
     }
-    return '<div class="event-fact" data-field="'+key+'"><span class="event-field-label">'+(fieldIcons[key] || '')+label+
+    const icon = fieldIcons[key];
+    return '<div class="event-fact'+(icon ? ' event-fact-inline' : '')+'" data-field="'+key+'">'+
+      '<span class="event-field-label">'+(icon ? icon+'<span class="event-visually-hidden">'+label+'</span>' : label)+
       '</span><div class="event-fact-value">'+(display || '<span class="muted">Da definire</span>')+'</div></div>';
   }
   function renderField([key,label,kind]) {
     if (readOnly) return previewField(key,label);
     const value = escape(active[key]);
     if (key==='date') {
-      return '<label><span class="event-field-label"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Data</span><input type="date" name="date" min="0001-01-01" max="9999-12-31" value="'+value+'"></label>';
+      return '<label class="event-inline-input">'+fieldIcons.date+
+        '<input type="date" name="date" aria-label="Data" min="0001-01-01" max="9999-12-31" value="'+value+'"></label>';
     }
     if (key==='time') {
-      return '<label><span class="event-field-label">'+fieldIcons.time+'Orario</span><input type="time" name="time" aria-label="Ora di inizio" value="'+value+'"></label>';
+      return '<label class="event-inline-input">'+fieldIcons.time+
+        '<input type="time" name="time" aria-label="Ora di inizio" value="'+value+'"></label>';
     }
     if (key==='end') {
       return '<details class="event-end"'+(active.end?' open':'')+'><summary>Data fine</summary><label class="event-end-input">'+
@@ -922,17 +926,17 @@ function renderEditor(editing) {
     }
     if (key==='place') {
       const isDefault = isChurchPlace(place);
-      return '<details class="event-place"'+(isDefault?'':' open')+'><summary>Luogo</summary><div class="event-place-row">'+
+      return '<div class="event-place-row">'+fieldIcons.place+
         '<div id="event-place-preview">'+(isDefault ? '<a href="'+churchMap+'" target="_blank" rel="noopener noreferrer">'+escape(churchPlace)+'</a>' : escape(place))+'</div>'+
         '<input type="text" name="place" id="event-place-input" aria-label="Luogo" value="'+escape(place)+'" maxlength="5000" hidden>'+
-        '<button type="button" id="edit-place" class="icon-button" aria-label="Modifica luogo" title="Modifica luogo">✎</button></div></details>';
+        '<button type="button" id="edit-place" class="icon-button" aria-label="Modifica luogo" title="Modifica luogo">✎</button></div>';
     }
     if (key==='description') {
       return '<details class="event-description"'+(active.description?.trim()?' open':'')+'><summary>Descrizione</summary>'+
         '<textarea name="description" aria-label="Descrizione" rows="3" maxlength="5000">'+value+'</textarea><div id="description-links" class="description-links" hidden></div></details>';
     }
     if (kind==='suggestions') {
-      const names = catalogNames(key);
+      const names = catalogNames(key==='type' ? 'type' : 'speaker');
       return '<div class="event-choice"><label for="event-'+key+'">'+label+'</label>'+
         '<div class="choice-control"><input id="event-'+key+'" type="text" name="'+key+
         '" maxlength="5000" value="'+value+'"'+(key==='type'?' required':'')+
