@@ -2227,34 +2227,35 @@ body[data-page="services"] #protected-app > .wrap { display: none; }
 body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 #services-page { flex: 1; background: #edf3f7; color: #1b364c; }
 .services-wrap { width: min(100%, 1400px); margin-inline: auto; padding: 24px clamp(14px, 4vw, 46px) 48px; }
-.services-hero, .services-list-head {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+.services-hero-top, .services-list-head {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;
 }
 .services-hero {
-  min-height:84px; padding:clamp(12px,1.7vw,19px) clamp(14px,2.6vw,32px);
-  border:1px solid #cddbea; border-radius:18px;
-  background:linear-gradient(112deg,#e7eff9,#f2f6fb 58%,#fbfdff);
-  box-shadow:0 3px 11px #274f750c, inset 0 1px #ffffffc7;
+  padding:0 clamp(12px,2.1vw,30px);
+  border:1px solid #c7d7e9; border-radius:18px;
+  background:linear-gradient(150deg,#f8fbff 5%,#f0f5fc 54%,#e7effb);
+  box-shadow:0 6px 17px #274f7515, inset 0 1px #ffffffc7;
+}
+.services-hero-top {
+  min-height:79px; padding-block:14px; border-bottom:1px solid #cbd9ed;
 }
 #services-export-open { background:#ffffffcd; border:1px solid #b9cde2; }
 #services-export-open:hover { background:#fff; border-color:#8fafd0; }
 .services-back { display: inline-flex; align-items: center; min-height: 36px; color: #285d83; font-size: .88rem; font-weight: 700; }
 .services-hero h1 {
-  color:#182f4b; font-size:clamp(1.7rem,3.3vw,2.55rem);
+  color:#182b4b; font-size:clamp(1.7rem,3.3vw,2.55rem);
   line-height:1.08; font-weight:780; letter-spacing:-.043em;
 }
-.services-hero p, .services-panel p { margin-top: 6px; color: #526d82; line-height: 1.5; }
+.services-panel p { margin-top: 6px; color: #526d82; line-height: 1.5; }
 #services-page label { color: #3b576f; font-weight: 650; }
 #services-page :is(button,input,select) { min-height: 44px; }
 #services-page input[type="checkbox"] { min-height: auto; width: 18px; height: 18px; accent-color: #3b739f; }
 #services-status:not(:empty) { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: #dcecf7; overflow-wrap: anywhere; }
 .services-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(265px,318px); gap: 18px; align-items: start; margin-top: 18px; }
 .services-list-head {
-  padding: 9px 10px 13px; margin-bottom: 12px; gap: 8px 14px;
-  border: 1px solid #b3cae3; border-radius: 12px;
-  background: linear-gradient(112deg,#d6e5f7,#e3edf9);
+  min-height:81px; padding-block:12px 15px; gap:8px 16px;
 }
-#services-summary { margin: 3px 0 0 2px; color: #526d82; font-size: .83rem; }
+#services-summary { margin:0 0 0 3px; color:#4b6583; font-size:.86rem; }
 #services-summary:empty { display: none; }
 .services-events, .services-sidebar { display: grid; gap: 12px; min-width: 0; }
 .services-sidebar { position: sticky; top: 80px; }
@@ -2300,9 +2301,8 @@ body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 
 /* Compact service planning rows */
 .services-wrap { padding-top: clamp(12px,1.8vw,23px); }
-.services-hero p { margin-top: 2px; font-size: .86rem; }
 .services-back { min-height: 28px; }
-.services-layout { margin-top: 12px; }
+.services-layout { margin-top:16px; }
 .services-events { gap: 7px; }
 .services-panel h2 { display:flex; align-items:center; gap:7px; }
 .services-panel h2 .action-icon { width:20px; height:20px; color:#35698e; }
@@ -2382,37 +2382,47 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 }
 
 /* Navigazione del programma e elenco persone */
-.services-month-group, .services-month-arrows, .services-period-actions {
+.services-month-nav, .services-month-group, .services-month-arrows, .services-period-actions {
   display:flex; align-items:center;
 }
-.services-month-group { gap:3px; }
-.services-month-group > .action-icon {
-  width:18px; height:18px; flex:none; margin-right:3px; color:#52718c;
+.services-month-nav { max-width:100%; min-width:0; flex-wrap:wrap; gap:8px 12px; }
+.services-month-icon {
+  display:grid; place-items:center; flex:none; width:48px; height:48px;
+  border-radius:12px; background:#e4edfc; color:#385989;
 }
-.services-month-arrows {
-  gap:3px; margin-left:6px; border-radius:9px; background:#edf5fc;
-}
+.services-month-icon .action-icon { width:25px; height:25px; }
+.services-month-period { min-width:0; }
+.services-month-arrows { gap:7px; }
 #services-page .services-month-arrow {
-  display:grid; place-items:center; flex:none; width:44px; min-height:49px; padding:0;
-  border:1px solid transparent; border-radius:8px; background:transparent; color:#215887; box-shadow:none;
+  display:grid; place-items:center; flex:none; width:44px; padding:0;
+  border:1px solid #cbd9ec; border-radius:10px; background:#f7faff; color:#314f7d;
+  box-shadow:0 2px 4px #2c4e7f10;
 }
-#services-page .services-month-arrow:hover:not(:disabled) { background:#d9ebfa; }
-.services-month-arrow .action-icon { width:21px; height:21px; }
+#services-page .services-month-arrow:hover:not(:disabled) { background:#e2edfb; }
+.services-month-arrow .action-icon { width:20px; height:20px; }
 #services-page .services-month-group select {
-  flex:none; min-height:44px; border:1px solid transparent; border-radius:7px;
-  padding:3px 18px 3px 4px; background-color:transparent;
-  background-position:right 3px center; background-size:12px;
-  color:#243444; box-shadow:none; font-size:1.2rem; font-weight:750;
+  flex:none; min-height:36px; border:1px solid transparent; border-radius:7px;
+  padding:2px 14px 2px 3px; background-color:transparent;
+  background-position:right 1px center; background-size:11px;
+  color:#182b4b; box-shadow:none; font-size:1.45rem; font-weight:750;
 }
-#services-month { width:9rem; }
-#services-year { width:4.85rem; }
-#services-page .services-month-group select:hover { background-color:#f0f4f8; }
-.services-period-actions { flex-wrap:wrap; gap:5px 9px; }
+#services-month { width:9.4rem; }
+#services-year { width:5.25rem; }
+#services-page .services-month-group select:hover { background-color:#e4edfb; }
+@supports (field-sizing:content) {
+  #services-page .services-month-group select { field-sizing:content; width:auto; }
+}
+.services-period-actions { flex-wrap:wrap; gap:5px 12px; }
+@media (min-width:1000px) {
+  .services-period-actions { border-inline-start:1px solid #cbd9ed; padding-inline-start:clamp(10px,2.3vw,32px); }
+}
 #services-current {
   padding-inline:8px; border:1px solid #d5e0eb; background:#f6f9fc;
   color:#285879; white-space:nowrap; box-shadow:none;
 }
 #services-current:hover { background:#e9f2fa; border-color:#c3d6e5; }
+#services-page #services-save:enabled { color:white; background:#227344; border-color:#227344; }
+#services-page #services-save:enabled:hover { background:#185c35; border-color:#185c35; }
 #services-page #services-save:disabled {
   opacity:1; background:#f0f3f6; color:#627488; border-color:#e1e7ed; box-shadow:none;
 }
@@ -2445,16 +2455,19 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 .services-person-row:last-child { border-bottom:0; }
 .services-person-row:hover { background:#f3f8fc; }
 @media (max-width:480px) {
-  .services-hero { min-height:0; border-radius:16px; }
-  .services-list-head { padding:8px 6px 10px; }
-  .services-month-nav { width:100%; }
-  .services-month-group > .action-icon { display:none; }
-  .services-month-arrows { margin-left:auto; }
-  .services-month-group { gap:2px; }
-  #services-page .services-month-group select { padding-inline:2px 16px; font-size:1rem; }
+  .services-hero { border-radius:15px; }
+  .services-hero-top { min-height:0; padding-block:12px; gap:9px; }
+  .services-list-head { padding-block:9px 10px; }
+  .services-month-nav { width:100%; column-gap:6px; }
+  .services-month-icon { width:32px; height:42px; border-radius:9px; }
+  .services-month-icon .action-icon { width:19px; height:19px; }
+  .services-month-arrows { gap:4px; }
+  #services-page .services-month-group select { padding-inline:2px 13px; font-size:1rem; }
   #services-month { width:7.5rem; }
   #services-year { width:4.05rem; }
   .services-period-actions { gap:4px 5px; }
+  #services-summary { font-size:.74rem; }
+
 }
 
 #services-page .services-event-link {
