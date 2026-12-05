@@ -85,6 +85,7 @@ function renderMembers() {
   const found=members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query));
   target.replaceChildren(...found.map(person=>{
     const row=element('article','','sg-member-row');
+    row.dataset.memberId=person.id;
     const details=element('div');
     details.append(element('strong',fullName(person),'sg-name'));
     const contact=[person.email,person.birthDate && person.birthDate.split('-').reverse().join('/')].filter(Boolean).join(' · ');
@@ -162,6 +163,24 @@ function openMember(person) {
   byId('sg-member-editor').showModal();
 }
 
+function showSavedMember(member,creating) {
+  members=members.filter(person=>person.id!==member.id);
+  members.push(member);
+  members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
+  if (creating) byId('sg-find-member').value='';
+  renderMembers();
+  renderGroups();
+  byId('sg-status').textContent=creating ? 'Membro aggiunto.' : 'Membro aggiornato.';
+  if (creating) {
+    const row=byId('sg-members').querySelector('[data-member-id="'+CSS.escape(member.id)+'"]');
+    if (row) {
+      row.tabIndex=-1;
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest'});
+    }
+  }
+}
+
 async function change(form,action,record,fields={}) {
   const submit=form.querySelector('button[type=submit]');
   if (submit.disabled) return;
@@ -171,9 +190,13 @@ async function change(form,action,record,fields={}) {
   const message=form.querySelector('.sg-error');
   message.textContent='';
   try {
-    await jsonApi(endpoint,{action,...fields,...(record && {id:record.id,version:record.version})});
+    const result=await jsonApi(endpoint,{action,...fields,...(record && {id:record.id,version:record.version})});
     dialog.close();
-    await loadServiceGroups('Modifiche salvate.');
+    if (action==='saveMember' && result.member) showSavedMember(result.member,!record);
+    else {
+      if (action==='saveMember' && !record) byId('sg-find-member').value='';
+      await loadServiceGroups('Modifiche salvate.');
+    }
   } catch (error) {
     if (error.status===409) await loadServiceGroups();
     message.textContent=error.message;
