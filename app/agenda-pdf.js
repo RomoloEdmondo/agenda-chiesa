@@ -114,7 +114,7 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
       '1 1 12 10 re S 1 8 m 13 8 l 4 9 m 4 13 l 10 9 m 10 13 l S Q\n';
     const logoHeight=Math.round(32*logoCanvas.height/logoCanvas.width);
     const timeSize=size=>Math.max(8,size-1);
-    const layoutRows = size => compact.map(({date,time,title})=>{
+    const layoutRows = size => compact.map(({date,time,title,year})=>{
       const dateLines=lines(date,dateWidth,size,false);
       const timeLines=time ? lines(time,dateWidth,timeSize(size),false) : [];
       const titleLines=lines(title,titleWidth,size,true);
@@ -124,7 +124,7 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
       const inline=timeLines.length===1 && dateLines.length===1 &&
         dateLength+9+measure.measureText(timeLines[0]).width<=dateWidth;
       return {
-        dateLines,timeLines,titleLines,
+        dateLines,timeLines,titleLines,year,
         timeRow:inline ? 0 : dateLines.length,
         timeX:inline ? dateX+dateLength+9 : dateX,
         lineCount:Math.max(titleLines.length,dateLines.length+(inline ? 0 : timeLines.length))
@@ -165,6 +165,7 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
     for (const [index,row] of rows.entries()) {
       if (y-rowHeight(row)<bottom && y<bodyTop) tablePage();
       const {lineCount}=row;
+      const newYear=index>0 && rows[index-1].year!==row.year;
       for (let first=0; first<lineCount;) {
         const capacity=Math.floor((y-bottom-4)/lineHeight());
         if (capacity<1) { tablePage(); continue; }
@@ -173,6 +174,7 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
         const rowBottom=y-height;
         stream+=fill(left,rowBottom,right-left,height,index%2 ? '0.90 0.94 0.98' : '0.98 0.99 1')+
           [left,divider,right].map(x=>rule(x,rowBottom,x,y,border)).join('');
+        if (newYear && first===0) stream+=rule(left,y,right,y,'0.30 0.43 0.57',1.45);
         for (let offset=0; offset<count; offset++) {
           const line=first+offset;
           const baseline=y-size-2-offset*lineHeight();

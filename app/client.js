@@ -370,7 +370,7 @@ const programExportTypes = $('program-export-types');
 const programExportButton = $('program-export-download');
 const programExportCount = $('program-export-count');
 let exportingProgram = false;
-const exportDate = date => format(date,{day:'2-digit',month:'2-digit',year:'numeric'});
+const exportDate = date => date.slice(8,10)+'-'+date.slice(5,7)+'-'+date.slice(2,4);
 
 function eventsForProgramExport(from,to,recurring,types) {
   return sorted(events.filter(event=>event.date && event.date<=to && (event.end || event.date)>=from &&
@@ -425,6 +425,7 @@ programExportForm.onsubmit = async event => {
   const filename = 'programma-ruchheim-'+from.value+'_'+to.value+'.pdf';
   const period = exportDate(from.value)+' – '+exportDate(to.value);
   const compact = items.map(event=>({
+    year:event.date.slice(0,4),
     date:exportDate(event.date)+(event.end && event.end!==event.date ? ' – '+exportDate(event.end) : ''),
     time:eventTime(event),title:event.title
   }));
