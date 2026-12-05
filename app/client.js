@@ -292,6 +292,10 @@ async function sharePdf(title,fileName,events,{preview=false,single=false}={}) {
     try { await navigator.share({files:[file],title}); return; }
     catch (error) { if (error.name==='AbortError') return; }
   }
+  openPdfFile(file,preview);
+}
+
+function openPdfFile(file,preview=false) {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href=url;
@@ -360,10 +364,87 @@ function updateDescriptionLinks() {
     unique.map(link=>descriptionLinkMarkup(link)).join(''):'';
 }
 
+const programExport = $('program-export-dialog');
+const programExportForm = $('program-export-form');
+const programExportTypes = $('program-export-types');
+const programExportButton = $('program-export-download');
+const programExportCount = $('program-export-count');
+let exportingProgram = false;
+const exportDate = date => format(date,{day:'2-digit',month:'2-digit',year:'numeric'});
+
+function eventsForProgramExport(from,to,recurring,types) {
+  return sorted(events.filter(event=>event.date && event.date<=to && (event.end || event.date)>=from &&
+    (recurring || !event.seriesId) && types.has(event.type)));
+}
+
+function updateProgramExport() {
+  const {from,to,recurring} = programExportForm.elements;
+  to.min = from.value;
+  const valid = from.value && to.value && to.value>=from.value;
+  const selected = new Set([...programExportTypes.querySelectorAll('input:checked')].map(input=>input.value));
+  const items = valid ? eventsForProgramExport(from.value,to.value,recurring.checked,selected) : [];
+  programExportCount.textContent = !valid ? 'Scegli un intervallo di date valido.' :
+    items.length === 1 ? '1 appuntamento da esportare' : items.length+' appuntamenti da esportare';
+  programExportButton.disabled = exportingProgram || !items.length;
+  return items;
+}
+
+function openProgramExport() {
+  const currentDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
+  programExportForm.elements.from.value = currentDate;
+  programExportForm.elements.to.value = (Number(currentDate.slice(0,4))+1)+'-12-31';
+  programExportForm.elements.recurring.checked = true;
+  const types = [...new Set(events.map(event=>event.type))].sort((a,b)=>a.localeCompare(b,'it'));
+  programExportTypes.replaceChildren(...types.map(type=>{
+    const label = document.createElement('label');
+    label.className = 'program-export-check';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = type;
+    input.checked = true;
+    label.append(input, type || 'Senza tipo');
+    return label;
+  }));
+  updateProgramExport();
+  programExport.showModal();
+}
+
+function setProgramExportTypes(checked) {
+  for (const input of programExportTypes.querySelectorAll('input')) input.checked = checked;
+  updateProgramExport();
+}
+$('program-export-select-all').onclick = () => setProgramExportTypes(true);
+$('program-export-clear-all').onclick = () => setProgramExportTypes(false);
+programExportForm.addEventListener('input',updateProgramExport);
+programExportForm.onsubmit = async event => {
+  event.preventDefault();
+  if (programExportButton.disabled) return;
+  const items = updateProgramExport();
+  if (!items.length) return;
+  const {from,to} = programExportForm.elements;
+  const filename = 'programma-ruchheim-'+from.value+'_'+to.value+'.pdf';
+  const period = exportDate(from.value)+' – '+exportDate(to.value);
+  const compact = items.map(event=>({
+    date:exportDate(event.date)+(event.end && event.end!==event.date ? ' – '+exportDate(event.end) : ''),
+    time:eventTime(event),title:event.title
+  }));
+  exportingProgram = true;
+  programExportButton.disabled = true;
+  try {
+    await pdfLogoReady();
+    openPdfFile(new File([agendaPdf('Programma · '+period,[],{compact})],filename,{type:'application/pdf'}));
+    programExport.close();
+  } catch {
+    programExportCount.textContent = 'Impossibile preparare il PDF. Riprova tra poco.';
+    programExportButton.disabled = false;
+  } finally { exportingProgram = false; }
+};
+
 function renderTeam(list) {
   $('team').innerHTML = '<div class="panel-head"><div><p class="muted programme-summary">'+list.length+' appuntamenti · Christliche Gemeinde Ruchheim</p></div>'+
-    '<div class="team-actions"><details class="team-sharing"><summary class="primary action-with-icon"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi <svg class="action-icon ui-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="team-sharing-options"><button type="button" class="plain" id="share-team"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-7-7Zm0 0v7h7M8 14h8m-8 3h5"/></svg>Condividi PDF</button><button type="button" class="plain" id="copy-link"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Copia link</button><button type="button" class="plain" id="print"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-3"/><path d="M7 14h10v7H7z"/></svg>Stampa / PDF</button></div></details></div></div>'+
+    '<div class="team-actions"><button type="button" class="plain action-with-icon team-export" id="open-program-export"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Esporta programma</button><details class="team-sharing"><summary class="primary action-with-icon"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi <svg class="action-icon ui-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="team-sharing-options"><button type="button" class="plain" id="share-team"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-7-7Zm0 0v7h7M8 14h8m-8 3h5"/></svg>Condividi PDF</button><button type="button" class="plain" id="copy-link"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Copia link</button><button type="button" class="plain" id="print"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-3"/><path d="M7 14h10v7H7z"/></svg>Stampa / PDF</button></div></details></div></div>'+
     (list.slice((listPage-1)*pageSize,listPage*pageSize).map(event=>row(event,true)).join('') || empty('Nessun appuntamento con questi filtri.'))+listPagination(list.length);
+  $('open-program-export').onclick = openProgramExport;
   const sharing = $('team').querySelector('.team-sharing');
   sharing.addEventListener('click',event=>{
     if (!event.target.closest('button')) return;

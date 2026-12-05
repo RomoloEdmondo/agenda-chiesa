@@ -2787,3 +2787,24 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   #series-form :is(input,textarea,select),
   #series-form .series-time-fields input[type=time] { font-size:16px; }
 }
+
+.team-export { border:1px solid var(--line); background:var(--paper); }
+#program-export-dialog { width:min(510px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:hidden; }
+#program-export-dialog[open] { display:flex; flex-direction:column; }
+#program-export-dialog .dialog-head { flex:none; }
+#program-export-form { display:grid; gap:13px; overflow:auto; min-height:0; padding-block:14px; }
+.program-export-dates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.program-export-dates input { min-width:0; font-size:16px; }
+.program-export-check { display:flex; align-items:center; gap:8px; min-height:32px; overflow-wrap:anywhere; }
+.program-export-check input { flex:none; margin:0; accent-color:var(--green); }
+.program-export-categories { min-width:0; margin:0; padding:6px 10px 9px; border:1px solid var(--line); border-radius:9px; }
+.program-export-categories legend { padding-inline:4px; font-size:.83rem; font-weight:700; }
+.program-export-type-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.program-export-type-actions .plain { font-size:.78rem; padding:5px 6px; }
+#program-export-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; }
+.program-export-actions { display:flex; justify-content:flex-end; }
+@media(max-width:420px) {
+  #program-export-dialog h2 { font-size:1.55rem; }
+  .team-actions { justify-content:flex-end; }
+  .team-export { padding-inline:7px; font-size:.8rem; }
+}

@@ -17,7 +17,7 @@ export function pdfLogoReady() {
   return logo.complete && logo.naturalWidth ? null : logo.decode();
 }
 
-export function agendaPdf(title,events,{single=false,monthly}={}) {
+export function agendaPdf(title,events,{single=false,monthly,compact}={}) {
   const logoCanvas = document.createElement('canvas');
   logoCanvas.width = 300;
   logoCanvas.height = Math.round(300*logo.naturalHeight/logo.naturalWidth);
@@ -101,7 +101,41 @@ export function agendaPdf(title,events,{single=false,monthly}={}) {
       '0.31 0.48 0.63 RG 2 w '+margin+' 9 m '+margin+' -9 l S\n';
     return {commands:decoration+commands,height:offset+14};
   }
-  if (monthly?.length) {
+  if (compact) {
+    const columns = [margin,margin+132,margin+219];
+    const columnWidths = [124,79,contentWidth-219];
+    const available = contentTop-63;
+    const layoutRows = size => compact.map(({date,time,title})=>[date,time,title].map((value,index)=>
+      lines(value,columnWidths[index],size,index===2)));
+    let size = 10.5;
+    let rows = layoutRows(size);
+    const lineHeight = () => size+2;
+    const height = row => Math.max(...row.map(parts=>parts.length))*lineHeight()+2;
+    while (size>8.5 && rows.reduce((total,row)=>total+height(row),0)>available) {
+      size -= .5;
+      rows = layoutRows(size);
+    }
+    function tablePage() {
+      page();
+      ['Data','Orario','Titolo'].forEach((label,index)=>{ stream+=text(columns[index],y,label,9,true); });
+      y -= 15;
+    }
+    tablePage();
+    for (const row of rows) {
+      const rowHeight = height(row);
+      if (y-rowHeight<45 && y<contentTop-15) tablePage();
+      const lineCount = Math.max(...row.map(parts=>parts.length));
+      for (let line=0; line<lineCount; line++) {
+        if (y-lineHeight()<45) tablePage();
+        row.forEach((parts,index)=>{
+          if (parts[line]) stream+=text(columns[index],y,parts[line],size,index===2);
+        });
+        y-=lineHeight();
+      }
+      stream+='0.88 0.91 0.94 RG .35 w '+margin+' '+(y+4)+' m '+(pageWidth-margin)+' '+(y+4)+' l S\n';
+      y-=2;
+    }
+  } else if (monthly?.length) {
     for (const group of monthly) {
       page();
       stream += text(margin,y,group.label,12,true,'0.20 0.39 0.54');

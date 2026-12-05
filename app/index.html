@@ -434,6 +434,31 @@
     <ul id="catalog-list"></ul>
   </div>
 </dialog>
+<dialog id="program-export-dialog" aria-labelledby="program-export-title">
+  <div class="dialog-head">
+    <h2 id="program-export-title">Esporta programma</h2>
+    <form method="dialog"><button class="square" aria-label="Chiudi">×</button></form>
+  </div>
+  <form id="program-export-form" class="account-content">
+    <div class="program-export-dates">
+      <label>Dal<input name="from" type="date" required></label>
+      <label>Al<input name="to" type="date" required></label>
+    </div>
+    <label class="program-export-check"><input name="recurring" type="checkbox" checked> Includi eventi ricorrenti</label>
+    <fieldset class="program-export-categories">
+      <legend>Tipi di evento da includere</legend>
+      <div class="program-export-type-actions">
+        <button type="button" class="plain" id="program-export-select-all">Seleziona tutti</button>
+        <button type="button" class="plain" id="program-export-clear-all">Deseleziona tutti</button>
+      </div>
+      <div id="program-export-types"></div>
+    </fieldset>
+    <p id="program-export-count" class="muted" role="status"></p>
+    <div class="program-export-actions">
+      <button class="primary action-with-icon" id="program-export-download"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Scarica PDF</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="series-dialog" aria-labelledby="series-heading">
   <div class="dialog-head"><h2 id="series-heading">Eventi ricorrenti</h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
   <div class="account-content">
