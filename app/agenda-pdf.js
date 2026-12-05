@@ -17,7 +17,7 @@ export function pdfLogoReady() {
   return logo.complete && logo.naturalWidth ? null : logo.decode();
 }
 
-export function agendaPdf(title,events,{single=false,monthly,compact}={}) {
+export function agendaPdf(title,events,{single=false,monthly,compact,period}={}) {
   const logoCanvas = document.createElement('canvas');
   logoCanvas.width = 300;
   logoCanvas.height = Math.round(300*logo.naturalHeight/logo.naturalWidth);
@@ -102,39 +102,78 @@ export function agendaPdf(title,events,{single=false,monthly,compact}={}) {
     return {commands:decoration+commands,height:offset+14};
   }
   if (compact) {
-    const columns = [margin,margin+132,margin+219];
-    const columnWidths = [124,79,contentWidth-219];
-    const available = contentTop-63;
+    const left=22, right=573, tableTop=693, bodyTop=667, bottom=49;
+    const dividers=[188,292];
+    const columns=[left+13,dividers[0]+13,dividers[1]+13];
+    const columnWidths=[dividers[0]-left-23,dividers[1]-dividers[0]-23,right-dividers[1]-23];
+    const navy='0.09 0.20 0.33';
+    const white='1 1 1';
+    const border='0.79 0.85 0.91';
+    const fill=(x,y,w,h,color)=>color+' rg '+x+' '+y+' '+w+' '+h+' re f\n';
+    const rule=(x1,y1,x2,y2,color,width=.45)=>color+' RG '+width+' w '+x1+' '+y1+' m '+x2+' '+y2+' l S\n';
+    const calendar=(x,y,color)=>'q '+color+' RG 1 w 1 0 0 1 '+x+' '+y+' cm '+
+      '1 1 12 10 re S 1 8 m 13 8 l 4 9 m 4 13 l 10 9 m 10 13 l S Q\n';
+    const clock=(x,y,color)=>'q '+color+' RG 1 w 1 0 0 1 '+x+' '+y+' cm '+
+      '13 7 m 13 10.3 10.3 13 7 13 c 3.7 13 1 10.3 1 7 c 1 3.7 3.7 1 7 1 c '+
+      '10.3 1 13 3.7 13 7 c S 7 10 m 7 7 l 9.5 5.5 l S Q\n';
+    const logoHeight=Math.round(32*logoCanvas.height/logoCanvas.width);
     const layoutRows = size => compact.map(({date,time,title})=>[date,time,title].map((value,index)=>
-      lines(value,columnWidths[index],size,index===2)));
-    let size = 10.5;
-    let rows = layoutRows(size);
-    const lineHeight = () => size+2;
-    const height = row => Math.max(...row.map(parts=>parts.length))*lineHeight()+2;
-    while (size>8.5 && rows.reduce((total,row)=>total+height(row),0)>available) {
-      size -= .5;
-      rows = layoutRows(size);
+      lines(value,columnWidths[index]-2,size,index===2)));
+    let size=11;
+    let rows=layoutRows(size);
+    const lineHeight=()=>size+2;
+    const rowHeight=row=>Math.max(...row.map(parts=>parts.length))*lineHeight()+4;
+    while (size>8.5 && rows.reduce((total,row)=>total+rowHeight(row),0)>bodyTop-bottom) {
+      size-=.5;
+      rows=layoutRows(size);
     }
     function tablePage() {
-      page();
-      ['Data','Orario','Titolo'].forEach((label,index)=>{ stream+=text(columns[index],y,label,9,true); });
-      y -= 15;
+      if (stream) {
+        pages.push(stream+rule(left,y,right,y,border));
+      }
+      stream=fill(0,727,pageWidth,115,'0.93 0.96 0.99')+
+        '0.84 0.90 0.96 rg 0 842 m 595 842 l 595 795 l 420 815 382 746 241 776 c 122 803 83 758 0 791 c h f\n'+
+        '0.73 0.83 0.92 rg 595 821 m 545 846 430 792 337 791 c 431 766 501 813 595 804 c h f\n'+
+        'q 32 0 0 '+logoHeight+' 30 '+(802-logoHeight/2)+' cm /Logo Do Q\n'+
+        text(72,805,'Chiesa Evangelica',15,true,navy)+
+        text(73,791,'R U C H H E I M',8,true,'0.26 0.42 0.58')+
+        text(30,754,title,26,true,navy)+
+        calendar(31,730,'0.19 0.36 0.53')+
+        text(51,732,'Periodo: '+period,11,false,navy)+
+        fill(0,0,pageWidth,35,'0.91 0.95 0.98')+
+        text(26,13,'Chiesa Evangelica Ruchheim',9,true,navy)+
+        text(530,13,'Pagina '+(pages.length+1),8,false,'0.29 0.42 0.55')+
+        '0.14 0.29 0.45 rg '+left+' '+bodyTop+' m '+left+' '+(tableTop-9)+' l '+
+        left+' '+tableTop+' '+(left+5)+' '+tableTop+' '+(left+9)+' '+tableTop+' c '+
+        (right-9)+' '+tableTop+' l '+(right-5)+' '+tableTop+' '+right+' '+tableTop+' '+right+' '+(tableTop-9)+' c '+
+        right+' '+bodyTop+' l h f\n'+
+        calendar(columns[0],674,white)+clock(columns[1],674,white)+
+        text(columns[0]+20,676,'Data',10,true,white)+text(columns[1]+20,676,'Orario',10,true,white);
+      y=bodyTop;
     }
     tablePage();
-    for (const row of rows) {
-      const rowHeight = height(row);
-      if (y-rowHeight<45 && y<contentTop-15) tablePage();
-      const lineCount = Math.max(...row.map(parts=>parts.length));
-      for (let line=0; line<lineCount; line++) {
-        if (y-lineHeight()<45) tablePage();
-        row.forEach((parts,index)=>{
-          if (parts[line]) stream+=text(columns[index],y,parts[line],size,index===2);
-        });
-        y-=lineHeight();
+    for (const [index,row] of rows.entries()) {
+      if (y-rowHeight(row)<bottom && y<bodyTop) tablePage();
+      const lineCount=Math.max(...row.map(parts=>parts.length));
+      for (let first=0; first<lineCount;) {
+        const capacity=Math.floor((y-bottom-4)/lineHeight());
+        if (capacity<1) { tablePage(); continue; }
+        const count=Math.min(capacity,lineCount-first);
+        const height=count*lineHeight()+4;
+        const rowBottom=y-height;
+        stream+=fill(left,rowBottom,right-left,height,index%2 ? '0.90 0.94 0.98' : '0.98 0.99 1')+
+          [left,...dividers,right].map(x=>rule(x,rowBottom,x,y,border)).join('');
+        for (let offset=0; offset<count; offset++) {
+          row.forEach((parts,column)=>{
+            const value=parts[first+offset];
+            if (value) stream+=text(columns[column],y-size-2-offset*lineHeight(),value,size,column===2,navy);
+          });
+        }
+        y=rowBottom;
+        first+=count;
       }
-      stream+='0.88 0.91 0.94 RG .35 w '+margin+' '+(y+4)+' m '+(pageWidth-margin)+' '+(y+4)+' l S\n';
-      y-=2;
     }
+    stream+=rule(left,y,right,y,border);
   } else if (monthly?.length) {
     for (const group of monthly) {
       page();

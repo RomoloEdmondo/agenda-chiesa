@@ -432,7 +432,7 @@ programExportForm.onsubmit = async event => {
   programExportButton.disabled = true;
   try {
     await pdfLogoReady();
-    openPdfFile(new File([agendaPdf('Programma · '+period,[],{compact})],filename,{type:'application/pdf'}));
+    openPdfFile(new File([agendaPdf('Programma annuale',[],{compact,period})],filename,{type:'application/pdf'}));
     programExport.close();
   } catch {
     programExportCount.textContent = 'Impossibile preparare il PDF. Riprova tra poco.';
