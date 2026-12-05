@@ -370,7 +370,36 @@ const programExportTypes = $('program-export-types');
 const programExportButton = $('program-export-download');
 const programExportCount = $('program-export-count');
 let exportingProgram = false;
-const exportDate = date => date.slice(8,10)+'-'+date.slice(5,7)+'-'+date.slice(2,4);
+const exportDate = date => date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(2,4);
+const defaultProgramType = type => !/^consiglio$/i.test(type.trim());
+
+function defaultProgramPeriod() {
+  const from = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
+  return {from,to:(Number(from.slice(0,4))+1)+'-12-31'};
+}
+
+function makeProgramPdf(items,from,to) {
+  const filename = 'programma-ruchheim-'+from+'_'+to+'.pdf';
+  const period = exportDate(from)+'-'+exportDate(to);
+  const compact = items.map(event=>({
+    year:event.date.slice(0,4),
+    date:exportDate(event.date)+(event.end && event.end!==event.date ? '-'+exportDate(event.end) : ''),
+    time:eventTime(event).replace(' – ','-'),title:event.title
+  }));
+  return new File([agendaPdf('Programma annuale',[],{compact,period})],filename,{type:'application/pdf'});
+}
+
+async function previewDefaultProgram() {
+  const {from,to} = defaultProgramPeriod();
+  const types = new Set(events.map(event=>event.type).filter(defaultProgramType));
+  const items = eventsForProgramExport(from,to,false,types);
+  try {
+    await pdfLogoReady();
+    location.replace(URL.createObjectURL(makeProgramPdf(items,from,to)));
+  } catch {
+    notice('Impossibile aprire il PDF del programma. Riprova tra poco.','error');
+  }
+}
 
 function eventsForProgramExport(from,to,recurring,types) {
   return sorted(events.filter(event=>event.date && event.date<=to && (event.end || event.date)>=from &&
@@ -390,9 +419,9 @@ function updateProgramExport() {
 }
 
 function openProgramExport() {
-  const currentDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
-  programExportForm.elements.from.value = currentDate;
-  programExportForm.elements.to.value = (Number(currentDate.slice(0,4))+1)+'-12-31';
+  const {from,to} = defaultProgramPeriod();
+  programExportForm.elements.from.value = from;
+  programExportForm.elements.to.value = to;
   programExportForm.elements.recurring.checked = false;
   const types = [...new Set(events.map(event=>event.type))].sort((a,b)=>a.localeCompare(b,'it'));
   programExportTypes.replaceChildren(...types.map(type=>{
@@ -401,7 +430,7 @@ function openProgramExport() {
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.value = type;
-    input.checked = !/^consiglio$/i.test(type.trim());
+    input.checked = defaultProgramType(type);
     label.append(input, type || 'Senza tipo');
     return label;
   }));
@@ -421,19 +450,13 @@ programExportForm.onsubmit = async event => {
   if (programExportButton.disabled) return;
   const items = updateProgramExport();
   if (!items.length) return;
-  const {from,to} = programExportForm.elements;
-  const filename = 'programma-ruchheim-'+from.value+'_'+to.value+'.pdf';
-  const period = exportDate(from.value)+'-'+exportDate(to.value);
-  const compact = items.map(event=>({
-    year:event.date.slice(0,4),
-    date:exportDate(event.date)+(event.end && event.end!==event.date ? '-'+exportDate(event.end) : ''),
-    time:eventTime(event).replace(' – ','-'),title:event.title
-  }));
+  const from = programExportForm.elements.from.value;
+  const to = programExportForm.elements.to.value;
   exportingProgram = true;
   programExportButton.disabled = true;
   try {
     await pdfLogoReady();
-    openPdfFile(new File([agendaPdf('Programma annuale',[],{compact,period})],filename,{type:'application/pdf'}));
+    openPdfFile(makeProgramPdf(items,from,to));
     programExport.close();
   } catch {
     programExportCount.textContent = 'Impossibile preparare il PDF. Riprova tra poco.';
@@ -1924,7 +1947,12 @@ async function load() {
     canSave = mayEdit();
     $('new-event').disabled = !canSave;
     if (view==='agenda') render();
-    const eventId = new URLSearchParams(location.search).get('event');
+    const params = new URLSearchParams(location.search);
+    if (view==='team' && !['services','admin'].includes(document.body.dataset.page) && params.get('pdf')==='programma') {
+      await previewDefaultProgram();
+      return;
+    }
+    const eventId = params.get('event');
     if (view==='team' && eventId) {
       const shared = events.find(event=>event.id===eventId);
       if (shared) openEditor(shared,false);
