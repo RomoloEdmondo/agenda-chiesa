@@ -754,7 +754,7 @@ $('catalog-form').onsubmit = async event => {
 
 const fields = [
   ['title','Titolo','text'],['type','Tipo evento','suggestions'],['date','Data','date'],
-  ['end','Data fine','date'],['time','Orario','time'],['place','Luogo','text'],
+  ['end','Data fine','date'],['time','Orario','time'],['endTime','Ora fine','time'],['place','Luogo','text'],
   ['responsible','Guida/Conduzione','suggestions'],['speaker','Relatore','suggestions'],
   ['status','Stato preparazione','select'],['description','Descrizione','textarea']
 ];
@@ -983,17 +983,19 @@ function renderEditor(editing) {
   function renderField([key,label,kind]) {
     if (readOnly) return previewField(key,label);
     const value = escape(active[key]);
-    if (key==='date') {
-      return '<label class="event-inline-input">'+fieldIcons.date+
-        '<input type="date" name="date" aria-label="Data" min="0001-01-01" max="9999-12-31" value="'+value+'"></label>';
-    }
-    if (key==='time') {
-      return '<label class="event-inline-input">'+fieldIcons.time+
-        '<input type="time" name="time" aria-label="Ora di inizio" value="'+value+'"></label>';
-    }
-    if (key==='end') {
-      return '<details class="event-end"'+(active.end?' open':'')+'><summary>Data fine</summary><label class="event-end-input">'+
-        '<input type="date" name="end" aria-label="Data fine" min="'+(escape(active.date)||'0001-01-01')+'" max="9999-12-31" value="'+value+'"></label></details>';
+    if (['date','time','end','endTime'].includes(key)) {
+      const isEnd = key==='end' || key==='endTime';
+      const isDate = key==='date' || key==='end';
+      const id = 'editor-'+key;
+      const title = {date:'Data inizio',time:'Ora inizio',end:'Data fine',endTime:'Ora fine'}[key];
+      const limits = isDate ? ' min="'+(key==='end' && active.date ? escape(active.date) : '0001-01-01')+'" max="9999-12-31"' : '';
+      const input = '<input id="'+id+'" type="'+(isDate?'date':'time')+'" name="'+key+'"'+limits+' value="'+value+'">';
+      return '<div class="event-editor-datetime'+(isEnd?' event-editor-optional':'')+'">'+
+        (isEnd ? '<button type="button" class="plain event-editor-add-end" aria-controls="'+id+'"'+(value?' hidden':'')+'>＋ '+title+'</button>' : '')+
+        '<div class="event-editor-datetime-control"'+(isEnd&&!value?' hidden':'')+'>'+
+        '<div class="event-editor-datetime-label"><label for="'+id+'">'+title+'</label>'+
+        (isEnd ? '<button type="button" class="plain event-editor-clear-end" aria-label="Rimuovi '+title.toLowerCase()+'">×</button>' : '')+
+        '</div>'+input+'</div></div>';
     }
     if (key==='place') {
       const isDefault = isChurchPlace(place);
@@ -1003,7 +1005,8 @@ function renderEditor(editing) {
         '<button type="button" id="edit-place" class="icon-button" aria-label="Modifica luogo" title="Modifica luogo">✎</button></div>';
     }
     if (key==='description') {
-      return '<details class="event-description"'+(active.description?.trim()?' open':'')+'><summary>Descrizione</summary>'+
+      const expanded = active.description?.trim() && (!mobileNavigation.matches || active.description.length <= 200 && active.description.split('\n').length <= 4);
+      return '<details class="event-description"'+(expanded?' open':'')+'><summary>Descrizione</summary>'+
         '<textarea name="description" aria-label="Descrizione" rows="3" maxlength="5000">'+value+'</textarea><div id="description-links" class="description-links" hidden></div></details>';
     }
     if (kind==='suggestions') {
@@ -1029,10 +1032,8 @@ function renderEditor(editing) {
   const programme = readOnly
     ? '<div class="event-schedule wide"><div class="event-date-stack">'+field('date')+field('end')+'</div>'+field('time')+field('status')+'</div>'+
       '<div class="event-options wide">'+field('place')+'</div>'
-    : '<div class="event-schedule wide">'+['date','time','status'].map(field).join('')+'</div>'+
-      '<div class="event-options wide">'+field('end')+
-      '<details class="event-end-time"'+(active.endTime?' open':'')+'><summary>Ora fine · facoltativa</summary><label class="event-end-input"><input type="time" name="endTime" aria-label="Ora di fine (facoltativa)" value="'+escape(active.endTime)+'"></label></details>'+
-      field('place')+'</div>';
+    : '<div class="event-schedule wide">'+['date','time','end','endTime','status'].map(field).join('')+'</div>'+
+      '<div class="event-options wide">'+field('place')+'</div>';
   $('details').innerHTML = '<div class="editor-overview">'+
     '<section class="editor-card editor-program-card" aria-label="Date e preparazione"><div class="fields">'+programme+
     (!readOnly && active.seriesId ? '<label class="wide">Colore dell’occorrenza<select name="color">'+
@@ -1084,7 +1085,22 @@ function renderEditor(editing) {
     syncEndTime();
     status.addEventListener('change',()=>{ status.dataset.status = status.value; });
     date.onchange = () => { end.min = date.value || '0001-01-01'; syncEndTime(); };
-    end.oninvalid = () => { end.closest('details').open = true; };
+    for (const input of [end,endTime]) {
+      const field = input.closest('.event-editor-optional');
+      const control = input.parentElement;
+      const add = field.querySelector('.event-editor-add-end');
+      const clear = field.querySelector('.event-editor-clear-end');
+      const reveal = () => { control.hidden = false; add.hidden = true; };
+      add.onclick = () => { reveal(); input.focus(); };
+      clear.onclick = () => {
+        input.value = '';
+        control.hidden = true;
+        add.hidden = false;
+        syncEndTime();
+        add.focus();
+      };
+      input.addEventListener('invalid',reveal);
+    }
     $('event-form').querySelectorAll('.event-choice').forEach(choice=>{
       const input = choice.querySelector('input');
       const toggle = choice.querySelector('.choice-toggle');
