@@ -481,7 +481,7 @@ $('copy-invite').onclick=async()=>{
 };
 
 if (API_BASE && new URLSearchParams(location.search).get('pdf')==='programma') {
-  location.replace(API_BASE+'/api/programma.pdf');
+  location.replace(API_BASE+'/programma');
 } else {
   renderLogin();
   if (currentToken() && mode==='login') {
