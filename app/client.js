@@ -393,7 +393,7 @@ function openProgramExport() {
   const currentDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
   programExportForm.elements.from.value = currentDate;
   programExportForm.elements.to.value = (Number(currentDate.slice(0,4))+1)+'-12-31';
-  programExportForm.elements.recurring.checked = true;
+  programExportForm.elements.recurring.checked = false;
   const types = [...new Set(events.map(event=>event.type))].sort((a,b)=>a.localeCompare(b,'it'));
   programExportTypes.replaceChildren(...types.map(type=>{
     const label = document.createElement('label');
@@ -401,7 +401,7 @@ function openProgramExport() {
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.value = type;
-    input.checked = true;
+    input.checked = !/^consiglio$/i.test(type.trim());
     label.append(input, type || 'Senza tipo');
     return label;
   }));

@@ -117,8 +117,9 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
       '13 7 m 13 10.3 10.3 13 7 13 c 3.7 13 1 10.3 1 7 c 1 3.7 3.7 1 7 1 c '+
       '10.3 1 13 3.7 13 7 c S 7 10 m 7 7 l 9.5 5.5 l S Q\n';
     const logoHeight=Math.round(32*logoCanvas.height/logoCanvas.width);
+    const cellSize=(size,column)=>column===1 ? Math.max(8,size-1) : size;
     const layoutRows = size => compact.map(({date,time,title})=>[date,time,title].map((value,index)=>
-      lines(value,columnWidths[index]-2,size,index===2)));
+      lines(value,columnWidths[index]-2,cellSize(size,index),index===2)));
     let size=11;
     let rows=layoutRows(size);
     const lineHeight=()=>size+2;
@@ -166,7 +167,8 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
         for (let offset=0; offset<count; offset++) {
           row.forEach((parts,column)=>{
             const value=parts[first+offset];
-            if (value) stream+=text(columns[column],y-size-2-offset*lineHeight(),value,size,column===2,navy);
+            if (value) stream+=text(columns[column],y-size-2-offset*lineHeight(),value,
+              cellSize(size,column),column===2,column===1 ? '0.30 0.39 0.49' : navy);
           });
         }
         y=rowBottom;
