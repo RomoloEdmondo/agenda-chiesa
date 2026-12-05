@@ -103,9 +103,8 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
   }
   if (compact) {
     const left=22, right=573, tableTop=693, bodyTop=667, bottom=49;
-    const dividers=[188,292];
-    const columns=[left+13,dividers[0]+13,dividers[1]+13];
-    const columnWidths=[dividers[0]-left-23,dividers[1]-dividers[0]-23,right-dividers[1]-23];
+    const divider=188, dateX=left+13, titleX=divider+13;
+    const dateWidth=divider-dateX-9, titleWidth=right-titleX-9;
     const navy='0.09 0.20 0.33';
     const white='1 1 1';
     const border='0.79 0.85 0.91';
@@ -113,17 +112,28 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
     const rule=(x1,y1,x2,y2,color,width=.45)=>color+' RG '+width+' w '+x1+' '+y1+' m '+x2+' '+y2+' l S\n';
     const calendar=(x,y,color)=>'q '+color+' RG 1 w 1 0 0 1 '+x+' '+y+' cm '+
       '1 1 12 10 re S 1 8 m 13 8 l 4 9 m 4 13 l 10 9 m 10 13 l S Q\n';
-    const clock=(x,y,color)=>'q '+color+' RG 1 w 1 0 0 1 '+x+' '+y+' cm '+
-      '13 7 m 13 10.3 10.3 13 7 13 c 3.7 13 1 10.3 1 7 c 1 3.7 3.7 1 7 1 c '+
-      '10.3 1 13 3.7 13 7 c S 7 10 m 7 7 l 9.5 5.5 l S Q\n';
     const logoHeight=Math.round(32*logoCanvas.height/logoCanvas.width);
-    const cellSize=(size,column)=>column===1 ? Math.max(8,size-1) : size;
-    const layoutRows = size => compact.map(({date,time,title})=>[date,time,title].map((value,index)=>
-      lines(value,columnWidths[index]-2,cellSize(size,index),index===2)));
+    const timeSize=size=>Math.max(8,size-1);
+    const layoutRows = size => compact.map(({date,time,title})=>{
+      const dateLines=lines(date,dateWidth,size,false);
+      const timeLines=time ? lines(time,dateWidth,timeSize(size),false) : [];
+      const titleLines=lines(title,titleWidth,size,true);
+      measure.font=size+'px Arial';
+      const dateLength=measure.measureText(dateLines[0]).width;
+      measure.font=timeSize(size)+'px Arial';
+      const inline=timeLines.length===1 && dateLines.length===1 &&
+        dateLength+9+measure.measureText(timeLines[0]).width<=dateWidth;
+      return {
+        dateLines,timeLines,titleLines,
+        timeRow:inline ? 0 : dateLines.length,
+        timeX:inline ? dateX+dateLength+9 : dateX,
+        lineCount:Math.max(titleLines.length,dateLines.length+(inline ? 0 : timeLines.length))
+      };
+    });
     let size=11;
     let rows=layoutRows(size);
     const lineHeight=()=>size+2;
-    const rowHeight=row=>Math.max(...row.map(parts=>parts.length))*lineHeight()+4;
+    const rowHeight=row=>row.lineCount*lineHeight()+4;
     while (size>8.5 && rows.reduce((total,row)=>total+rowHeight(row),0)>bodyTop-bottom) {
       size-=.5;
       rows=layoutRows(size);
@@ -148,14 +158,13 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
         left+' '+tableTop+' '+(left+5)+' '+tableTop+' '+(left+9)+' '+tableTop+' c '+
         (right-9)+' '+tableTop+' l '+(right-5)+' '+tableTop+' '+right+' '+tableTop+' '+right+' '+(tableTop-9)+' c '+
         right+' '+bodyTop+' l h f\n'+
-        calendar(columns[0],674,white)+clock(columns[1],674,white)+
-        text(columns[0]+20,676,'Data',10,true,white)+text(columns[1]+20,676,'Orario',10,true,white);
+        calendar(dateX,674,white)+text(dateX+20,676,'Data',10,true,white);
       y=bodyTop;
     }
     tablePage();
     for (const [index,row] of rows.entries()) {
       if (y-rowHeight(row)<bottom && y<bodyTop) tablePage();
-      const lineCount=Math.max(...row.map(parts=>parts.length));
+      const {lineCount}=row;
       for (let first=0; first<lineCount;) {
         const capacity=Math.floor((y-bottom-4)/lineHeight());
         if (capacity<1) { tablePage(); continue; }
@@ -163,13 +172,14 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
         const height=count*lineHeight()+4;
         const rowBottom=y-height;
         stream+=fill(left,rowBottom,right-left,height,index%2 ? '0.90 0.94 0.98' : '0.98 0.99 1')+
-          [left,...dividers,right].map(x=>rule(x,rowBottom,x,y,border)).join('');
+          [left,divider,right].map(x=>rule(x,rowBottom,x,y,border)).join('');
         for (let offset=0; offset<count; offset++) {
-          row.forEach((parts,column)=>{
-            const value=parts[first+offset];
-            if (value) stream+=text(columns[column],y-size-2-offset*lineHeight(),value,
-              cellSize(size,column),column===2,column===1 ? '0.30 0.39 0.49' : navy);
-          });
+          const line=first+offset;
+          const baseline=y-size-2-offset*lineHeight();
+          const date=row.dateLines[line], time=row.timeLines[line-row.timeRow], title=row.titleLines[line];
+          if (date) stream+=text(dateX,baseline,date,size,false,navy);
+          if (time) stream+=text(row.timeX,baseline,time,timeSize(size),false,'0.30 0.39 0.49');
+          if (title) stream+=text(titleX,baseline,title,size,true,navy);
         }
         y=rowBottom;
         first+=count;
