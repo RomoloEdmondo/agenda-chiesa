@@ -1322,6 +1322,30 @@ const iconPaths={edit:'<path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11
 const actionIcon=kind=>'<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconPaths[kind]+'</svg>';
 const weekdays = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 const seriesForm = $('series-form');
+const seriesDialog = $('series-dialog');
+const seriesBody = seriesDialog.querySelector('.account-content');
+const seriesViewport = window.visualViewport;
+
+function fitSeriesToViewport() {
+  if (!seriesViewport || !mobileNavigation.matches || !seriesDialog.matches(':modal') || seriesViewport.scale !== 1) {
+    seriesDialog.style.removeProperty('--series-visible-height');
+    seriesDialog.style.removeProperty('--series-visible-top');
+    return;
+  }
+  seriesDialog.style.setProperty('--series-visible-height',seriesViewport.height+'px');
+  seriesDialog.style.setProperty('--series-visible-top',seriesViewport.offsetTop+'px');
+  const field = document.activeElement;
+  if (!seriesForm.contains(field) || !field.matches('input,textarea,select')) return;
+  const bounds = seriesBody.getBoundingClientRect();
+  const rect = field.getBoundingClientRect();
+  if (rect.bottom > bounds.bottom-10) seriesBody.scrollTop += rect.bottom-bounds.bottom+10;
+  else if (rect.top < bounds.top+8) seriesBody.scrollTop -= bounds.top+8-rect.top;
+}
+
+seriesViewport?.addEventListener('resize',fitSeriesToViewport);
+seriesViewport?.addEventListener('scroll',fitSeriesToViewport);
+seriesDialog.addEventListener('close',fitSeriesToViewport);
+seriesForm.addEventListener('focusin',()=>requestAnimationFrame(fitSeriesToViewport));
 const seriesMessage = $('series-message');
 $('new-series').innerHTML=actionIcon('plus')+'<span>Nuova serie</span>';
 $('cancel-series').innerHTML=actionIcon('cancel')+'<span>Annulla</span>';
@@ -1355,7 +1379,8 @@ function editSeries(series) {
   syncSeriesEndTime();
   mountColorChoices(seriesForm);
   seriesForm.hidden = false;
-  seriesForm.elements.title.focus();
+  if (mobileNavigation.matches) $('series-form-title').scrollIntoView({block:'nearest'});
+  else seriesForm.elements.title.focus();
 }
 
 async function refreshSeries() {
@@ -1422,7 +1447,8 @@ $('open-series').onclick = async () => {
   seriesForm.hidden = true;
   $('series-list').replaceChildren();
   seriesMessage.textContent = 'Caricamento…';
-  openAdminPanel($('series-dialog'));
+  openAdminPanel(seriesDialog);
+  fitSeriesToViewport();
   try { await refreshSeries(); seriesMessage.textContent = ''; }
   catch(error) { seriesMessage.textContent = error.message; }
 };

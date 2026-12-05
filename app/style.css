@@ -2729,3 +2729,40 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 @media (pointer:coarse) {
   #catalog-list .catalog-icon { width:36px; min-height:44px; }
 }
+
+.services-field-control { display:grid; min-width:0; }
+.services-field-value { display:none; }
+@media (max-width:760px),(max-width:1100px) and (hover:none) and (pointer:coarse) {
+  .services-event > .services-fields { grid-column:1 / -1; grid-row:auto; }
+  .services-field-control { grid-template-columns:minmax(0,1fr); }
+  #services-page .services-field-control input {
+    grid-area:1 / 1; height:100%; min-width:0; font-size:16px;
+  }
+  #services-page .services-field-control input:not(:focus) {
+    color:transparent;
+    -webkit-text-fill-color:transparent;
+  }
+  #services-page .services-field-control input:not(:focus)::placeholder { opacity:0; }
+  .services-field-value {
+    display:grid; align-content:center; grid-area:1 / 1; align-self:stretch;
+    z-index:1; min-width:0; padding:5px 9px; pointer-events:none;
+    color:var(--ink); font-size:.85rem; font-weight:550; line-height:1.28; overflow-wrap:anywhere;
+  }
+  .services-field-value[data-placeholder] { color:var(--muted); font-weight:500; }
+  .services-field-control input:focus + .services-field-value { visibility:hidden; }
+
+  #series-dialog:modal {
+    --series-height:var(--series-visible-height,100dvh);
+    --series-top:var(--series-visible-top,0px);
+    position:fixed; display:flex; flex-direction:column;
+    inset-block:var(--series-top) calc(100% - var(--series-top) - var(--series-height));
+    max-height:calc(var(--series-height) - 24px);
+    overflow:hidden;
+  }
+  #series-dialog:modal .dialog-head { flex:none; }
+  #series-dialog:modal .account-content {
+    min-height:0; overflow:auto; overscroll-behavior:contain; scroll-padding-block:10px;
+  }
+  #series-form :is(input,textarea,select),
+  #series-form .series-time-fields input[type=time] { font-size:16px; }
+}

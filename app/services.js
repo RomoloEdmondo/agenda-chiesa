@@ -54,39 +54,41 @@ function monthBounds(value) {
   return [value+'-01', value+'-'+String(end.getUTCDate()).padStart(2,'0')];
 }
 
+function yearRange() {
+  const year = Number(today().slice(0,4));
+  return {first:Math.max(1,year-3), last:Math.min(9999,year+4)};
+}
+
 function selectMonth(value) {
   if (!validMonth(value)) return;
-  month = value;
+  const {first,last} = yearRange();
+  const firstMonth = String(first).padStart(4,'0')+'-01';
+  const lastMonth = String(last).padStart(4,'0')+'-12';
+  month = value < firstMonth ? firstMonth : value > lastMonth ? lastMonth : value;
   const url = new URL(location.href);
   url.searchParams.set('mese', month);
   url.hash = '';
   history.replaceState(null, '', url);
   byId('services-month').value = month.slice(5);
-  updateYearChoices();
-  byId('services-prev').disabled = month === '0001-01';
-  byId('services-next').disabled = month === '9999-12';
+  updateYearChoices(first,last);
+  byId('services-prev').disabled = month === firstMonth;
+  byId('services-next').disabled = month === lastMonth;
   lastInput = null;
   renderEvents();
   if (ready) load();
 }
 
-function updateYearChoices() {
+function updateYearChoices(first,last) {
   const select = byId('services-year');
-  const current = Number(month.slice(0,4));
-  const now = Number(today().slice(0,4));
-  const years = new Set([current]);
-  for (const center of [current,now]) {
-    for (let year = Math.max(1,center-5); year <= Math.min(9999,center+5); year++) years.add(year);
+  if (select.options[0]?.value !== String(first).padStart(4,'0')) {
+    const options = [];
+    for (let year = first; year <= last; year++) {
+      const option = make('option', String(year));
+      option.value = String(year).padStart(4,'0');
+      options.push(option);
+    }
+    select.replaceChildren(...options);
   }
-  for (const event of events) {
-    for (const date of [event.date,event.end]) if (date) years.add(Number(date.slice(0,4)));
-  }
-  const options = [...years].filter(year => Number.isInteger(year) && year >= 1 && year <= 9999).sort((a,b) => a-b).map(year => {
-    const option = make('option', String(year));
-    option.value = String(year).padStart(4,'0');
-    return option;
-  });
-  select.replaceChildren(...options);
   select.value = month.slice(0,4);
 }
 
@@ -195,16 +197,26 @@ function renderEvents() {
       input.placeholder = 'Da assegnare';
       input.setAttribute('list', 'services-names');
       input.disabled = busy || !mayEdit();
+      const mirror = make('span', '', 'services-field-value');
+      mirror.setAttribute('aria-hidden','true');
+      const reflectValue = () => {
+        mirror.textContent = input.value || input.placeholder;
+        mirror.toggleAttribute('data-placeholder',!input.value);
+      };
+      reflectValue();
       installDropTarget(input);
       input.addEventListener('focus', () => { lastInput = input; });
       input.addEventListener('input', () => {
+        reflectValue();
         const updated = {...(drafts.get(event.id) ?? assignments(event)), [key]: input.value.trim()};
         if (roles.every(([role]) => updated[role] === (event[role] || ''))) drafts.delete(event.id);
         else drafts.set(event.id, updated);
         markCard(card, event);
         showCounts();
       });
-      field.append(input);
+      const control = make('span', '', 'services-field-control');
+      control.append(input,mirror);
+      field.append(control);
       fields.append(field);
     }
     card.append(fields);
@@ -764,7 +776,6 @@ async function load() {
     if (first) set('services-status', mayEdit() ? '' : 'Il tuo account può consultare ed esportare il programma.');
     if (rules.status === 'rejected' && first) set('services-status', 'Impostazioni condivise temporaneamente non disponibili.');
     if (changed) {
-      updateYearChoices();
       renderEvents();
       renderPeople();
     }
