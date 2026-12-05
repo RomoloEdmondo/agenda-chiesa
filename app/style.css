@@ -2788,7 +2788,8 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   #series-form .series-time-fields input[type=time] { font-size:16px; }
 }
 
-.team-export { border:1px solid var(--line); background:var(--paper); }
+.team-sharing > summary { border:1px solid var(--line); background:var(--paper); }
+.team-sharing > summary:hover { background:var(--soft); }
 #program-export-dialog { width:min(510px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:hidden; }
 #program-export-dialog[open] { display:flex; flex-direction:column; }
 #program-export-dialog .dialog-head { flex:none; }

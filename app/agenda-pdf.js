@@ -115,10 +115,10 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
     const logoHeight=Math.round(32*logoCanvas.height/logoCanvas.width);
     const timeSize=size=>Math.max(8,size-1);
     const layoutRows = size => compact.map(({date,time,title,year})=>{
-      const dateLines=lines(date,dateWidth,size,false);
+      const dateLines=lines(date,dateWidth,size,true);
       const timeLines=time ? lines(time,dateWidth,timeSize(size),false) : [];
       const titleLines=lines(title,titleWidth,size,true);
-      measure.font=size+'px Arial';
+      measure.font='bold '+size+'px Arial';
       const dateLength=measure.measureText(dateLines[0]).width;
       measure.font=timeSize(size)+'px Arial';
       const inline=timeLines.length===1 && dateLines.length===1 &&
@@ -179,7 +179,7 @@ export function agendaPdf(title,events,{single=false,monthly,compact,period}={})
           const line=first+offset;
           const baseline=y-size-2-offset*lineHeight();
           const date=row.dateLines[line], time=row.timeLines[line-row.timeRow], title=row.titleLines[line];
-          if (date) stream+=text(dateX,baseline,date,size,false,navy);
+          if (date) stream+=text(dateX,baseline,date,size,true,navy);
           if (time) stream+=text(row.timeX,baseline,time,timeSize(size),false,'0.30 0.39 0.49');
           if (title) stream+=text(titleX,baseline,title,size,true,navy);
         }
