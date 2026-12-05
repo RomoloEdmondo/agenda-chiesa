@@ -3,7 +3,6 @@ import {jsonApi} from './session.js';
 const byId=id=>document.getElementById(id);
 const endpoint='/api/service-groups';
 const fullName=person=>person.firstName+' '+person.lastName;
-const initials=person=>[person.firstName,person.lastName].map(name=>Array.from(name)[0]).join('').toLocaleUpperCase('it');
 const personCount=count=>count===1 ? '1 membro' : count+' membri';
 const sortText=(a,b)=>a.localeCompare(b,'it',{sensitivity:'base'});
 const matches=(value,query)=>value.toLocaleLowerCase('it').includes(query.trim().toLocaleLowerCase('it'));
@@ -72,12 +71,8 @@ function renderGroups() {
     for (const {memberId,leader} of assignments) {
       const row=element('li');
       const person=membersById.get(memberId);
-      const mark=element('span',initials(person),'sg-initials');
-      mark.setAttribute('aria-hidden','true');
-      const name=element('div','','sg-roster-name');
-      name.append(element('span',fullName(person),'sg-name'));
-      if (leader) name.append(element('span','Responsabile','sg-leader'));
-      row.append(mark,name);
+      row.append(element(leader ? 'strong' : 'span',fullName(person),'sg-name'));
+      if (leader) row.append(element('span',' (responsabile)','services-sr-only'));
       names.append(row);
     }
     card.append(names);
@@ -98,11 +93,9 @@ function renderMembers() {
   target.replaceChildren(...found.map(person=>{
     const row=element('article','','sg-member-row');
     row.dataset.memberId=person.id;
-    const mark=element('span',initials(person),'sg-initials');
-    mark.setAttribute('aria-hidden','true');
     const details=element('div','','sg-member-main');
-    details.append(element('strong',fullName(person),'sg-name'),membershipChips(person.id));
-    row.append(mark,details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
+    details.append(element('span',fullName(person),'sg-name'),membershipChips(person.id));
+    row.append(details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
     return row;
   }));
   if (!found.length) target.append(element('p',members.length ? 'Nessun membro trovato.' : 'Nessun membro ancora registrato.','sg-empty'));
