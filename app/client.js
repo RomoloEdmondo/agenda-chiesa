@@ -777,6 +777,7 @@ function openEditor(event, editing=!event, date='', context) {
   $('event-title').autofocus = !event && editing && canSave;
   $('close-editor').autofocus = !$('event-title').autofocus;
   $('editor').showModal();
+  $('details').scrollTop = 0;
   requestAnimationFrame(positionEventNavigation);
 }
 
@@ -955,7 +956,10 @@ function renderEditor(editing) {
   function previewField(key,label) {
     const value = escape(active[key]);
     if (key==='description') {
-      return '<details class="event-description"'+(value?' open':'')+'><summary>Descrizione</summary>'+
+      const description = String(active.description ?? '').trim();
+      const longDescription = description.length > 200 || description.split('\n').length > 4;
+      const expanded = description && (!mobileNavigation.matches || !longDescription);
+      return '<details class="event-description"'+(expanded?' open':'')+'><summary>Descrizione</summary>'+
         '<p class="event-text">'+(linkedDescription(active.description) || 'Nessuna descrizione.')+'</p></details>';
     }
     if (key==='end' && !value) return '';
@@ -969,9 +973,11 @@ function renderEditor(editing) {
         ? '<a class="preview-place-link" href="'+churchMap+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape(churchPlace)+'">'+escape(churchPlace)+'</a>'
         : place ? '<a class="preview-place-link" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place)+'" target="_blank" rel="noopener noreferrer">'+escape(place)+'</a>' : '';
     }
-    const icon = fieldIcons[key];
+    const icon = fieldIcons[key==='end' ? 'date' : key];
+    const hideLabel = Boolean(icon) || key==='status';
+    const accessibleLabel = key==='date' && active.end ? 'Data di inizio' : label;
     return '<div class="event-fact'+(icon ? ' event-fact-inline' : '')+'" data-field="'+key+'">'+
-      '<span class="event-field-label">'+(icon ? icon+'<span class="event-visually-hidden">'+label+'</span>' : label)+
+      '<span class="event-field-label">'+(hideLabel ? (icon || '')+'<span class="event-visually-hidden">'+accessibleLabel+'</span>' : label)+
       '</span><div class="event-fact-value">'+(display || '<span class="muted">Da definire</span>')+'</div></div>';
   }
   function renderField([key,label,kind]) {
@@ -1020,10 +1026,15 @@ function renderEditor(editing) {
   }
   const field = key => renderField(fields.find(([name])=>name===key));
   typeSlot.innerHTML = field('type');
+  const programme = readOnly
+    ? '<div class="event-schedule wide"><div class="event-date-stack">'+field('date')+field('end')+'</div>'+field('time')+field('status')+'</div>'+
+      '<div class="event-options wide">'+field('place')+'</div>'
+    : '<div class="event-schedule wide">'+['date','time','status'].map(field).join('')+'</div>'+
+      '<div class="event-options wide">'+field('end')+
+      '<details class="event-end-time"'+(active.endTime?' open':'')+'><summary>Ora fine · facoltativa</summary><label class="event-end-input"><input type="time" name="endTime" aria-label="Ora di fine (facoltativa)" value="'+escape(active.endTime)+'"></label></details>'+
+      field('place')+'</div>';
   $('details').innerHTML = '<div class="editor-overview">'+
-    '<section class="editor-card editor-program-card" aria-label="Date e preparazione"><div class="fields">'+
-    '<div class="event-schedule wide">'+['date','time','status'].map(field).join('')+'</div>'+
-    '<div class="event-options wide">'+field('end')+(!readOnly ? '<details class="event-end-time"'+(active.endTime?' open':'')+'><summary>Ora fine · facoltativa</summary><label class="event-end-input"><input type="time" name="endTime" aria-label="Ora di fine (facoltativa)" value="'+escape(active.endTime)+'"></label></details>' : '')+field('place')+'</div>'+
+    '<section class="editor-card editor-program-card" aria-label="Date e preparazione"><div class="fields">'+programme+
     (!readOnly && active.seriesId ? '<label class="wide">Colore dell’occorrenza<select name="color">'+
       option('','Colore del tipo',!active.color)+colorOptions(active.color)+'</select></label>' : '')+
     '</div></section><section class="editor-card editor-people-card" aria-label="Responsabili e relatore"><div class="editor-people">'+
