@@ -1,3 +1,4 @@
+import {API_BASE} from './config.js';
 import {initAdminPage, isAdminPage, openAdminPanel} from './admin-page.js';
 import {initDialogScrollLock} from './dialog-scroll-lock.js';
 import {notice} from './toast.js';
@@ -479,19 +480,22 @@ $('copy-invite').onclick=async()=>{
   catch { $('invite-link').select(); }
 };
 
-renderLogin();
-if (currentToken() && mode==='login') {
-  try {
-    const user = await jsonApi('/api/me');
-    setSession(currentToken(),user,user.expires);
-    await openAgenda(user);
-  } catch(error) {
-    if (error.status===401) setSession(null);
-    else $('login-message').textContent=error.message;
+if (API_BASE && new URLSearchParams(location.search).get('pdf')==='programma') {
+  location.replace(API_BASE+'/api/programma.pdf');
+} else {
+  renderLogin();
+  if (currentToken() && mode==='login') {
+    try {
+      const user = await jsonApi('/api/me');
+      setSession(currentToken(),user,user.expires);
+      await openAgenda(user);
+    } catch(error) {
+      if (error.status===401) setSession(null);
+      else $('login-message').textContent=error.message;
+    }
+  }
+  if (mode==='login' && !$('login-shell').hidden) {
+    try { $('setup-toggle').hidden=!(await jsonApi('/api/setup')).setup; }
+    catch(error) { $('login-message').textContent=error.message; }
   }
 }
-if (mode==='login' && !$('login-shell').hidden) {
-  try { $('setup-toggle').hidden=!(await jsonApi('/api/setup')).setup; }
-  catch(error) { $('login-message').textContent=error.message; }
-}
-

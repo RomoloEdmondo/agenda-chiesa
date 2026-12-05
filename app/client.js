@@ -389,18 +389,6 @@ function makeProgramPdf(items,from,to) {
   return new File([agendaPdf('Programma annuale',[],{compact,period})],filename,{type:'application/pdf'});
 }
 
-async function previewDefaultProgram() {
-  const {from,to} = defaultProgramPeriod();
-  const types = new Set(events.map(event=>event.type).filter(defaultProgramType));
-  const items = eventsForProgramExport(from,to,false,types);
-  try {
-    await pdfLogoReady();
-    location.replace(URL.createObjectURL(makeProgramPdf(items,from,to)));
-  } catch {
-    notice('Impossibile aprire il PDF del programma. Riprova tra poco.','error');
-  }
-}
-
 function eventsForProgramExport(from,to,recurring,types) {
   return sorted(events.filter(event=>event.date && event.date<=to && (event.end || event.date)>=from &&
     (recurring || !event.seriesId) && types.has(event.type)));
@@ -1947,12 +1935,7 @@ async function load() {
     canSave = mayEdit();
     $('new-event').disabled = !canSave;
     if (view==='agenda') render();
-    const params = new URLSearchParams(location.search);
-    if (view==='team' && !['services','admin'].includes(document.body.dataset.page) && params.get('pdf')==='programma') {
-      await previewDefaultProgram();
-      return;
-    }
-    const eventId = params.get('event');
+    const eventId = new URLSearchParams(location.search).get('event');
     if (view==='team' && eventId) {
       const shared = events.find(event=>event.id===eventId);
       if (shared) openEditor(shared,false);
