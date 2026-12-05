@@ -155,15 +155,11 @@ function listPagination(total) {
 }
 
 function preparationWork(event) {
-  if (closed(event)) return null;
+  if (closed(event) || event.status==='Pronto') return null;
   const tasks = (event.tasks || []).map((task,index)=>({...task,index})).filter(task=>!task.done);
-  if (event.status==='Pronto' && !tasks.length) return null;
   const missing = [];
-  if (event.status!=='Pronto') {
-    if (!event.responsible?.trim()) missing.push('Conduzione da assegnare');
-    if (!event.speaker?.trim())
-      missing.push('Relatore da assegnare');
-  }
+  if (!event.responsible?.trim()) missing.push('Conduzione da assegnare');
+  if (!event.speaker?.trim()) missing.push('Relatore da assegnare');
   return {event,tasks,missing};
 }
 

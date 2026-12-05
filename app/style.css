@@ -2485,14 +2485,27 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   .services-month-icon { width:28px; height:38px; border-radius:9px; }
   .services-month-icon .action-icon { width:18px; height:18px; }
   .services-month-arrows { gap:4px; }
-  #services-page .services-month-group select {
-    padding-inline:2px; background-image:none; font-size:1rem;
+  .services-month-group {
+    display:grid; grid-template-columns:minmax(0,max-content) max-content; gap:3px;
   }
-  #services-month { width:6.05rem; }
-  #services-year { width:3rem; }
+  #services-page .services-month-group select {
+    min-width:0; max-width:100%; padding-inline:1px; background-image:none;
+    font-size:clamp(16px,4.5vw,19px);
+  }
+  #services-page #services-month { width:5.2em; }
+  #services-page #services-year { width:2.6em; }
+  @supports (field-sizing:content) {
+    #services-page .services-month-group :is(#services-month,#services-year) { width:auto; }
+  }
   #services-summary { font-size:.75rem; }
-  #services-current { grid-column:1 / 3; justify-self:start; }
-  .services-people-jump { justify-self:end; text-align:right; font-size:.78rem; }
+  #services-page #services-current,.services-people-jump {
+    min-height:32px; padding:0; border:0; background:transparent;
+    color:#285879; font-size:.78rem; font-weight:550; text-decoration:underline;
+    text-underline-offset:2px;
+  }
+  #services-page #services-current { grid-column:1 / 3; justify-self:start; }
+  #services-page #services-current:hover,.services-people-jump:hover { color:#173d61; }
+  .services-people-jump { justify-self:end; text-align:right; }
   .services-period-actions {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
     padding-top:5px; border-top:1px solid #cbd9ed;
@@ -2737,6 +2750,7 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
   .services-field-control { grid-template-columns:minmax(0,1fr); }
   #services-page .services-field-control input {
     grid-area:1 / 1; height:100%; min-width:0; font-size:16px;
+    -webkit-text-size-adjust:100%;
   }
   #services-page .services-field-control input:not(:focus) {
     color:transparent;

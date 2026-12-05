@@ -987,8 +987,42 @@ async function exportProgram(event) {
   }
 }
 
+function keepAssignmentVisible() {
+  const page = byId('services-page');
+  const viewport = window.visualViewport;
+  const mobile = window.matchMedia('(max-width:760px), (max-width:1100px) and (hover:none) and (pointer:coarse)');
+  const header = document.querySelector('#protected-app > .top');
+  const navigation = header?.querySelector('.agenda-nav');
+  let frame = 0;
+
+  const alignField = () => {
+    frame = 0;
+    const field = document.activeElement;
+    if (!mobile.matches || !field?.matches('#services-page .services-field-control input')) return;
+    if (viewport && Math.abs(viewport.scale-1)>.02) return;
+
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const headerBottom = header?.getBoundingClientRect().bottom ?? top;
+    const navTop = navigation && window.getComputedStyle(navigation).position === 'fixed' ? navigation.getBoundingClientRect().top : bottom;
+    const visibleTop = Math.max(top,headerBottom)+10;
+    const visibleBottom = Math.min(bottom,navTop)-20;
+    const rect = field.getBoundingClientRect();
+    if (visibleBottom-visibleTop < rect.height) return;
+
+    const shift = rect.bottom > visibleBottom ? rect.bottom-visibleBottom :
+      rect.top < visibleTop ? rect.top-visibleTop : 0;
+    if (Math.abs(shift)>1) window.scrollBy({top:shift,left:0,behavior:'instant'});
+  };
+  const scheduleAlignment = () => { if (!frame) frame = requestAnimationFrame(alignField); };
+  page.addEventListener('focusin',scheduleAlignment);
+  viewport?.addEventListener('resize',scheduleAlignment);
+  viewport?.addEventListener('scroll',scheduleAlignment);
+}
+
 export function initServices(showEvent) {
   openEventEditor = showEvent;
+  keepAssignmentVisible();
   const editor = byId('editor');
   byId('services-page').hidden = false;
   document.body.append(byId('notice'));
