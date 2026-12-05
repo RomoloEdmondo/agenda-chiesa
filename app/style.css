@@ -2274,7 +2274,7 @@ body[data-page="services"] #protected-app > .top { position: sticky; top: 0; }
 .services-list-head {
   min-height:81px; padding-block:12px 15px; gap:8px 16px;
 }
-#services-summary { margin:0 0 0 3px; color:#4b6583; font-size:.86rem; }
+#services-summary { margin:0 0 7px; padding-inline:4px; color:#4b6583; font-size:.86rem; }
 #services-summary:empty { display: none; }
 .services-events, .services-sidebar { display: grid; gap: 12px; min-width: 0; }
 .services-sidebar { position: sticky; top: 80px; }
@@ -2470,34 +2470,41 @@ body[data-page="services"] .services-menu-link { background:#e9f2fa; }
 .services-person-row:hover { background:#f3f8fc; }
 @media (max-width:560px) {
   .services-hero { border-radius:15px; }
-  .services-hero-top { display:grid; min-height:0; padding-block:12px; gap:8px; }
-  .services-hero-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
-  #services-page .services-hero-actions > button {
-    justify-content:center; min-width:0; padding-inline:6px; gap:5px; font-size:.84rem;
+  .services-hero-top {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center;
+    min-height:0; padding-block:9px; gap:10px;
   }
-  .services-hero-actions .action-icon { width:15px; height:15px; flex-basis:15px; }
+  .services-hero h1 { font-size:clamp(1.38rem,5.9vw,1.7rem); overflow-wrap:anywhere; }
+  .services-hero-actions { display:grid; grid-template-columns:1fr; gap:4px; }
+  #services-page .services-hero-actions > button {
+    justify-content:center; min-width:0; min-height:34px;
+    padding:3px 8px; gap:4px; font-size:.76rem;
+  }
+  .services-hero-actions .action-icon { width:14px; height:14px; flex-basis:14px; }
   .services-action-full { display:none; }
   .services-action-short { display:inline; }
   .services-list-head { display:grid; grid-template-columns:minmax(0,1fr); padding-block:9px 10px; gap:5px; }
   .services-month-nav {
     display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px;
   }
-  .services-month-icon { width:28px; height:38px; border-radius:9px; }
+  .services-month-icon { width:26px; height:36px; border-radius:9px; }
   .services-month-icon .action-icon { width:18px; height:18px; }
   .services-month-arrows { gap:4px; }
+  #services-page .services-month-arrow { width:clamp(34px,10vw,44px); min-height:38px; }
   .services-month-group {
     display:grid; grid-template-columns:minmax(0,max-content) max-content; gap:3px;
   }
   #services-page .services-month-group select {
     min-width:0; max-width:100%; padding-inline:1px; background-image:none;
-    font-size:clamp(16px,4.5vw,19px);
+    font-size:clamp(17px,4.8vw,20px);
   }
   #services-page #services-month { width:5.2em; }
   #services-page #services-year { width:2.6em; }
   @supports (field-sizing:content) {
     #services-page .services-month-group :is(#services-month,#services-year) { width:auto; }
   }
-  #services-summary { font-size:.75rem; }
+  .services-layout { margin-top:9px; }
+  #services-summary { margin-bottom:6px; font-size:.78rem; }
   #services-page #services-current,.services-people-jump {
     min-height:32px; padding:0; border:0; background:transparent;
     color:#285879; font-size:.78rem; font-weight:550; text-decoration:underline;
