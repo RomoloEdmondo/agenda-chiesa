@@ -7,6 +7,7 @@ const personCount=count=>count===1 ? '1 membro' : count+' membri';
 const sortText=(a,b)=>a.localeCompare(b,'it',{sensitivity:'base'});
 const matches=(value,query)=>value.toLocaleLowerCase('it').includes(query.trim().toLocaleLowerCase('it'));
 const icons={
+  move:'<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   edit:'<path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>'
 };
@@ -30,6 +31,104 @@ function iconButton(kind,label,action) {
 
 let groups=[], members=[], view='groups', ready=false, loading=false;
 let editingGroup, editingMember, selected=new Map();
+const orderKey='agenda.serviceGroups.order';
+let movingGroup=null, preferredOrder=[];
+try {
+  const saved=JSON.parse(localStorage.getItem(orderKey) || '[]');
+  if (Array.isArray(saved)) preferredOrder=saved;
+} catch {}
+
+const cardObserver=typeof ResizeObserver==='function' ? new ResizeObserver(entries=>{
+  for (const {target} of entries) target.style.gridRowEnd='span '+Math.ceil(target.offsetHeight+12);
+}) : null;
+
+function selectMove(group) {
+  movingGroup=group;
+  byId('sg-move-help').hidden=!group;
+  byId('sg-move-label').textContent=group ? 'Sposta «'+group.name+'» prima o dopo un altro gruppo.' : '';
+  for (const card of byId('sg-groups').querySelectorAll('.sg-card')) {
+    const source=group?.id===card.dataset.groupId;
+    card.toggleAttribute('data-moving',source);
+    card.querySelector('.sg-move-handle')?.setAttribute('aria-pressed',String(source));
+    const slots=card.querySelector('.sg-drop-slots');
+    if (slots) {
+      slots.hidden=!group || source;
+      if (!group) slots.querySelector('.is-target')?.classList.remove('is-target');
+    }
+  }
+}
+
+function movedGroups(list,source,target,after) {
+  const item=list.find(group=>group.id===source);
+  if (!item || source===target) return list;
+  const reordered=list.filter(group=>group.id!==source);
+  const position=reordered.findIndex(group=>group.id===target);
+  if (position<0) return list;
+  reordered.splice(position+Number(after),0,item);
+  return reordered;
+}
+
+function moveGroup(target,after) {
+  if (!movingGroup) return;
+  const source=movingGroup.id;
+  const reordered=movedGroups(groups,source,target,after);
+  selectMove(null);
+  if (reordered.every((group,index)=>group===groups[index])) return;
+  groups=reordered;
+  preferredOrder=groups.map(group=>group.id);
+  let message='Ordine salvato su questo browser.';
+  try {
+    localStorage.setItem(orderKey,JSON.stringify(preferredOrder));
+  } catch {
+    message='Ordine aggiornato per questa sessione.';
+  }
+  renderGroups();
+  renderMembers();
+  byId('sg-groups').querySelector('[data-group-id="'+CSS.escape(source)+'"] .sg-move-handle')?.focus({preventScroll:true});
+  byId('sg-status').textContent=message;
+}
+
+function moveHandle(group) {
+  const handle=iconButton('move','Sposta · '+group.name,()=>{
+    selectMove(movingGroup?.id===group.id ? null : group);
+  });
+  handle.classList.add('sg-move-handle');
+  handle.setAttribute('aria-pressed','false');
+  handle.draggable=true;
+  handle.ondragstart=event=>{
+    event.dataTransfer.effectAllowed='move';
+    event.dataTransfer.setData('text/plain',group.id);
+    selectMove(group);
+  };
+  handle.ondragend=()=>selectMove(null);
+  return handle;
+}
+
+function dropSlots(group) {
+  const slots=element('div','','sg-drop-slots');
+  slots.hidden=true;
+  for (const after of [false,true]) {
+    const label=after ? 'Dopo' : 'Prima';
+    const slot=element('button',label,'sg-drop-slot');
+    slot.type='button';
+    slot.setAttribute('aria-label','Inserisci '+label.toLowerCase()+' di '+group.name);
+    slot.onclick=()=>moveGroup(group.id,after);
+    slot.ondragover=event=>{
+      if (!movingGroup) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect='move';
+      slot.classList.add('is-target');
+    };
+    slot.ondragleave=()=>slot.classList.remove('is-target');
+    slot.ondrop=event=>{
+      event.preventDefault();
+      slot.classList.remove('is-target');
+      if (event.dataTransfer.getData('text/plain')===movingGroup?.id) moveGroup(group.id,after);
+    };
+    slots.append(slot);
+  }
+  return slots;
+}
 
 function membershipChips(personId) {
   const chips=element('div','','sg-chips');
@@ -43,12 +142,15 @@ function membershipChips(personId) {
 
 function renderGroups() {
   const target=byId('sg-groups');
+  cardObserver?.disconnect();
+  target.classList.toggle('has-masonry',Boolean(cardObserver && groups.length));
   const count=byId('sg-group-count');
   count.textContent=String(groups.length);
   count.hidden=false;
   const membersById=new Map(members.map(person=>[person.id,person]));
   target.replaceChildren(...groups.map(group=>{
     const card=element('article','','sg-card');
+    card.dataset.groupId=group.id;
     const head=element('header','','sg-card-head');
     const title=element('div');
     const count=group.members.length;
@@ -56,6 +158,7 @@ function renderGroups() {
     title.append(element('h3',group.name),element('span',countLabel,'sg-count'));
     const actions=element('div','','sg-card-actions');
     actions.append(
+      ...(groups.length>1 ? [moveHandle(group)] : []),
       iconButton('info','Informazioni · '+group.name,()=>{
         byId('sg-details-heading').textContent=group.name;
         byId('sg-details-text').textContent=group.details || 'Nessuna informazione per questo gruppo.';
@@ -64,6 +167,7 @@ function renderGroups() {
       iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
     head.append(title,actions);
     card.append(head);
+    if (groups.length>1) card.append(dropSlots(group));
     if (!count) {
       card.append(element('p','Nessun membro assegnato.','sg-empty'));
       return card;
@@ -82,6 +186,8 @@ function renderGroups() {
     return card;
   }));
   if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
+  for (const card of target.querySelectorAll('.sg-card')) cardObserver?.observe(card);
+  selectMove(null);
 }
 
 function renderMembers() {
@@ -106,6 +212,7 @@ function renderMembers() {
 
 function setView(next) {
   view=next;
+  if (view!=='groups') selectMove(null);
   byId('sg-groups').hidden=view!=='groups';
   byId('sg-directory').hidden=view!=='members';
   for (const button of byId('service-groups-panel').querySelectorAll('[data-sg-view]')) {
@@ -219,6 +326,14 @@ function bindControls() {
   byId('sg-new').onclick=()=>view==='groups' ? openGroup() : openMember();
   byId('sg-find-member').oninput=renderMembers;
   byId('sg-find-roster').oninput=renderRoster;
+  byId('sg-move-cancel').onclick=()=>selectMove(null);
+  byId('service-groups-panel').addEventListener('keydown',event=>{
+    if (event.key==='Escape' && movingGroup) {
+      const handle=byId('sg-groups').querySelector('[data-moving] .sg-move-handle');
+      selectMove(null);
+      handle?.focus();
+    }
+  });
   const groupForm=byId('sg-group-form'), memberForm=byId('sg-member-form');
   for (const form of [groupForm,memberForm]) form.closest('dialog').addEventListener('cancel',event=>{
     if (form.querySelector('button[type=submit]').disabled) event.preventDefault();
@@ -251,7 +366,8 @@ export async function loadServiceGroups(message='') {
   try {
     const result=await jsonApi(endpoint);
     members=result.members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
-    groups=result.groups.sort((a,b)=>sortText(a.name,b.name));
+    const ranks=new Map(preferredOrder.map((id,index)=>[id,index]));
+    groups=result.groups.sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity)||sortText(a.name,b.name));
     if (!ready) bindControls();
     ready=true;
     renderGroups();
