@@ -1,3 +1,4 @@
+import {loadServiceGroups} from './service-groups.js';
 import {serviceTypeKey, shownInServices} from './service-settings.js';
 import {isAdmin, jsonApi} from './session.js';
 
@@ -38,6 +39,7 @@ const modules = {
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
   servizi: {title: 'Programma servizi', iconSelector: '.services-menu-link svg', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
+  gruppi: {title: 'Gruppi Servizi', iconSelector: '#service-groups-link svg', panel: 'service-groups-panel', open: loadServiceGroups, description: 'Gestisci i gruppi, i responsabili e l’anagrafica dei membri di chiesa.'},
   backup: {title: 'Backup database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Verifica la configurazione ed esporta una copia del database.'},
   email: {title: 'Storico email', trigger: 'open-mail-history', panel: 'mail-history-dialog', description: 'Consulta lo storico degli invii e dei promemoria.'}
 };
