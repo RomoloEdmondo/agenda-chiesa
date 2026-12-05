@@ -53,6 +53,7 @@
         <summary class="square" aria-label="Menu di gestione"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="agenda-nav-menu-label" aria-hidden="true">Menu</span></summary>
         <div class="panel catalog-menu-items">
           <a class="plain services-menu-link" href="./servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2 2 4-4"/></svg>Programma servizi</a>
+          <a class="plain services-menu-link" id="service-groups-link" href="./gruppi.html" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Gruppi Servizi</a>
           <button type="button" class="plain" data-catalog="speaker"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/></svg>Relatori</button>
           <button type="button" class="plain" data-catalog="type"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h9l9 9-8 8-10-10V4Z"/><circle cx="7.5" cy="8" r="1"/></svg>Tipi di evento</button>
         </div>
@@ -62,7 +63,6 @@
         <summary class="plain action-with-icon"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Admin</summary>
         <div class="panel admin-menu-items">
           <a id="open-admin-page" class="admin-entry" href="./admin.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Area amministrazione</a>
-          <a class="admin-entry" id="service-groups-link" href="./admin.html?modulo=gruppi"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Gruppi Servizi</a>
           <button type="button" class="plain" id="manage-users" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v1"/></svg>Utenti</button>
           <button type="button" class="plain" id="open-series"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/></svg>Eventi ricorrenti</button>
           <button type="button" class="plain" id="open-churchtools"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Importa da ChurchTools</button>
@@ -113,6 +113,62 @@
   <section id="team" class="panel standalone" hidden></section>
 </main>
 
+<main id="groups-page" class="sg-page" hidden>
+      <section id="service-groups-panel" class="sg-content" aria-labelledby="sg-title">
+          <h1 id="sg-title">Gruppi Servizi</h1>
+          <div class="sg-toolbar">
+            <div class="segmented" role="group" aria-label="Sezione">
+              <button type="button" data-sg-view="groups" aria-pressed="true">Gruppi</button>
+              <button type="button" data-sg-view="members" aria-pressed="false">Membri di chiesa <span id="sg-member-count" class="sg-total" hidden></span></button>
+            </div>
+            <button type="button" class="primary success" id="sg-new" disabled>＋ Nuovo gruppo</button>
+          </div>
+          <p id="sg-status" role="status"></p>
+          <div id="sg-groups" class="sg-grid"></div>
+          <section id="sg-directory" aria-label="Membri di chiesa" hidden>
+            <div class="sg-directory-tools">
+              <label>Cerca membro<input id="sg-find-member" type="search" placeholder="Nome o cognome"></label>
+              <p id="sg-search-count" class="sg-count" aria-live="polite"></p>
+            </div>
+            <div id="sg-members" class="sg-member-list"></div>
+          </section>
+      </section>
+      <dialog id="sg-group-editor" class="sg-modal" aria-labelledby="sg-group-heading">
+        <div class="dialog-head"><h2 id="sg-group-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
+        <form id="sg-group-form" class="account-content sg-form">
+          <div class="sg-form-fields">
+            <label>Nome del gruppo<input name="name" maxlength="120" required></label>
+            <label>Numero ideale di membri<input name="idealSize" type="number" min="1" max="9999" step="1" placeholder="Non impostato"></label>
+          </div>
+          <label>Informazioni del gruppo<textarea name="details" maxlength="6000" rows="3"></textarea></label>
+          <fieldset>
+            <legend>Membri e responsabili</legend>
+            <label>Cerca per nome<input id="sg-find-roster" type="search"></label>
+            <div id="sg-roster-options" class="sg-roster-options"></div>
+          </fieldset>
+          <p class="sg-error" role="alert"></p>
+          <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva gruppo</button></div>
+        </form>
+      </dialog>
+      <dialog id="sg-member-editor" class="sg-modal" aria-labelledby="sg-member-heading">
+        <div class="dialog-head"><h2 id="sg-member-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
+        <form id="sg-member-form" class="account-content sg-form">
+          <div class="sg-form-fields">
+            <label>Nome<input name="firstName" maxlength="100" autocomplete="given-name" required></label>
+            <label>Cognome<input name="lastName" maxlength="100" autocomplete="family-name" required></label>
+            <label>Email<input name="email" type="email" maxlength="254"></label>
+            <label>Data di nascita<input name="birthDate" type="date"></label>
+          </div>
+          <div id="sg-member-editor-groups"></div>
+          <p class="sg-error" role="alert"></p>
+          <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva membro</button></div>
+        </form>
+      </dialog>
+      <dialog id="sg-group-details" class="sg-modal" aria-labelledby="sg-details-heading">
+        <div class="dialog-head"><h2 id="sg-details-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
+        <div class="account-content"><p id="sg-details-text"></p></div>
+      </dialog>
+</main>
 <main id="services-page" hidden>
   <div class="services-wrap">
     <header class="services-hero">
@@ -333,58 +389,6 @@
         <div id="admin-quick-links" class="admin-quick-links"></div>
       </section>
       <div id="admin-module-content"></div>
-      <dialog id="service-groups-panel" aria-label="Gruppi Servizi">
-        <div class="account-content sg-content">
-          <div class="sg-toolbar">
-            <div class="segmented" role="group" aria-label="Sezione">
-              <button type="button" data-sg-view="groups" aria-pressed="true">Gruppi</button>
-              <button type="button" data-sg-view="members" aria-pressed="false">Membri di chiesa</button>
-            </div>
-            <button type="button" class="primary success" id="sg-new" disabled>＋ Nuovo gruppo</button>
-          </div>
-          <p id="sg-status" role="status"></p>
-          <div id="sg-groups" class="sg-grid"></div>
-          <section id="sg-directory" aria-label="Membri di chiesa" hidden>
-            <label>Cerca membro<input id="sg-find-member" type="search" placeholder="Nome o cognome"></label>
-            <div id="sg-members" class="sg-member-list"></div>
-          </section>
-        </div>
-      </dialog>
-      <dialog id="sg-group-editor" class="sg-modal" aria-labelledby="sg-group-heading">
-        <div class="dialog-head"><h2 id="sg-group-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
-        <form id="sg-group-form" class="account-content sg-form">
-          <div class="sg-form-fields">
-            <label>Nome del gruppo<input name="name" maxlength="120" required></label>
-            <label>Numero ideale di membri<input name="idealSize" type="number" min="1" max="9999" step="1" placeholder="Non impostato"></label>
-          </div>
-          <label>Informazioni del gruppo<textarea name="details" maxlength="6000" rows="3"></textarea></label>
-          <fieldset>
-            <legend>Membri e responsabili</legend>
-            <label>Cerca per nome<input id="sg-find-roster" type="search"></label>
-            <div id="sg-roster-options" class="sg-roster-options"></div>
-          </fieldset>
-          <p class="sg-error" role="alert"></p>
-          <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva gruppo</button></div>
-        </form>
-      </dialog>
-      <dialog id="sg-member-editor" class="sg-modal" aria-labelledby="sg-member-heading">
-        <div class="dialog-head"><h2 id="sg-member-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
-        <form id="sg-member-form" class="account-content sg-form">
-          <div class="sg-form-fields">
-            <label>Nome<input name="firstName" maxlength="100" autocomplete="given-name" required></label>
-            <label>Cognome<input name="lastName" maxlength="100" autocomplete="family-name" required></label>
-            <label>Email<input name="email" type="email" maxlength="254"></label>
-            <label>Data di nascita<input name="birthDate" type="date"></label>
-          </div>
-          <div id="sg-member-editor-groups"></div>
-          <p class="sg-error" role="alert"></p>
-          <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva membro</button></div>
-        </form>
-      </dialog>
-      <dialog id="sg-group-details" class="sg-modal" aria-labelledby="sg-details-heading">
-        <div class="dialog-head"><h2 id="sg-details-heading"></h2><form method="dialog"><button class="square" aria-label="Chiudi">×</button></form></div>
-        <div class="account-content"><p id="sg-details-text"></p></div>
-      </dialog>
       <dialog id="admin-services-dialog" aria-label="Visibilità Programma servizi">
         <div class="account-content">
           <form id="admin-services-form">

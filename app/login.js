@@ -174,18 +174,32 @@ function renderLogin() {
 let servicesNavigation;
 
 async function openAgenda(user) {
-  if (isAdminPage() && user.role !== 'admin') {
+  const page = document.body.dataset.page;
+  if ((isAdminPage() || page==='groups') && user.role !== 'admin') {
     location.replace('./');
     return;
   }
   $('login-shell').hidden = true;
   $('protected-app').hidden = false;
   $('admin-menu').hidden = user.role!=='admin';
+  $('service-groups-link').hidden = user.role!=='admin';
+  if (isAdminPage() && new URLSearchParams(location.search).get('modulo')==='gruppi') {
+    location.replace($('service-groups-link').href);
+    return;
+  }
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
   const {openServicesEvent} = await import('./agenda.js');
-  if (document.body.dataset.page === 'services') {
+  if (page==='groups') {
+    $('catalog-menu').hidden = false;
+    $('service-groups-link').setAttribute('aria-current','page');
+    $('groups-page').hidden = false;
+    const {loadServiceGroups} = await import('./service-groups.js');
+    await loadServiceGroups();
+    return;
+  }
+  if (page==='services') {
     const {initServices} = await import('./services.js');
     servicesNavigation = initServices(openServicesEvent);
     return;

@@ -8,21 +8,21 @@ for (const file of ['style.css','login.js','session.js','event-types.js','logo-r
 const agenda = readFileSync('app/client.js','utf8');
 const version = createHash('sha256').update(agenda).update(readFileSync('app/agenda-pdf.js')).update(readFileSync('app/style.css')).update(readFileSync('app/login.js')).update(readFileSync('app/session.js')).update(readFileSync('app/toast.js')).update(readFileSync('app/system-status.js')).update(readFileSync('app/churchtools-import.js')).update(readFileSync('app/dialog-scroll-lock.js')).update(readFileSync('app/admin-page.js')).update(readFileSync('app/index.html')).update(readFileSync('app/services.js')).update(readFileSync('app/event-types.js')).update(readFileSync('app/service-settings.js')).update(readFileSync('app/service-groups.js')).digest('hex').slice(0,12);
 writeFileSync('public/agenda.js',agenda.replace('./event-types.js','./event-types.js?v='+version).replace('./churchtools-import.js','./churchtools-import.js?v='+version).replace('./system-status.js','./system-status.js?v='+version).replace('./agenda-pdf.js','./agenda-pdf.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
-writeFileSync('public/login.js',readFileSync('app/login.js','utf8').replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./agenda.js','./agenda.js?v='+version).replace('./services.js','./services.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
+writeFileSync('public/login.js',readFileSync('app/login.js','utf8').replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./agenda.js','./agenda.js?v='+version).replace('./services.js','./services.js?v='+version).replace('./service-groups.js','./service-groups.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 writeFileSync('public/system-status.js',readFileSync('app/system-status.js','utf8').replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 writeFileSync('public/churchtools-import.js',readFileSync('app/churchtools-import.js','utf8').replace('./session.js','./session.js?v='+version).replace('./admin-page.js','./admin-page.js?v='+version));
 copyFileSync('app/dialog-scroll-lock.js','public/dialog-scroll-lock.js');
 writeFileSync('public/config.js','export const API_BASE = '+JSON.stringify(api)+';\n');
 
 const csp = "default-src 'self'; script-src 'self'; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src "+(api || "'self'");
-const html = readFileSync('app/index.html','utf8').replace('./login.js','./login.js?v='+version).replace('./style.css','./style.css?v='+version).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">');
+const html = readFileSync('app/index.html','utf8').replace('./login.js','./login.js?v='+version).replace('./style.css','./style.css?v='+version).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">').replace('href="./gruppi.html"','href="./gruppi.html?v='+version+'"');
 // Use a fresh HTML URL when the agenda links to a newly published admin page.
 const agendaHtml = html.replace('id="open-admin-page" class="admin-entry" href="./admin.html"', 'id="open-admin-page" class="admin-entry" href="./admin.html?v='+version+'"');
 writeFileSync('public/index.html', agendaHtml.replace('href="./servizi.html"', 'href="./servizi.html?v='+version+'"'));
 
 
 
-writeFileSync('public/admin-page.js', readFileSync('app/admin-page.js', 'utf8').replace('./session.js','./session.js?v='+version).replace('./service-settings.js','./service-settings.js?v='+version).replace('./service-groups.js','./service-groups.js?v='+version));
+writeFileSync('public/admin-page.js', readFileSync('app/admin-page.js', 'utf8').replace('./session.js','./session.js?v='+version).replace('./service-settings.js','./service-settings.js?v='+version));
 writeFileSync('public/admin.html', html.replace('<body>', '<body data-page="admin">').replace('<title>Agenda', '<title>Amministrazione'));
 
 writeFileSync('public/services.js', readFileSync('app/services.js','utf8').replace('./service-settings.js','./service-settings.js?v='+version).replace('./event-types.js','./event-types.js?v='+version).replace('./session.js','./session.js?v='+version).replace('./agenda-pdf.js','./agenda-pdf.js?v='+version));
@@ -31,3 +31,5 @@ writeFileSync('public/servizi.html', html.replace('<body>', '<body data-page="se
 copyFileSync('app/service-settings.js','public/service-settings.js');
 
 writeFileSync('public/service-groups.js',readFileSync('app/service-groups.js','utf8').replace('./session.js','./session.js?v='+version));
+
+writeFileSync('public/gruppi.html',html.replace('<body>', '<body data-page="groups">').replace('<title>Agenda', '<title>Gruppi Servizi'));

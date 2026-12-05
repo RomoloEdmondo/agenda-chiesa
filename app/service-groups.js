@@ -3,6 +3,8 @@ import {jsonApi} from './session.js';
 const byId=id=>document.getElementById(id);
 const endpoint='/api/service-groups';
 const fullName=person=>person.firstName+' '+person.lastName;
+const initials=person=>[person.firstName,person.lastName].map(name=>Array.from(name)[0]).join('').toLocaleUpperCase('it');
+const personCount=count=>count===1 ? '1 membro' : count+' membri';
 const sortText=(a,b)=>a.localeCompare(b,'it',{sensitivity:'base'});
 const matches=(value,query)=>value.toLocaleLowerCase('it').includes(query.trim().toLocaleLowerCase('it'));
 const icons={
@@ -48,8 +50,8 @@ function renderGroups() {
     const head=element('header','','sg-card-head');
     const title=element('div');
     const count=group.members.length;
-    const label=count===1 ? '1 membro' : count+' membri';
-    title.append(element('h3',group.name),element('span',label+(group.idealSize ? ' · Ideale '+group.idealSize : ' · Ideale non impostato'),'sg-count'));
+    const countLabel=group.idealSize ? count+' su '+group.idealSize+' membri (obiettivo)' : personCount(count);
+    title.append(element('h3',group.name),element('span',countLabel,'sg-count'));
     const actions=element('div','','sg-card-actions');
     actions.append(
       iconButton('info','Informazioni · '+group.name,()=>{
@@ -69,8 +71,13 @@ function renderGroups() {
       sortText(fullName(membersById.get(a.memberId)),fullName(membersById.get(b.memberId))));
     for (const {memberId,leader} of assignments) {
       const row=element('li');
-      row.append(element('span',fullName(membersById.get(memberId)),'sg-name'));
-      if (leader) row.append(element('span','Responsabile','sg-leader'));
+      const person=membersById.get(memberId);
+      const mark=element('span',initials(person),'sg-initials');
+      mark.setAttribute('aria-hidden','true');
+      const name=element('div','','sg-roster-name');
+      name.append(element('span',fullName(person),'sg-name'));
+      if (leader) name.append(element('span','Responsabile','sg-leader'));
+      row.append(mark,name);
       names.append(row);
     }
     card.append(names);
@@ -83,15 +90,19 @@ function renderMembers() {
   const target=byId('sg-members');
   const query=byId('sg-find-member').value;
   const found=members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query));
+  const counter=byId('sg-member-count');
+  counter.textContent=String(members.length);
+  counter.hidden=false;
+  counter.setAttribute('aria-label',personCount(members.length)+' in totale');
+  byId('sg-search-count').textContent=query.trim() ? found.length+' di '+personCount(members.length) : '';
   target.replaceChildren(...found.map(person=>{
     const row=element('article','','sg-member-row');
     row.dataset.memberId=person.id;
-    const details=element('div');
-    details.append(element('strong',fullName(person),'sg-name'));
-    const contact=[person.email,person.birthDate && person.birthDate.split('-').reverse().join('/')].filter(Boolean).join(' · ');
-    if (contact) details.append(element('p',contact,'sg-member-contact'));
-    details.append(membershipChips(person.id));
-    row.append(details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
+    const mark=element('span',initials(person),'sg-initials');
+    mark.setAttribute('aria-hidden','true');
+    const details=element('div','','sg-member-main');
+    details.append(element('strong',fullName(person),'sg-name'),membershipChips(person.id));
+    row.append(mark,details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
     return row;
   }));
   if (!found.length) target.append(element('p',members.length ? 'Nessun membro trovato.' : 'Nessun membro ancora registrato.','sg-empty'));
