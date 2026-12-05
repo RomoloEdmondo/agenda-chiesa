@@ -43,6 +43,9 @@ function membershipChips(personId) {
 
 function renderGroups() {
   const target=byId('sg-groups');
+  const count=byId('sg-group-count');
+  count.textContent=String(groups.length);
+  count.hidden=false;
   const membersById=new Map(members.map(person=>[person.id,person]));
   target.replaceChildren(...groups.map(group=>{
     const card=element('article','','sg-card');

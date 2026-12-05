@@ -117,9 +117,9 @@
       <section id="service-groups-panel" class="sg-content" aria-labelledby="sg-title">
           <h1 id="sg-title">Gruppi Servizi</h1>
           <div class="sg-toolbar">
-            <div class="segmented" role="group" aria-label="Sezione">
-              <button type="button" data-sg-view="groups" aria-pressed="true">Gruppi</button>
-              <button type="button" data-sg-view="members" aria-pressed="false">Membri di chiesa <span id="sg-member-count" class="sg-total" hidden></span></button>
+            <div class="sg-view-switch" role="group" aria-label="Sezione">
+              <button type="button" data-sg-view="groups" aria-pressed="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Gruppi <span id="sg-group-count" class="sg-total" hidden></span></button>
+              <button type="button" data-sg-view="members" aria-pressed="false"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Membri di chiesa <span id="sg-member-count" class="sg-total" hidden></span></button>
             </div>
             <button type="button" class="primary success" id="sg-new" disabled>＋ Nuovo gruppo</button>
           </div>
@@ -127,7 +127,11 @@
           <div id="sg-groups" class="sg-grid"></div>
           <section id="sg-directory" aria-label="Membri di chiesa" hidden>
             <div class="sg-directory-tools">
-              <label>Cerca membro<input id="sg-find-member" type="search" placeholder="Nome o cognome"></label>
+              <label class="sg-search-box">
+                <span class="services-sr-only">Cerca membro</span>
+                <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+                <input id="sg-find-member" type="search" placeholder="Cerca per nome o cognome">
+              </label>
               <p id="sg-search-count" class="sg-count" aria-live="polite"></p>
             </div>
             <div id="sg-members" class="sg-member-list"></div>
