@@ -59,7 +59,7 @@ function yearRange() {
   return {first:Math.max(1,year-3), last:Math.min(9999,year+4)};
 }
 
-function selectMonth(value) {
+function selectMonth(value, {preserveHash=false}={}) {
   if (!validMonth(value)) return;
   const {first,last} = yearRange();
   const firstMonth = String(first).padStart(4,'0')+'-01';
@@ -67,7 +67,7 @@ function selectMonth(value) {
   month = value < firstMonth ? firstMonth : value > lastMonth ? lastMonth : value;
   const url = new URL(location.href);
   url.searchParams.set('mese', month);
-  url.hash = '';
+  if (!preserveHash) url.hash = '';
   history.replaceState(null, '', url);
   byId('services-month').value = month.slice(5);
   updateYearChoices(first,last);
@@ -755,7 +755,7 @@ async function refreshSettings() {
 }
 
 async function load() {
-  if (busy || refreshing || drafts.size || document.hidden) return;
+  if (busy || refreshing || drafts.size || document.hidden || byId('services-page').hidden) return;
   refreshing = true;
   if (!ready) set('services-status', 'Caricamento del calendario…');
   try {
@@ -1025,7 +1025,6 @@ export function initServices(showEvent) {
   keepAssignmentVisible();
   const editor = byId('editor');
   byId('services-page').hidden = false;
-  document.body.append(byId('notice'));
   const tooltip = make('div', '', 'services-person-tooltip');
   tooltip.id = 'services-person-tooltip';
   tooltip.setAttribute('role','tooltip');
@@ -1084,11 +1083,27 @@ export function initServices(showEvent) {
       byId('services-to').value = to;
     }
   };
-  const requested = new URL(location.href).searchParams.get('mese');
-  selectMonth(validMonth(requested) ? requested : today().slice(0,7));
-  load();
+  function activate() {
+    const requested = new URL(location.href).searchParams.get('mese');
+    selectMonth(validMonth(requested) ? requested : (month || today().slice(0,7)), {preserveHash:true});
+    if (!ready) load();
+  }
+  activate();
   return {
-    confirmLeave: () => !drafts.size || window.confirm('Ci sono assegnazioni non salvate. Vuoi uscire e perdere le modifiche?'),
+    activate,
+    routeUrl: url => {
+      const target = new URL(url);
+      target.searchParams.set('mese',month);
+      return target;
+    },
+    confirmLeave: () => !busy && (!drafts.size || window.confirm('Ci sono assegnazioni non salvate. Vuoi uscire e perdere le modifiche?')),
+    leave: () => {
+      drafts.clear();
+      lastInput = null;
+      closePersonTooltip();
+      window.removeEventListener('beforeunload',warnBeforeUnload);
+      renderEvents();
+    },
     allowUnload: () => window.removeEventListener('beforeunload',warnBeforeUnload)
   };
 }

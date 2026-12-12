@@ -8,9 +8,6 @@ import {types, statuses, palette, calendarEventColor} from './event-types.js';
 const $ = id => document.getElementById(id);
 
 const agendaNav = document.querySelector('.agenda-nav');
-if (document.body.dataset.page === 'services') {
-  agendaNav.querySelector('.services-menu-link').setAttribute('aria-current','page');
-}
 const headerActions = document.querySelector('.top-inner .account-actions');
 const mobileNavigation = window.matchMedia('(max-width: 760px), (max-width: 1100px) and (hover: none) and (pointer: coarse)');
 
@@ -1696,7 +1693,7 @@ async function save(event) {
   } finally { $('save').disabled = false; }
 }
 
-function selectView() {
+export function selectView() {
   listPage = 1;
   view = ['agenda','prep','team'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'agenda';
   const params = new URLSearchParams(location.search);
@@ -1909,15 +1906,10 @@ document.addEventListener('click',event=>{
   const control = event.target.closest('button[data-view],button[data-event],button[data-new-date]');
   if (!control) return;
   if (control.dataset.view) {
-    if (['services','groups','admin'].includes(document.body.dataset.page)) {
-      location.href = './#'+control.dataset.view;
-      return;
-    }
-    const target = new URL(location.href);
-    target.search = '';
+    const target = new URL('./',location.href);
     target.hash = control.dataset.view;
-    history.replaceState(null,'',target);
-    selectView();
+    window.dispatchEvent(new CustomEvent('agenda:navigate',{detail:target.href}));
+    return;
   }
   if (control.dataset.newDate && canSave) openEditor(undefined,true,control.dataset.newDate);
   if (control.dataset.event) {
@@ -1925,10 +1917,9 @@ document.addEventListener('click',event=>{
     if (item) openEditor(item);
   }
 });
-window.addEventListener('hashchange',selectView);
 selectView();
 
-async function load() {
+export async function refreshAgenda() {
   try {
     const response = await apiFetch('/api/events');
     if (!response.ok) throw new Error('Calendario non disponibile');
@@ -1959,7 +1950,7 @@ async function load() {
     notice('Impossibile caricare il calendario. Riprova tra poco.','error');
   }
 }
-load();
+refreshAgenda();
 
 initSystemStatus();
 

@@ -1,5 +1,5 @@
 import {API_BASE} from './config.js';
-import {initAdminPage, isAdminPage, openAdminPanel} from './admin-page.js';
+import {initAdminPage, leaveAdminPage, isAdminPage, openAdminPanel} from './admin-page.js';
 import {initDialogScrollLock} from './dialog-scroll-lock.js';
 import {notice} from './toast.js';
 import {currentToken,setSession,jsonApi} from './session.js';
@@ -181,10 +181,6 @@ function initDesktopSidebar(user) {
   $('sidebar-account-name').textContent = user.email.split('@')[0];
   $('sidebar-account-role').textContent = labels[user.role] || user.role;
   $('sidebar-account-name').title = user.email;
-  const page = document.body.dataset.page;
-  const active = {services:'sidebar-services-link',groups:'sidebar-groups-link',admin:'sidebar-admin-link'}[page];
-  if (active) $(active).setAttribute('aria-current','page');
-  $('sidebar-admin').open = page==='admin';
 
   const sidebar = document.querySelector('.desktop-sidebar');
   const profile = $('sidebar-account');
@@ -208,39 +204,157 @@ function initDesktopSidebar(user) {
 }
 
 
-async function openAgenda(user) {
-  const page = document.body.dataset.page;
-  if ((isAdminPage() || page==='groups') && user.role !== 'admin') {
-    location.replace('./');
+let agendaModule;
+let groupsModule;
+let servicesModule;
+let currentPage;
+let currentRoute;
+let signedInUser;
+
+function routePage(url) {
+  const name = url.pathname.split('/').pop();
+  if (name==='servizi.html') return 'services';
+  if (name==='gruppi.html') return 'groups';
+  if (name==='admin.html') return 'admin';
+  return 'agenda';
+}
+
+function updateNavigation(page) {
+  for (const [id,target] of [
+    ['sidebar-services-link','services'],['sidebar-groups-link','groups'],
+    ['sidebar-admin-link','admin'],['service-groups-link','groups']
+  ]) {
+    if (page===target) $(id).setAttribute('aria-current','page');
+    else $(id).removeAttribute('aria-current');
+  }
+  const servicesLink = document.querySelector('.agenda-nav .services-menu-link');
+  if (page==='services') servicesLink.setAttribute('aria-current','page');
+  else servicesLink.removeAttribute('aria-current');
+  if (page==='admin') $('sidebar-admin').open = true;
+  $('catalog-menu').open = false;
+  $('admin-menu').open = false;
+  $('sidebar-account').open = false;
+  document.querySelectorAll('[data-view]').forEach(button=>{
+    if (page!=='agenda') button.setAttribute('aria-current','false');
+  });
+}
+
+function canAccess(page) {
+  return !['groups','admin'].includes(page) || signedInUser.role==='admin';
+}
+
+function navigate(url, {historyMode='push'}={}) {
+  let page = routePage(url);
+  if (page==='admin' && url.searchParams.get('modulo')==='gruppi') {
+    url = new URL('./gruppi.html',url);
+    page = 'groups';
+  }
+  if (!canAccess(page)) {
+    url = new URL('./',url);
+    page = 'agenda';
+  }
+  const previous = currentPage;
+  if (historyMode==='pop' && previous) {
+    const modals = [...document.querySelectorAll('dialog:modal')];
+    const modal = modals.at(-1);
+    if (modal) {
+      const restoreUrl = previous==='services' && servicesNavigation
+        ? servicesNavigation.routeUrl(currentRoute) : currentRoute;
+      history.pushState(null,'',restoreUrl);
+      // Use the dialog's existing cancellation logic so edits are never discarded by Back.
+      if (typeof modal.requestClose==='function') modal.requestClose();
+      else if (modal.dispatchEvent(new Event('cancel',{cancelable:true}))) modal.close();
+      return;
+    }
+  }
+  if (previous==='services' && page!=='services' && servicesNavigation && !servicesNavigation.confirmLeave()) {
+    if (historyMode==='pop') history.pushState(null,'',servicesNavigation.routeUrl(currentRoute));
     return;
   }
-  $('login-shell').hidden = true;
-  $('protected-app').hidden = false;
+  if (previous==='services' && page!=='services') servicesNavigation?.leave();
+  if (previous==='admin' && page!=='admin') leaveAdminPage();
+
+  if (historyMode==='push' && location.href!==url.href) history.pushState(null,'',url);
+  else if (historyMode==='replace' || (historyMode==='pop' && location.href!==url.href)) history.replaceState(null,'',url);
+  currentRoute = new URL(location.href);
+  currentPage = page;
+  if (page==='agenda') delete document.body.dataset.page;
+  else document.body.dataset.page = page;
+  document.querySelector('#protected-app > .wrap').hidden = page!=='agenda';
+  $('services-page').hidden = page!=='services';
+  $('groups-page').hidden = page!=='groups';
+  $('admin-workspace').hidden = page!=='admin';
+  updateNavigation(page);
+  document.title = ({agenda:'Agenda',services:'Programma servizi',groups:'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
+  if (page==='agenda') {
+    agendaModule.selectView();
+    if (previous && previous!=='agenda') agendaModule.refreshAgenda();
+  } else if (page==='services') {
+    if (servicesNavigation) servicesNavigation.activate();
+    else if (servicesModule) servicesNavigation = servicesModule.initServices(agendaModule.openServicesEvent);
+    else {
+      $('services-status').textContent = 'Caricamento del calendario…';
+      import('./services.js').then(module=>{
+        servicesModule = module;
+        if (currentPage==='services' && !servicesNavigation) servicesNavigation = module.initServices(agendaModule.openServicesEvent);
+      }).catch(error=>notice(error.message,'error'));
+    }
+  } else if (page==='groups') {
+    if (groupsModule) groupsModule.loadServiceGroups();
+    else {
+      $('sg-status').textContent = 'Caricamento…';
+      import('./service-groups.js').then(module=>{
+        groupsModule = module;
+        if (currentPage==='groups') module.loadServiceGroups();
+      }).catch(error=>notice(error.message,'error'));
+    }
+  } else {
+    initAdminPage();
+  }
+  if (previous!==page) window.scrollTo(0,0);
+}
+
+function bindNavigation() {
+  const root = new URL('./',location.href);
+  document.addEventListener('click',event=>{
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button!==0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href,location.href);
+    if (url.origin!==root.origin || ![
+      root.pathname,root.pathname+'index.html',root.pathname+'servizi.html',
+      root.pathname+'gruppi.html',root.pathname+'admin.html'
+    ].includes(url.pathname) || url.searchParams.has('pdf')) return;
+    if (link.dataset.adminSection) return;
+    // Preserve in-page jumps such as the people list.
+    if (url.pathname===location.pathname && url.search===location.search &&
+        url.hash && !['#agenda','#prep','#team'].includes(url.hash)) return;
+    event.preventDefault();
+    navigate(url);
+  });
+  window.addEventListener('agenda:navigate',event=>navigate(new URL(event.detail,location.href)));
+  window.addEventListener('popstate',()=>navigate(new URL(location.href),{historyMode:'pop'}));
+  window.addEventListener('agenda:admin-route',()=>{ currentRoute = new URL(location.href); });
+}
+
+async function openAgenda(user) {
+  signedInUser = user;
   $('admin-menu').hidden = user.role!=='admin';
   $('service-groups-link').hidden = user.role!=='admin';
-  if (isAdminPage() && new URLSearchParams(location.search).get('modulo')==='gruppi') {
-    location.replace($('service-groups-link').href);
-    return;
-  }
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   initDesktopSidebar(user);
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
-  const {openServicesEvent} = await import('./agenda.js');
-  if (page==='groups') {
-    $('catalog-menu').hidden = false;
-    $('service-groups-link').setAttribute('aria-current','page');
-    $('groups-page').hidden = false;
-    const {loadServiceGroups} = await import('./service-groups.js');
-    await loadServiceGroups();
-    return;
-  }
-  if (page==='services') {
-    const {initServices} = await import('./services.js');
-    servicesNavigation = initServices(openServicesEvent);
-    return;
-  }
-  initAdminPage();
+  agendaModule = await import('./agenda.js');
+  document.body.append($('notice'));
+  bindNavigation();
+  navigate(new URL(location.href),{historyMode:'replace'});
+  $('login-shell').hidden = true;
+  $('session-loading').hidden = true;
+  $('protected-app').hidden = false;
+  // Fetch feature code in the background; data is loaded only when its page is opened.
+  import('./services.js').then(module=>{servicesModule=module;}).catch(()=>{});
+  if (user.role==='admin') import('./service-groups.js').then(module=>{groupsModule=module;}).catch(()=>{});
 }
 
 form.onsubmit = async event => {
@@ -535,6 +649,7 @@ if (API_BASE && new URLSearchParams(location.search).get('pdf')==='programma') {
 } else {
   renderLogin();
   if (currentToken() && mode==='login') {
+    $('session-loading').hidden = false;
     try {
       const user = await jsonApi('/api/me');
       setSession(currentToken(),user,user.expires);
@@ -544,6 +659,8 @@ if (API_BASE && new URLSearchParams(location.search).get('pdf')==='programma') {
       else $('login-message').textContent=error.message;
     }
   }
+  $('session-loading').hidden = true;
+  if ($('protected-app').hidden) $('login-shell').hidden = false;
   if (mode==='login' && !$('login-shell').hidden) {
     try { $('setup-toggle').hidden=!(await jsonApi('/api/setup')).setup; }
     catch(error) { $('login-message').textContent=error.message; }

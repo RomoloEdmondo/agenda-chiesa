@@ -43,6 +43,7 @@ const modules = {
 };
 const overview = 'panoramica';
 const links = new Map();
+const panelHomes = new Map();
 const themeStorageKey = 'agenda.admin.theme';
 let activeModule;
 let loadingOverview = false;
@@ -229,7 +230,10 @@ async function refreshOverview() {
 
 function showModule(key, {updateUrl = false, focus = false} = {}) {
   if (!isAdmin() || key === activeModule) return;
-  if (updateUrl) history.pushState(null, '', moduleUrl(key));
+  if (updateUrl) {
+    history.pushState(null, '', moduleUrl(key));
+    window.dispatchEvent(new Event('agenda:admin-route'));
+  }
   const previous = byId(modules[activeModule]?.panel);
   if (previous?.open) previous.close();
   activeModule = key;
@@ -349,32 +353,52 @@ async function loadServiceVisibility() {
   }
 }
 
-export function initAdminPage() {
-  if (!isAdminPage() || !isAdmin() || links.size) return;
-  const workspace = byId('admin-workspace');
-  initAdminTheme(workspace);
-  const navigation = byId('admin-navigation');
-  const destination = byId('admin-module-content');
-  for (const [key, entry] of Object.entries(modules)) {
-    const link = buildLink(key);
-    links.set(key, link);
-    navigation.append(link);
-    if (!entry.panel) continue;
-    const panel = byId(entry.panel);
-    panel.dataset.adminPanel = key;
-    destination.append(panel);
+export function leaveAdminPage() {
+  for (const [panel,home] of panelHomes) {
+    if (panel.open) panel.close();
+    home.after(panel);
   }
-  const quickLinks = byId('admin-quick-links');
-  for (const key of ['sistema', 'utenti', 'attivita']) quickLinks.append(buildLink(key, true));
-  workspace.addEventListener('click', event => {
-    const link = event.target.closest('a[data-admin-module]');
-    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (link.dataset.adminSection) return;
-    event.preventDefault();
-    navigate(link.dataset.adminModule, true, true);
-  });
-  byId('admin-refresh').addEventListener('click', refreshOverview);
-  window.addEventListener('popstate', () => navigate(routeFromUrl(), false, true));
+  activeModule = undefined;
+  byId('admin-workspace').hidden = true;
+}
+
+export function initAdminPage() {
+  if (!isAdminPage() || !isAdmin()) return;
+  const workspace = byId('admin-workspace');
+  const destination = byId('admin-module-content');
+  if (!links.size) {
+    initAdminTheme(workspace);
+    const navigation = byId('admin-navigation');
+    for (const [key, entry] of Object.entries(modules)) {
+      const link = buildLink(key);
+      links.set(key, link);
+      navigation.append(link);
+      if (!entry.panel) continue;
+      const panel = byId(entry.panel);
+      const home = document.createComment('admin panel home');
+      panel.before(home);
+      panelHomes.set(panel,home);
+      panel.dataset.adminPanel = key;
+    }
+    const quickLinks = byId('admin-quick-links');
+    for (const key of ['sistema', 'utenti', 'attivita']) quickLinks.append(buildLink(key, true));
+    workspace.addEventListener('click', event => {
+      const link = event.target.closest('a[data-admin-module]');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const key = link.dataset.adminModule;
+      if (link.dataset.adminSection) {
+        history.pushState(null,'',link.href);
+        window.dispatchEvent(new Event('agenda:admin-route'));
+        if (key===activeModule) byId(modules[key].trigger).click();
+        else navigate(key,false,true);
+      } else navigate(key,true,true);
+    });
+    byId('admin-refresh').addEventListener('click', refreshOverview);
+  }
+  for (const panel of panelHomes.keys()) {
+    if (panel.parentElement!==destination) destination.append(panel);
+  }
   workspace.hidden = false;
   navigate(routeFromUrl(), false, false);
 }

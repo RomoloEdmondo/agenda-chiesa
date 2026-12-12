@@ -3036,3 +3036,30 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 @media (prefers-reduced-motion:reduce) {
   .desktop-sidebar :is(.sidebar-link,.sidebar-chevron) { transition:none; }
 }
+
+/* Keep the session check from flashing the login form during a direct page load. */
+.session-loading {
+  min-height:100dvh; display:flex; align-items:center; justify-content:center; gap:12px;
+  color:var(--muted); font-weight:650;
+}
+.session-loading img { object-fit:contain; padding:4px; border-radius:9px; background:var(--paper); }
+@media screen and (min-width:761px) and (hover:hover), screen and (min-width:761px) and (pointer:fine), screen and (min-width:1101px) {
+  #admin-workspace { grid-template-rows:auto minmax(0,1fr); align-content:start; }
+  #admin-workspace > .admin-sidebar {
+    align-self:stretch; padding:12px clamp(12px,2vw,28px);
+    overflow:visible; border-bottom:1px solid var(--dash-border);
+  }
+  #admin-navigation {
+    justify-content:center; align-items:center; width:100%; gap:6px;
+    padding:0; overflow:visible;
+  }
+  #admin-navigation .admin-module-link {
+    min-height:40px; padding:8px 12px; border:1px solid transparent;
+    border-radius:9px; font-size:.83rem; white-space:nowrap;
+  }
+  #admin-workspace #admin-navigation .admin-module-link[aria-current="page"] {
+    border-color:var(--dash-border); box-shadow:0 2px 6px #10244718;
+  }
+  #admin-workspace .admin-topbar { min-height:54px; padding-block:8px; }
+  #admin-workspace .admin-page { padding-top:22px; }
+}
