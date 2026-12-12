@@ -1,3 +1,4 @@
+import {markDialogFormClean} from './dialog-scroll-lock.js';
 import {jsonApi} from './session.js';
 
 const byId=id=>document.getElementById(id);
@@ -260,6 +261,10 @@ function openGroup(group) {
   form.querySelector('.sg-error').textContent='';
   selected=new Map((group?.members ?? []).map(({memberId,leader})=>[memberId,leader]));
   renderRoster();
+  markDialogFormClean(form,()=>JSON.stringify({
+    fields:[...new FormData(form)],
+    members:[...selected].sort(([a],[b])=>String(a).localeCompare(String(b)))
+  }));
   byId('sg-group-heading').textContent=group ? 'Modifica gruppo' : 'Nuovo gruppo';
   byId('sg-group-editor').showModal();
 }
@@ -273,6 +278,7 @@ function openMember(person) {
   form.querySelector('.sg-delete').hidden=!person;
   form.querySelector('.sg-error').textContent='';
   byId('sg-member-editor-groups').replaceChildren(...(person ? [element('strong','Gruppi di appartenenza'),membershipChips(person.id)] : []));
+  markDialogFormClean(form);
   byId('sg-member-heading').textContent=person ? 'Modifica membro' : 'Nuovo membro';
   byId('sg-member-editor').showModal();
 }

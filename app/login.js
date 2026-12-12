@@ -1,6 +1,6 @@
 import {API_BASE} from './config.js';
 import {initAdminPage, leaveAdminPage, isAdminPage, openAdminPanel} from './admin-page.js';
-import {initDialogScrollLock} from './dialog-scroll-lock.js';
+import {initDialogScrollLock, markDialogFormClean} from './dialog-scroll-lock.js';
 import {notice} from './toast.js';
 import {currentToken,setSession,jsonApi} from './session.js';
 
@@ -38,6 +38,8 @@ const passkeyLogin = $('passkey-login');
 const passkeyDialog = $('passkey-dialog');
 const passkeyStatus = $('passkey-status');
 const passkeysSupported = Boolean(window.PublicKeyCredential && navigator.credentials);
+passkeyDialog.addEventListener('cancel',event=>{if ($('create-passkey').disabled) event.preventDefault();});
+$('password-dialog').addEventListener('cancel',event=>{if ($('password-form').querySelector('[type=submit]').disabled) event.preventDefault();});
 
 function credentialOptions(options,registration) {
   const decode = value => Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),character=>character.charCodeAt(0));
@@ -130,6 +132,7 @@ $('manage-passkeys').onclick = async () => {
   $('passkey-list').replaceChildren();
   passkeyStatus.textContent = '';
   $('passkey-form').reset();
+  markDialogFormClean($('passkey-form'));
   passkeyDialog.showModal();
   try { await showPasskeys(); }
   catch (error) { passkeyStatus.textContent = error.message; }
@@ -145,6 +148,7 @@ $('passkey-form').onsubmit = async event => {
   try {
     await exchangePasskey(true,{password,name:event.currentTarget.elements.name.value.trim()});
     $('passkey-form').reset();
+    markDialogFormClean($('passkey-form'));
     await showPasskeys();
     passkeyStatus.textContent = 'Passkey attivata.';
   } catch (error) { passkeyStatus.textContent = passkeyMessage(error); }
@@ -395,6 +399,7 @@ $('setup-toggle').onclick = () => {
 };
 $('change-password').onclick = () => {
   $('password-form').reset();
+  markDialogFormClean($('password-form'));
   $('password-status').textContent = '';
   $('password-dialog').showModal();
 };
@@ -558,7 +563,7 @@ async function modifyUser(data,button) {
     try {
       await loadUsers();
       if (selectedEmail) showUser(selectedEmail);
-      else $('invite-form').reset();
+      else { $('invite-form').reset(); markDialogFormClean($('invite-form')); }
     } catch {
       $('admin-message').textContent='Modifica salvata. Riapri Gestione utenti per aggiornare la lista.';
       if (!result.code) return;
@@ -591,6 +596,7 @@ $('show-invite').onclick=()=>{
   $('user-details').hidden=true;
   const invite = $('invite-form');
   invite.reset();
+  markDialogFormClean(invite);
   invite.hidden=false;
   invite.elements.email.focus();
 };

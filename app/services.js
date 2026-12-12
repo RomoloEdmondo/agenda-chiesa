@@ -584,29 +584,6 @@ function recentAssignments(name, kind, currentDate, source) {
     });
 }
 
-let historyReady = false;
-function initHistoryDialog() {
-  if (historyReady) return;
-  historyReady = true;
-  const historyDialog = byId('services-history-dialog');
-  const isHistoryBackdrop = event => {
-    if (event.target !== historyDialog) return false;
-    const rect = historyDialog.getBoundingClientRect();
-    return event.clientX < rect.left || event.clientX >= rect.right ||
-      event.clientY < rect.top || event.clientY >= rect.bottom;
-  };
-  let historyBackdropPressed = false;
-  historyDialog.addEventListener('pointerdown', event => {
-    historyBackdropPressed = event.button === 0 && isHistoryBackdrop(event);
-  });
-  historyDialog.addEventListener('pointercancel', () => { historyBackdropPressed = false; });
-  historyDialog.addEventListener('click', event => {
-    const shouldClose = historyBackdropPressed && isHistoryBackdrop(event);
-    historyBackdropPressed = false;
-    if (shouldClose) historyDialog.close();
-  });
-}
-
 export async function openCatalogHistory(kind,name,openEvent,shouldOpen) {
   const source = await getCalendar();
   if (!shouldOpen()) return;
@@ -628,7 +605,6 @@ function showPersonAssignments(person) {
 }
 
 function showAssignments(kind,name,source,openEvent,onChange) {
-  initHistoryDialog();
   const currentDate = today();
   const isType = kind==='type';
   const assignments = recentAssignments(name,kind,currentDate,source);
@@ -1046,6 +1022,7 @@ export function initServices(showEvent) {
   });
   initBulkMail();
   const exportDialog = byId('services-export-dialog');
+  exportDialog.addEventListener('cancel',event=>{if (busy) event.preventDefault();});
   byId('services-export-open').onclick = () => {
     byId('services-export-scope').options[0].textContent = monthTitle(month);
     exportDialog.showModal();

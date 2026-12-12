@@ -1,3 +1,4 @@
+import {markDialogFormClean} from './dialog-scroll-lock.js';
 import {activityLabels, mailStates, openAdminPanel} from './admin-page.js';
 import {initChurchTools} from './churchtools-import.js';
 import {initSystemStatus} from './system-status.js';
@@ -53,7 +54,7 @@ let editorReadOnly=true;
 let editorBaseline='';
 const editorFingerprint=()=>JSON.stringify({fields:[...new FormData($('event-form'))],tasks:[...$('task-list').querySelectorAll('.task')].map(row=>({label:row.querySelector('input[type=text]')?.value,done:row.querySelector('input[type=checkbox]')?.checked}))});
 function requestEditorClose(){
- if($('save').disabled) return;
+ if($('save').disabled || $('event-attachments')?.hasAttribute('data-saving')) return;
  if(!editorReadOnly && editorFingerprint()!==editorBaseline){$('unsaved-dialog').showModal();return;}
  $('editor').close();
 }
@@ -618,9 +619,9 @@ function renderCatalog() {
   $('catalog-list').innerHTML = names.length ? names.map(name=>'<li class="account-row"><span>'+escape(name)+
     '</span><div class="catalog-actions">'+(catalogKind==='type' ? (isAdmin() ? catalogColorPicker(name) :
       '<span class="color-swatch" data-color="'+typeColor(name)+'" aria-label="'+palette[typeColor(name)]+'"></span>') : '')+
-    catalogIcon('catalog-history',name,catalogKind==='speaker' ? 'Ultimi incarichi' : 'Ultimi eventi','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>')+
+    catalogIcon('catalog-history',name,catalogKind==='speaker' ? 'Ultimi incarichi' : 'Ultimi eventi','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>')+
     (isAdmin() ? catalogIcon('catalog-rename',name,'Modifica nome','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>') : '')+
-    (isAdmin() && catalogKind==='speaker' ? '<button type="button" class="plain" data-speaker-email="'+escape(name)+'">Email</button>' : '')+
+    (isAdmin() && catalogKind==='speaker' ? catalogIcon('speaker-email',name,'Indirizzo email','<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>') : '')+
     (isAdmin() ? '<button type="button" class="icon-button delete-icon" data-remove="'+escape(name)+
     '" aria-label="Rimuovi '+escape(name)+'" title="Rimuovi '+escape(name)+'"></button>' : '')+'</div></li>').join('')
     : '<li class="muted">Nessuna voce presente.</li>';
@@ -673,6 +674,7 @@ $('catalog-list').onclick = async event => {
       hideCatalogForm();
       $('catalog-email-name').textContent = emailSpeaker;
       form.elements.email.value = (result.contacts ?? []).find(contact => contact.name === nameKey(emailSpeaker))?.email || '';
+      markDialogFormClean(form);
       form.hidden = false;
       form.elements.email.focus();
       $('catalog-message').textContent = '';
@@ -769,6 +771,7 @@ function showCatalogForm(name='') {
   $('catalog-color-label').hidden = Boolean(name) || catalogKind==='speaker';
   form.elements.color.disabled = $('catalog-color-label').hidden;
   $('catalog-message').textContent = '';
+  markDialogFormClean(form);
   form.hidden = false;
   $('catalog-add').setAttribute('aria-expanded','true');
   form.elements.firstName.focus();
@@ -777,6 +780,7 @@ function showCatalogForm(name='') {
 function openCatalog(kind) {
   hideCatalogEmail();
   catalogKind = kind;
+  $('catalog-dialog').dataset.catalogKind=kind;
   $('catalog-add').hidden = !isAdmin();
   const isSpeaker = kind==='speaker';
   $('catalog-menu').open = false;
@@ -930,13 +934,14 @@ function setupAttachments(readOnly) {
     if (openWhenPopulated && files.length) fileDetails.open = true;
   }
 
-  async function run(action) {
+  async function run(action,mutating=false) {
     if (busy) return;
+    if (mutating) section.setAttribute('data-saving','');
     setBusy(true);
     status.textContent = 'Caricamento…';
     try { await action(); }
     catch (error) { status.textContent = error.message; }
-    finally { setBusy(false); }
+    finally { setBusy(false); section.removeAttribute('data-saving'); }
   }
 
   fileDetails.addEventListener('toggle',event=>{
@@ -959,7 +964,7 @@ function setupAttachments(readOnly) {
       });
       if (!response.ok) throw new Error((await response.json()).error || 'Caricamento non riuscito.');
       if (connected()) await refresh();
-    });
+    },true);
   };
 
   list.onclick = event=>{
@@ -975,7 +980,7 @@ function setupAttachments(readOnly) {
         if (!connected()) return;
         releaseAttachmentPreview();
         await refresh();
-      });
+      },true);
       return;
     }
     if (!button.dataset.previewFile) return;
@@ -1305,6 +1310,9 @@ $('delete-event').onclick = async () => {
 const mailForm = $('mail-form');
 const mailDialog = $('mail-dialog');
 let mailRequest;
+const mailDraft = ()=>JSON.stringify([...new FormData(mailForm)]);
+let mailSending=false;
+mailDialog.addEventListener('cancel',event=>{if(mailSending) event.preventDefault();});
 
 function mailSummary(job) {
   return [job.subject,job.recipient,new Date((job.claimed ?? job.due)*1000).toLocaleString('it-IT'),
@@ -1444,6 +1452,7 @@ function fitSeriesToViewport() {
 seriesViewport?.addEventListener('resize',fitSeriesToViewport);
 seriesViewport?.addEventListener('scroll',fitSeriesToViewport);
 seriesDialog.addEventListener('close',fitSeriesToViewport);
+seriesDialog.addEventListener('cancel',event=>{ if (seriesBusy) event.preventDefault(); });
 seriesForm.addEventListener('focusin',()=>requestAnimationFrame(fitSeriesToViewport));
 const seriesMessage = $('series-message');
 $('new-series').innerHTML=actionIcon('plus')+'<span>Nuova serie</span>';
@@ -1477,6 +1486,7 @@ function editSeries(series) {
   }
   syncSeriesEndTime();
   mountColorChoices(seriesForm);
+  markDialogFormClean(seriesForm);
   seriesForm.hidden = false;
   if (mobileNavigation.matches) $('series-form-title').scrollIntoView({block:'nearest'});
   else seriesForm.elements.title.focus();
@@ -1627,6 +1637,7 @@ $('event-mail').onclick = async () => {
   $('mail-latest').textContent = '';
   $('mail-message').textContent = '';
   $('mail-submit').disabled = true;
+  markDialogFormClean(mailForm,mailDraft);
   mailDialog.showModal();
   try { await loadLatestMail(); }
   catch (error) { $('mail-message').textContent=error.message; }
@@ -1646,7 +1657,9 @@ mailForm.onsubmit = async event => {
   }
   const key = JSON.stringify(data);
   if (mailRequest?.key!==key) mailRequest = {key,id:crypto.randomUUID()};
+  const submittedDraft=mailDraft();
   $('mail-submit').disabled = true;
+  mailSending = true;
   try {
     const result = await jsonApi('/api/mail',{...data,id:mailRequest.id});
     $('mail-message').textContent = result.status==='sent' ? 'Email inviata.'
@@ -1654,9 +1667,11 @@ mailForm.onsubmit = async event => {
       : result.status==='failed' ? 'Invio rifiutato da Google.'
       : 'Esito non ancora confermato. Controlla lo storico prima di riprovare.';
     if (result.status==='failed') mailRequest = undefined;
+    else markDialogFormClean(mailForm,mailDraft,submittedDraft);
   } catch (error) { $('mail-message').textContent=error.message; }
   try { await loadLatestMail(); }
   catch { $('mail-submit').disabled=false; }
+  finally { mailSending=false; }
 };
 
 async function save(event) {
@@ -1827,22 +1842,6 @@ function navigateEvent(direction){
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('details').animate) $('details').animate([{opacity:.35,transform:'translateX('+direction*12+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
   positionEventNavigation();
 }
-// Close only a deliberate backdrop tap in view mode, never an inside drag.
-let editorBackdropStart=false;
-const outsideEventSheet=event=>{
-  if(event.target.closest?.('#event-navigation')) return false;
-  const rect=$(mobileNavigation.matches ? 'event-form' : 'editor').getBoundingClientRect();
-  return event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom;
-};
-$('editor').addEventListener('pointerdown',event=>{
-  editorBackdropStart=editorReadOnly && !isNewEvent && event.button===0 && outsideEventSheet(event);
-});
-$('editor').addEventListener('pointercancel',()=>{editorBackdropStart=false;});
-$('editor').addEventListener('click',event=>{
-  const close=editorBackdropStart && editorReadOnly && !isNewEvent && outsideEventSheet(event);
-  editorBackdropStart=false;
-  if(close) $('editor').close();
-});
 $('event-previous').onclick=()=>navigateEvent(-1);
 $('event-next').onclick=()=>navigateEvent(1);
 window.addEventListener('resize',positionEventNavigation);
@@ -1869,7 +1868,7 @@ $('details').addEventListener('touchend',event=>{
 },{passive:true});
 
 $('close-editor').onclick = $('cancel').onclick = requestEditorClose;
-$('editor').addEventListener('cancel',event=>{event.preventDefault();if(editorReadOnly) requestEditorClose();});
+$('editor').addEventListener('cancel',event=>{event.preventDefault();requestEditorClose();});
 $('unsaved-continue').onclick=()=>$('unsaved-dialog').close();
 $('unsaved-discard').onclick=()=>{$('unsaved-dialog').close();$('editor').close();};
 $('unsaved-save').onclick=()=>{$('unsaved-dialog').close();$('event-form').requestSubmit();};

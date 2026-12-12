@@ -3063,3 +3063,88 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   #admin-workspace .admin-topbar { min-height:54px; padding-block:8px; }
   #admin-workspace .admin-page { padding-top:22px; }
 }
+
+/* Consistent module icons, restrained colour accents and compact navigation. */
+@media screen and (min-width:761px) and (hover:hover), screen and (min-width:761px) and (pointer:fine), screen and (min-width:1101px) {
+  .desktop-sidebar .sidebar-link { gap:9px; padding-block:5px; font-weight:600; }
+  .desktop-sidebar .sidebar-link > .action-icon {
+    flex:0 0 27px; width:27px; height:27px; padding:4px;
+    border-radius:7px; background:var(--module-icon-bg,#ffffff0b);
+    color:var(--module-icon,#bad0ed);
+  }
+  .desktop-sidebar [data-view="agenda"] { --module-icon:#9bc9ff; --module-icon-bg:#7bbaff1e; }
+  .desktop-sidebar [data-view="prep"] { --module-icon:#f3ce88; --module-icon-bg:#e5ae3820; }
+  .desktop-sidebar [data-view="team"] { --module-icon:#a1dcf0; --module-icon-bg:#68c3e21c; }
+  .desktop-sidebar #sidebar-services-link { --module-icon:#c7baff; --module-icon-bg:#a38bff20; }
+  .desktop-sidebar #sidebar-groups-link { --module-icon:#9ee0c3; --module-icon-bg:#66cca51b; }
+  .desktop-sidebar [data-catalog="speaker"] { --module-icon:#c4c9fb; --module-icon-bg:#899bf41c; }
+  .desktop-sidebar [data-catalog="type"] { --module-icon:#f7c4aa; --module-icon-bg:#eca5781a; }
+  .desktop-sidebar .sidebar-admin > summary { --module-icon:#b7d2f4; --module-icon-bg:#83a9d51b; }
+  .desktop-sidebar .sidebar-subnav .sidebar-link { padding-block:5px; gap:7px; }
+  .desktop-sidebar .sidebar-subnav .sidebar-link > .action-icon,
+  .desktop-sidebar .sidebar-profile-actions .sidebar-link > .action-icon {
+    width:23px; height:23px; padding:4px; flex-basis:23px; border-radius:6px;
+  }
+  .desktop-sidebar .sidebar-link:is([aria-current="page"],[aria-current="true"]) > .action-icon {
+    color:#e4f2ff; background:#ffffff18;
+  }
+  .desktop-sidebar .sidebar-link:hover > .action-icon { color:#e4f2ff; }
+  .desktop-sidebar .sidebar-count { border-radius:20px; min-width:25px; }
+  #admin-navigation .admin-module-link {
+    gap:7px; padding:6px 9px; font-weight:650;
+  }
+  #admin-navigation .admin-module-link .action-icon {
+    width:25px; height:25px; flex-basis:25px; padding:4px; border-radius:6px;
+    background:var(--admin-module-icon-bg,#e4edf7); color:var(--admin-module-icon,#376797);
+  }
+  #admin-workspace[data-theme="dark"] #admin-navigation .admin-module-link .action-icon {
+    background:var(--admin-module-icon-bg-dark,#354362); color:var(--admin-module-icon-dark,#b4d2f7);
+  }
+  #admin-navigation [data-admin-module="sistema"] { --admin-module-icon:#24796a;--admin-module-icon-bg:#e4f3ed;--admin-module-icon-bg-dark:#273f42;--admin-module-icon-dark:#94dccc; }
+  #admin-navigation [data-admin-module="utenti"] { --admin-module-icon:#6357a8;--admin-module-icon-bg:#eee9fb;--admin-module-icon-bg-dark:#3e365b;--admin-module-icon-dark:#c7b8fc; }
+  #admin-navigation [data-admin-module="attivita"] { --admin-module-icon:#946923;--admin-module-icon-bg:#fcf0d9;--admin-module-icon-bg-dark:#463d36;--admin-module-icon-dark:#f1cc8c; }
+  #admin-navigation [data-admin-module="servizi"] { --admin-module-icon:#2d6b95;--admin-module-icon-bg:#e4f0fa;--admin-module-icon-bg-dark:#30465d;--admin-module-icon-dark:#a7d8fb; }
+  #admin-navigation [data-admin-module="backup"] { --admin-module-icon:#6853a0;--admin-module-icon-bg:#ede9f6;--admin-module-icon-bg-dark:#3e3756;--admin-module-icon-dark:#d0c1f7; }
+  #admin-navigation [data-admin-module="email"] { --admin-module-icon:#2a7286;--admin-module-icon-bg:#e2f1f5;--admin-module-icon-bg-dark:#2e444e;--admin-module-icon-dark:#9cdbeb; }
+}
+
+/* Shared title treatment without changing modal widths or content layout. */
+.dialog-heading { display:flex; align-items:center; gap:9px; min-width:0; }
+.dialog-heading h2 { min-width:0; overflow-wrap:anywhere; }
+.dialog-heading-symbol {
+  display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px;
+  color:#315e88; background:#dfeaf6; border:1px solid #d0dfed; border-radius:8px;
+}
+.dialog-heading-symbol .action-icon,.dialog-heading-symbol .catalog-type-symbol { width:18px; height:18px; }
+#catalog-dialog .catalog-type-symbol { display:none; }
+#catalog-dialog[data-catalog-kind="type"] .dialog-heading-symbol .action-icon { display:none; }
+#catalog-dialog[data-catalog-kind="type"] .catalog-type-symbol { display:block; }
+#unsaved-dialog .dialog-heading-symbol { color:#93621c; background:#fbedd2; border-color:#e9d4a9; }
+.dialog-head .square:has(>svg) { display:inline-grid; place-items:center; }
+.dialog-head .square > svg { width:16px; height:16px; flex:none; }
+#catalog-list .account-row { padding-inline:4px; border-radius:6px; }
+#catalog-list .account-row:hover { background:var(--soft); }
+#catalog-list .account-row > span { font-weight:500; }
+#catalog-list .catalog-icon { border:1px solid transparent; border-radius:7px; }
+#catalog-list .catalog-icon:hover { border-color:var(--line); background:var(--paper); }
+#catalog-list [data-speaker-email] { color:#287a86; }
+#catalog-list [data-catalog-history] { color:#3e6698; }
+#catalog-dialog .catalog-actions { gap:3px; }
+.dialog-dismiss-message {
+  position:absolute; z-index:10; inset:auto 12px 12px; margin:0;
+  padding:9px 12px; border:1px solid #e0c58e; border-radius:8px;
+  background:#fff3db; color:#76501c; font-size:.82rem; font-weight:650;
+  box-shadow:0 4px 15px #10244720; pointer-events:none;
+}
+@media(max-width:560px) {
+  .dialog-heading { gap:7px; }
+  .dialog-heading-symbol { width:27px;height:27px;flex-basis:27px;border-radius:7px; }
+  .dialog-heading-symbol .action-icon,.dialog-heading-symbol .catalog-type-symbol { width:16px;height:16px; }
+}
+
+@media screen and (min-width:761px) and (max-width:1200px) and (hover:hover), screen and (min-width:761px) and (max-width:1200px) and (pointer:fine), screen and (min-width:1101px) and (max-width:1200px) {
+  .desktop-sidebar .sidebar-link { font-size:.84rem; gap:8px; padding-inline:8px; }
+  .desktop-sidebar .sidebar-link > .action-icon { width:25px;height:25px;flex-basis:25px; }
+  .desktop-sidebar .sidebar-subnav { margin-inline-start:12px; padding-inline-start:6px; }
+  .desktop-sidebar .sidebar-subnav .sidebar-link { font-size:.77rem; padding-inline:6px; gap:6px; }
+}
