@@ -15,10 +15,10 @@ copyFileSync('app/dialog-scroll-lock.js','public/dialog-scroll-lock.js');
 writeFileSync('public/config.js','export const API_BASE = '+JSON.stringify(api)+';\n');
 
 const csp = "default-src 'self'; script-src 'self'; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src "+(api || "'self'");
-const html = readFileSync('app/index.html','utf8').replace('./login.js','./login.js?v='+version).replace('./style.css','./style.css?v='+version).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">').replace('href="./gruppi.html"','href="./gruppi.html?v='+version+'"');
-// Use a fresh HTML URL when the agenda links to a newly published admin page.
-const agendaHtml = html.replace('id="open-admin-page" class="admin-entry" href="./admin.html"', 'id="open-admin-page" class="admin-entry" href="./admin.html?v='+version+'"');
-writeFileSync('public/index.html', agendaHtml.replace('href="./servizi.html"', 'href="./servizi.html?v='+version+'"'));
+const html = readFileSync('app/index.html','utf8').replace('./login.js','./login.js?v='+version).replace('./style.css','./style.css?v='+version).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">').replaceAll('href="./gruppi.html"','href="./gruppi.html?v='+version+'"')
+  .replaceAll('href="./servizi.html"','href="./servizi.html?v='+version+'"')
+  .replaceAll('href="./admin.html"','href="./admin.html?v='+version+'"');
+writeFileSync('public/index.html', html);
 
 
 

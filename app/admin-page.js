@@ -265,7 +265,11 @@ export function openAdminPanel(dialog) {
     return;
   }
   const key = dialog.dataset.adminPanel;
-  if (!key || !isAdmin()) return;
+  if (!isAdmin()) return;
+  if (!key) {
+    dialog.showModal();
+    return;
+  }
   showModule(key, {updateUrl: true, focus: true});
   if (!dialog.open) dialog.show();
 }

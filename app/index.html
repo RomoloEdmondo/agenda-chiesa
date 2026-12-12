@@ -80,6 +80,42 @@
       </details></div>
   </div>
 </header>
+<aside class="desktop-sidebar" aria-label="Navigazione principale">
+  <a class="sidebar-brand" href="./" aria-label="Agenda della Chiesa Evangelica Ruchheim">
+    <img src="./simbolo-ruchheim.webp" width="48" height="37" alt="">
+    <span><strong>Chiesa Evangelica</strong><small>RUCHHEIM</small></span>
+  </a>
+  <nav class="sidebar-nav" aria-label="Moduli dell’agenda">
+    <button class="sidebar-link" type="button" data-view="agenda"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>Calendario</span></button>
+    <button class="sidebar-link" type="button" data-view="prep"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2m-7 9 2 2 5-5"/></svg><span>Da preparare</span><span id="sidebar-prep-count" class="sidebar-count" aria-live="polite" hidden></span></button>
+    <button class="sidebar-link" type="button" data-view="team"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Programma</span></button>
+    <a class="sidebar-link" id="sidebar-services-link" href="./servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V6a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3v13m0 0H6a2 2 0 0 1-2-2m10 2h6V4h-3a3 3 0 0 0-3 3"/><path d="M8 8h2m-2 4h2m7-4h1m-1 4h1"/></svg><span>Programma Prediche</span></a>
+    <a class="sidebar-link" id="sidebar-groups-link" href="./gruppi.html" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m5 10v-2a5 5 0 0 0-3-4.6"/></svg><span>Gruppi Servizi</span></a>
+    <div class="sidebar-divider"></div>
+    <button class="sidebar-link" type="button" data-catalog="speaker"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/></svg><span>Relatori</span></button>
+    <button class="sidebar-link" type="button" data-catalog="type"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h9l9 9-8 8-10-10V4Z"/><circle cx="7.5" cy="8" r="1"/></svg><span>Tipi di Evento</span></button>
+    <details id="sidebar-admin" class="sidebar-admin" hidden>
+      <summary class="sidebar-link"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg><span>Amministrazione</span><svg class="sidebar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="sidebar-subnav">
+        <a class="sidebar-link" id="sidebar-admin-link" href="./admin.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Area amministrazione</span></a>
+        <button class="sidebar-link" type="button" data-sidebar-action="open-series"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/></svg><span>Eventi ricorrenti</span></button>
+        <button class="sidebar-link" type="button" data-sidebar-action="open-churchtools"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Importa da ChurchTools</span></button>
+      </div>
+    </details>
+  </nav>
+  <details class="sidebar-account" id="sidebar-account">
+    <summary class="sidebar-profile">
+      <span class="sidebar-avatar"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
+      <span class="sidebar-identity"><strong id="sidebar-account-name"></strong><small id="sidebar-account-role"></small></span>
+      <svg class="sidebar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="sidebar-profile-actions">
+      <button class="sidebar-link" type="button" data-sidebar-action="manage-passkeys" id="sidebar-passkeys"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 8-8m-3 3 2 2m-5 1 2 2"/></svg><span>Passkey</span></button>
+      <button class="sidebar-link" type="button" data-sidebar-action="change-password"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span>Cambia password</span></button>
+      <button class="sidebar-link" type="button" data-sidebar-action="logout"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg><span>Esci</span></button>
+    </div>
+  </details>
+</aside>
 <main class="wrap">
   <section class="hero">
     <div class="hero-content"><h1 id="page-title">Agenda della comunità</h1>

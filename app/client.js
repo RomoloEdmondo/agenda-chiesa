@@ -45,6 +45,7 @@ const isYear = value => /^(?!0000)\d{4}$/.test(value);
 const closed = event => ['Concluso','Annullato'].includes(event.status);
 const speakers = event => event.speaker.split(',').map(name=>name.trim()).filter(Boolean);
 let events = [];
+let eventsLoaded = false;
 let month = nowMonth;
 let showAll = false;
 let view = 'agenda';
@@ -476,10 +477,22 @@ function renderTeam(list) {
   $('print').onclick = () => sharePdf(filteredProgramTitle(),'programma-ruchheim.pdf',list,{preview:true});
 }
 
+function renderPreparationBadge() {
+  if (!eventsLoaded) return;
+  const count = events.filter(event=>event.date && (event.end || event.date)>=today && preparationWork(event)).length;
+  const badge = $('sidebar-prep-count');
+  badge.hidden = false;
+  badge.textContent = count;
+  badge.dataset.empty = String(count===0);
+  badge.title = count+' appuntamenti da preparare o verificare, da oggi in poi';
+  badge.parentElement.setAttribute('aria-label','Da preparare, '+badge.title);
+}
+
 function render() {
+  renderPreparationBadge();
   const list = sorted(events.filter(matches));
   listPage = Math.min(listPage,Math.max(1,Math.ceil(list.length/pageSize)));
-  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',!['services','groups'].includes(document.body.dataset.page) && b.dataset.view===view));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',!['services','groups','admin'].includes(document.body.dataset.page) && b.dataset.view===view));
   for (const name of ['agenda','prep','team']) $(name).hidden = name!==view;
   $('new-event').hidden = view!=='agenda' || !mayEdit();
   $('team-filter-presets').hidden = false;
@@ -1896,7 +1909,7 @@ document.addEventListener('click',event=>{
   const control = event.target.closest('button[data-view],button[data-event],button[data-new-date]');
   if (!control) return;
   if (control.dataset.view) {
-    if (['services','groups'].includes(document.body.dataset.page)) {
+    if (['services','groups','admin'].includes(document.body.dataset.page)) {
       location.href = './#'+control.dataset.view;
       return;
     }
@@ -1920,6 +1933,7 @@ async function load() {
     const response = await apiFetch('/api/events');
     if (!response.ok) throw new Error('Calendario non disponibile');
     events = await response.json();
+    eventsLoaded = true;
     $('catalog-menu').hidden = false;
     fillTypes(new URLSearchParams(location.search).get('type-filter') || $('type-filter').value);
 

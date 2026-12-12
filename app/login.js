@@ -173,6 +173,41 @@ function renderLogin() {
 
 let servicesNavigation;
 
+function initDesktopSidebar(user) {
+  const admin = user.role==='admin';
+  $('sidebar-groups-link').hidden = !admin;
+  $('sidebar-admin').hidden = !admin;
+  $('sidebar-passkeys').hidden = !passkeysSupported;
+  $('sidebar-account-name').textContent = user.email.split('@')[0];
+  $('sidebar-account-role').textContent = labels[user.role] || user.role;
+  $('sidebar-account-name').title = user.email;
+  const page = document.body.dataset.page;
+  const active = {services:'sidebar-services-link',groups:'sidebar-groups-link',admin:'sidebar-admin-link'}[page];
+  if (active) $(active).setAttribute('aria-current','page');
+  $('sidebar-admin').open = page==='admin';
+
+  const sidebar = document.querySelector('.desktop-sidebar');
+  const profile = $('sidebar-account');
+  sidebar.addEventListener('click', event=>{
+    const action = event.target.closest('[data-sidebar-action]');
+    if (!action) return;
+    const target = $(action.dataset.sidebarAction);
+    if (action.closest('.sidebar-admin') && !admin) return;
+    profile.open = false;
+    target?.click();
+  });
+  document.addEventListener('click',event=>{
+    if (profile.open && !profile.contains(event.target)) profile.open = false;
+  });
+  profile.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && profile.open) {
+      profile.open = false;
+      profile.querySelector('summary').focus();
+    }
+  });
+}
+
+
 async function openAgenda(user) {
   const page = document.body.dataset.page;
   if ((isAdminPage() || page==='groups') && user.role !== 'admin') {
@@ -189,6 +224,7 @@ async function openAgenda(user) {
   }
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
+  initDesktopSidebar(user);
   accountMenu.querySelector('summary').setAttribute('aria-label','Menu account di '+user.email);
   const {openServicesEvent} = await import('./agenda.js');
   if (page==='groups') {
