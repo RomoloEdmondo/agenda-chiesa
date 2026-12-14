@@ -1,5 +1,5 @@
 import {markDialogFormClean} from './dialog-scroll-lock.js';
-import {activityLabels, mailStates, openAdminPanel} from './admin-page.js';
+import {activityLabels, mailStates, openAdminPanel, loadDatabasePanel} from './admin-page.js';
 import {initChurchTools} from './churchtools-import.js';
 import {initSystemStatus} from './system-status.js';
 import {agendaPdf,pdfLogoReady} from './agenda-pdf.js';
@@ -1958,6 +1958,7 @@ $('open-backup').onclick=async()=>{
   if(!isAdmin()) return;
   $('admin-menu').open=false;
   openAdminPanel($('backup-dialog'));
+  loadDatabasePanel();
   if(backupBusy) return;
   $('backup-download').disabled=true;
   $('backup-message').textContent='Verifica configurazione…';

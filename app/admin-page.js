@@ -1,5 +1,5 @@
 import {serviceTypeKey, shownInServices} from './service-settings.js';
-import {isAdmin, jsonApi} from './session.js';
+import {apiFetch, isAdmin, jsonApi} from './session.js';
 
 export const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
 
@@ -38,7 +38,7 @@ const modules = {
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
   servizi: {title: 'Programma servizi', iconSelector: '.services-menu-link svg', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
-  backup: {title: 'Backup database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Verifica la configurazione ed esporta una copia del database.'},
+  backup: {title: 'Database', trigger: 'open-backup', panel: 'backup-dialog', description: 'Monitora dati, spazio, allegati, migrazioni e backup.'},
   email: {title: 'Storico email', trigger: 'open-mail-history', panel: 'mail-history-dialog', description: 'Consulta lo storico degli invii e dei promemoria.'}
 };
 const overview = 'panoramica';
@@ -226,6 +226,191 @@ async function refreshOverview() {
     refresh.disabled = false;
     loadingOverview = false;
   }
+}
+
+function dbNode(tag,text='',className='') {
+  const node=document.createElement(tag);
+  node.textContent=text;
+  if (className) node.className=className;
+  return node;
+}
+
+const dbBytes=bytes=>!Number.isFinite(bytes) ? '—' : bytes<1024 ? formatValue(bytes)+' B' :
+  bytes<1024*1024 ? formatValue(bytes/1024)+' KB' : formatSize(bytes);
+const dbDate=value=>timestamp(typeof value==='string' && /^\d{4}-\d\d-\d\d \d\d:/.test(value) ? value.replace(' ','T')+'Z' : value) || '—';
+let databaseReady=false, inventoryPage=1, inventoryRequest=0, inventoryBusy=false, statsRequest=0;
+
+function dbFacts(id,entries) {
+  byId(id).replaceChildren(...entries.map(([label,value])=>{
+    const row=dbNode('div');
+    row.append(dbNode('dt',label),dbNode('dd',value ?? '—'));
+    return row;
+  }));
+}
+
+async function refreshDatabaseStats() {
+  const refresh=byId('db-refresh');
+  if (!isAdmin()) return;
+  const request=++statsRequest;
+  refresh.disabled=true;
+  const status=byId('db-checked');
+  status.textContent='Aggiornamento…';
+  try {
+    const {metrics:m={},database:db={},attachments:limits={},checkedAt,issues=[]}=await jsonApi('/api/system');
+    if (request!==statsRequest) return;
+    const files=m.attachments, limit=limits.limitBytes;
+    const metrics=[
+      ['Dimensione database',dbBytes(db.sizeBytes),'Dati, allegati e indici'],
+      ['Allegati',dbBytes(files?.bytes),formatValue(files?.total)+' file'],
+      ['Eventi',formatValue(m.events?.total),formatValue(m.series?.total)+' serie ricorrenti'],
+      ['Accessi',formatValue(m.users?.active)+' utenti',formatValue(m.sessions?.active)+' sessioni valide'],
+      ['Migrazioni',formatValue(m.migrations?.total),'Applicate']
+    ];
+    byId('db-metrics').replaceChildren(...metrics.map(([label,value,note])=>{
+      const metric=dbNode('article','','db-metric');
+      metric.append(dbNode('span',label),dbNode('strong',value),dbNode('small',note));
+      return metric;
+    }));
+    const available=Number.isFinite(files?.bytes) && Number.isFinite(limit) && limit>0;
+    byId('db-storage').hidden=!available;
+    if (available) {
+      byId('db-meter').value=Math.min(100,files.bytes/limit*100);
+      byId('db-capacity').textContent=dbBytes(files.bytes)+' / '+dbBytes(limit)+' · '+percentage.format(files.bytes/limit);
+      byId('db-storage-hint').textContent=dbBytes(Math.max(0,limit-files.bytes))+' disponibili per gli allegati. Limite per file '+dbBytes(limits.perFileBytes)+' · per evento '+dbBytes(limits.perEventBytes)+'.';
+    }
+    dbFacts('db-facts',[
+      ['Nome database',db.name],['Provider',db.provider],['ID',db.id],
+      ['Connessione',db.status==='ok'?'Operativa':'Da verificare'],['Regione / nodo',db.region],
+      ['Tempo query',Number.isFinite(db.queryMs)?formatValue(db.queryMs)+' ms':'—'],
+      ['Tabelle',formatValue(m.records?.tables)],['Ultima migrazione',m.migrations?.latest?.name],
+      ['Applicata il',dbDate(m.migrations?.latest?.applied_at)]
+    ]);
+    dbFacts('db-records',[
+      ['Eventi memorizzati / modificati',formatValue(m.events?.storedEdits)],
+      ['Utenti totali',formatValue(m.users?.total)],['Membri di chiesa',formatValue(m.records?.churchMembers)],
+      ['Gruppi di servizio',formatValue(m.records?.serviceGroups)],['Registro attività',formatValue(m.activity?.total)],
+      ['Ultima attività',dbDate(m.activity?.latest)],['Email registrate',formatValue(m.mail?.total)],
+      ['Limite file per evento',formatValue(limits.maxPerEvent)]
+    ]);
+    const migrations=m.migrations?.history ?? (m.migrations?.latest ? [m.migrations.latest] : []);
+    byId('db-migrations').replaceChildren(...migrations.map(migration=>{
+      const row=dbNode('li',migration.name);
+      row.append(dbNode('small',dbDate(migration.applied_at)));
+      return row;
+    }));
+    if (!migrations.length) byId('db-migrations').append(dbNode('li','Nessuna migrazione disponibile.'));
+    status.textContent='Ultimo controllo '+dbDate(checkedAt)+(issues.length?' · verifica parziale: '+issues.join(', '):'');
+  } catch(error) {
+    if (request===statsRequest) status.textContent=error.message;
+  } finally {
+    if (request===statsRequest) refresh.disabled=false;
+  }
+}
+
+function dbFileButton(kind,label,action) {
+  const button=dbNode('button','',kind==='delete'?'danger-outline':'plain');
+  const paths={download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'};
+  button.type='button';
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  button.innerHTML='<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
+  button.onclick=action;
+  return button;
+}
+
+function fileEndpoint(file) {
+  return '/api/attachments?'+new URLSearchParams({event:file.eventId,id:file.id});
+}
+
+async function downloadDatabaseAttachment(file,button) {
+  button.disabled=true;
+  try {
+    const response=await apiFetch(fileEndpoint(file));
+    if (!response.ok) throw new Error('Download non disponibile.');
+    const url=URL.createObjectURL(await response.blob());
+    const link=dbNode('a');
+    link.href=url;
+    link.download=file.name;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  } catch(error) {
+    byId('db-files-status').textContent=error.message;
+  } finally { button.disabled=false; }
+}
+
+async function removeDatabaseAttachment(file,button) {
+  if (inventoryBusy || !isAdmin() || !confirm('Eliminare definitivamente «'+file.name+'» dall’evento «'+file.eventTitle+'»?')) return;
+  inventoryBusy=true;
+  button.disabled=true;
+  try {
+    const response=await apiFetch(fileEndpoint(file),{method:'DELETE'});
+    if (!response.ok) {
+      const result=await response.json();
+      throw new Error(result.error || 'Eliminazione non riuscita.');
+    }
+    await Promise.all([refreshDatabaseStats(),loadDatabaseFiles(inventoryPage,'Allegato eliminato. '+dbBytes(file.size)+' liberati.')]);
+  } catch(error) {
+    byId('db-files-status').textContent=error.message;
+  } finally {
+    inventoryBusy=false;
+    button.disabled=false;
+  }
+}
+
+function databaseFileRow(file) {
+  const row=dbNode('article','','db-file-row');
+  const main=dbNode('div','','db-file-main');
+  const meta=[file.eventTitle,file.eventDate?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(file.eventDate+'T12:00:00Z')):''].filter(Boolean).join(' · ');
+  main.append(dbNode('strong',file.name),dbNode('small',meta));
+  const actions=dbNode('div','','db-file-actions');
+  actions.append(
+    dbFileButton('download','Scarica '+file.name,event=>downloadDatabaseAttachment(file,event.currentTarget)),
+    dbFileButton('delete','Elimina '+file.name,event=>removeDatabaseAttachment(file,event.currentTarget))
+  );
+  row.append(main,dbNode('span',dbBytes(file.size),'db-file-size'),actions);
+  return row;
+}
+
+async function loadDatabaseFiles(page=1,message='') {
+  if (!isAdmin()) return;
+  const request=++inventoryRequest;
+  const status=byId('db-files-status'), previous=byId('db-files-prev'), next=byId('db-files-next');
+  previous.disabled=next.disabled=true;
+  status.textContent='Caricamento allegati…';
+  try {
+    const params=new URLSearchParams({page:String(page),q:byId('db-files-search').value,sort:byId('db-files-sort').value});
+    const result=await jsonApi('/api/database/attachments?'+params);
+    if (request!==inventoryRequest) return;
+    const pages=Math.max(1,Math.ceil(result.total/result.pageSize));
+    if (page>pages) return loadDatabaseFiles(pages,message);
+    inventoryPage=page;
+    byId('db-files-total').textContent=formatValue(result.total)+' file · '+dbBytes(result.bytes);
+    byId('db-file-list').replaceChildren(...result.files.map(databaseFileRow));
+    byId('db-files-page').textContent=page+' / '+pages;
+    previous.disabled=page<=1;
+    next.disabled=page>=pages;
+    status.textContent=message || (result.files.length?'':'Nessun allegato trovato.');
+  } catch(error) {
+    if (request!==inventoryRequest) return;
+    byId('db-file-list').replaceChildren();
+    byId('db-files-total').textContent='';
+    byId('db-files-page').textContent='';
+    status.textContent=error.message;
+  }
+}
+
+export function loadDatabasePanel() {
+  if (!isAdmin()) return;
+  if (!databaseReady) {
+    databaseReady=true;
+    byId('db-refresh').onclick=()=>{refreshDatabaseStats();loadDatabaseFiles(inventoryPage);};
+    byId('db-files-filter').onsubmit=event=>{event.preventDefault();loadDatabaseFiles();};
+    byId('db-files-sort').onchange=()=>loadDatabaseFiles();
+    byId('db-files-prev').onclick=()=>loadDatabaseFiles(inventoryPage-1);
+    byId('db-files-next').onclick=()=>loadDatabaseFiles(inventoryPage+1);
+  }
+  refreshDatabaseStats();
+  loadDatabaseFiles(inventoryPage);
 }
 
 function showModule(key, {updateUrl = false, focus = false} = {}) {
