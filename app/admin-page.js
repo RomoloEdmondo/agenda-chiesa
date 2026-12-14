@@ -1,3 +1,4 @@
+import {openAttachmentPreview} from './attachment-preview.js';
 import {serviceTypeKey, shownInServices} from './service-settings.js';
 import {apiFetch, isAdmin, jsonApi} from './session.js';
 
@@ -309,7 +310,7 @@ async function refreshDatabaseStats() {
 
 function dbFileButton(kind,label,action) {
   const button=dbNode('button','',kind==='delete'?'danger-outline':'plain');
-  const paths={download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'};
+  const paths={preview:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'};
   button.type='button';
   button.title=label;
   button.setAttribute('aria-label',label);
@@ -361,9 +362,14 @@ function databaseFileRow(file) {
   const row=dbNode('article','','db-file-row');
   const main=dbNode('div','','db-file-main');
   const meta=[file.eventTitle,file.eventDate?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(file.eventDate+'T12:00:00Z')):''].filter(Boolean).join(' · ');
-  main.append(dbNode('strong',file.name),dbNode('small',meta));
+  const name=dbNode('button',file.name,'db-file-name');
+  name.type='button';
+  name.title='Anteprima di '+file.name;
+  name.onclick=()=>openAttachmentPreview(file);
+  main.append(name,dbNode('small',meta));
   const actions=dbNode('div','','db-file-actions');
   actions.append(
+    dbFileButton('preview','Anteprima di '+file.name,()=>openAttachmentPreview(file)),
     dbFileButton('download','Scarica '+file.name,event=>downloadDatabaseAttachment(file,event.currentTarget)),
     dbFileButton('delete','Elimina '+file.name,event=>removeDatabaseAttachment(file,event.currentTarget))
   );

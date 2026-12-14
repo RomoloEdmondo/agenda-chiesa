@@ -1,4 +1,5 @@
 import {markDialogFormClean} from './dialog-scroll-lock.js';
+import {openAttachmentPreview,closeAttachmentPreview} from './attachment-preview.js';
 import {activityLabels, mailStates, openAdminPanel, loadDatabasePanel} from './admin-page.js';
 import {initChurchTools} from './churchtools-import.js';
 import {initSystemStatus} from './system-status.js';
@@ -889,15 +890,13 @@ export function openServicesEvent(event, sequence, onChange) {
   openEditor(event, false, '', {sequence,onChange});
 }
 
-let releaseAttachmentPreview = () => {};
-$('editor').addEventListener('close',()=>releaseAttachmentPreview());
+$('editor').addEventListener('close',closeAttachmentPreview);
 
 function setupAttachments(readOnly) {
   const section = $('event-attachments');
   const eventId = active.id;
   const list = section.querySelector('ul');
   const status = section.querySelector('[role="status"]');
-  const preview = section.querySelector('.attachment-preview');
   const input = section.querySelector('input');
   const connected = () => section.isConnected && $('editor').open;
   const path = (params={}) => '/api/attachments?'+new URLSearchParams({event:eventId,...params});
@@ -906,12 +905,7 @@ function setupAttachments(readOnly) {
     : Math.max(1,Math.round(size/1024))+' KB';
   let loaded = false;
   let busy = false;
-  let objectUrl;
-  releaseAttachmentPreview = () => {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = undefined;
-    preview.replaceChildren();
-  };
+  let filesById=new Map();
 
   function setBusy(value) {
     busy = value;
@@ -922,9 +916,10 @@ function setupAttachments(readOnly) {
   async function refresh(openWhenPopulated=false) {
     const files = await jsonApi(path());
     if (!connected()) return;
+    filesById=new Map(files.map(file=>[file.id,file]));
     list.innerHTML = files.map(file=>
       '<li><button class="plain attachment-name" type="button" data-preview-file="'+escape(file.id)+'">'+
-      escape(file.name)+' <small>'+formatSize(file.size)+'</small></button>'+
+      '<svg class="action-icon attachment-file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6m-6 4h6"/></svg><span>'+escape(file.name)+'</span><small>'+formatSize(file.size)+'</small><svg class="action-icon attachment-eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>'+
       (readOnly?'':'<button type="button" class="icon-button delete-icon" data-remove-file="'+escape(file.id)+
       '" aria-label="Rimuovi '+escape(file.name)+'"></button>')+'</li>').join('');
     status.textContent = files.length ? '' : 'Nessun allegato.';
@@ -978,57 +973,24 @@ function setupAttachments(readOnly) {
         });
         if (!response.ok) throw new Error((await response.json()).error || 'Rimozione non riuscita.');
         if (!connected()) return;
-        releaseAttachmentPreview();
         await refresh();
       },true);
       return;
     }
-    if (!button.dataset.previewFile) return;
-    run(async ()=>{
-      const response = await apiFetch(path({id:button.dataset.previewFile}));
-      if (!response.ok) throw new Error((await response.json()).error || 'Allegato non disponibile.');
-      const blob = await response.blob();
-      if (!connected()) return;
-      releaseAttachmentPreview();
-      objectUrl = URL.createObjectURL(blob);
-      const download = document.createElement('a');
-      download.href = objectUrl;
-      download.download = button.firstChild.textContent.trim();
-      download.textContent = 'Scarica file';
-      if (blob.type.startsWith('image/')) {
-        const image = document.createElement('img');
-        image.alt = download.download;
-        image.src = objectUrl;
-        preview.append(image);
-      } else if (blob.type.startsWith('text/plain')) {
-        const text = await blob.slice(0,32768).text();
-        if (!connected()) return;
-        const pre = document.createElement('pre');
-        pre.textContent = blob.size>32768 ? text+'\n…' : text;
-        preview.append(pre);
-      } else {
-        const open = document.createElement('a');
-        open.href = objectUrl;
-        open.target = '_blank';
-        open.rel = 'noopener noreferrer';
-        open.textContent = 'Apri PDF';
-        preview.append(open);
-      }
-      preview.append(download);
-      status.textContent = '';
-    });
+    const file=filesById.get(button.dataset.previewFile);
+    if (file && connected()) openAttachmentPreview({...file,eventId});
   };
 }
 
 function renderEditor(editing) {
-  releaseAttachmentPreview();
+  closeAttachmentPreview();
   const readOnly = !editing || !canSave;
   editorReadOnly=readOnly;
   const place = isChurchPlace(active.place) ? churchPlace : active.place;
   const attachments = '<section id="event-attachments" aria-label="Allegati">'+
     (isNewEvent ? '<p class="muted">Salva l’evento per aggiungere allegati.</p>'
       : readOnly ? '' : '<label>Carica allegato · max 5 MB<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.md"></label>')+
-    '<p class="muted" role="status"></p><ul></ul><div class="attachment-preview"></div></section>';
+    '<p class="muted" role="status"></p><ul></ul></section>';
   $('edit-event').hidden = !readOnly || !canSave;
   const editorLabel = $('editor-label');
   editorLabel.hidden = readOnly;
@@ -1848,7 +1810,7 @@ window.addEventListener('resize',positionEventNavigation);
 window.visualViewport?.addEventListener('resize',positionEventNavigation);
 if(window.ResizeObserver) new ResizeObserver(positionEventNavigation).observe($('editor'));
 $('editor').addEventListener('scroll',positionEventNavigation,{passive:true});
-const eventInteractive=target=>target.closest('input,textarea,select,button,a,summary,[contenteditable],.attachment-preview');
+const eventInteractive=target=>target.closest('input,textarea,select,button,a,summary,[contenteditable]');
 $('editor').addEventListener('keydown',event=>{
  if(!editorReadOnly || eventInteractive(event.target) || event.altKey || event.ctrlKey || event.metaKey) return;
  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();navigateEvent(event.key==='ArrowLeft'?-1:1);}
