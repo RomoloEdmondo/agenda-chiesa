@@ -30,6 +30,6 @@ writeFileSync('public/servizi.html', html.replace('<body>', '<body data-page="se
 
 copyFileSync('app/service-settings.js','public/service-settings.js');
 
-writeFileSync('public/service-groups.js',readFileSync('app/service-groups.js','utf8').replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./session.js','./session.js?v='+version));
+writeFileSync('public/service-groups.js',readFileSync('app/service-groups.js','utf8').replace('./event-types.js','./event-types.js?v='+version).replace('./dialog-scroll-lock.js','./dialog-scroll-lock.js?v='+version).replace('./session.js','./session.js?v='+version));
 
 writeFileSync('public/gruppi.html',html.replace('<body>', '<body data-page="groups">').replace('<title>Agenda', '<title>Gruppi Servizi'));

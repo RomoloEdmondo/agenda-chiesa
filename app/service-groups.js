@@ -1,5 +1,8 @@
 import {markDialogFormClean} from './dialog-scroll-lock.js';
 import {jsonApi} from './session.js';
+import {palette} from './event-types.js';
+
+const groupColor=value=>Object.hasOwn(palette,value) ? value : 'gray';
 
 const byId=id=>document.getElementById(id);
 const endpoint='/api/service-groups';
@@ -131,11 +134,73 @@ function dropSlots(group) {
   return slots;
 }
 
+let tooltip, tooltipAnchor, tooltipTimer;
+
+function hideGroupInfo() {
+  clearTimeout(tooltipTimer);
+  tooltipAnchor?.removeAttribute('aria-describedby');
+  tooltipAnchor=undefined;
+  if (tooltip) tooltip.hidden=true;
+}
+
+function deferHideGroupInfo() {
+  clearTimeout(tooltipTimer);
+  tooltipTimer=setTimeout(hideGroupInfo,180);
+}
+
+function showGroupInfo(button,group) {
+  hideGroupInfo();
+  if (!tooltip) {
+    tooltip=element('div','','sg-info-tooltip');
+    tooltip.id='sg-info-tooltip';
+    tooltip.setAttribute('role','tooltip');
+    tooltip.onpointerenter=()=>clearTimeout(tooltipTimer);
+    tooltip.onpointerleave=deferHideGroupInfo;
+    document.body.append(tooltip);
+  }
+  tooltipAnchor=button;
+  button.setAttribute('aria-describedby',tooltip.id);
+  tooltip.dataset.color=groupColor(group.color);
+  tooltip.replaceChildren(element('strong',group.name),element('p',group.details || 'Nessuna informazione inserita.'),element('small','Apri per leggere tutti i dettagli.'));
+  tooltip.hidden=false;
+  const anchor=button.getBoundingClientRect(), box=tooltip.getBoundingClientRect();
+  tooltip.style.left=Math.max(10,Math.min(anchor.right-box.width,window.innerWidth-box.width-10))+'px';
+  tooltip.style.top=(anchor.bottom+8+box.height<=window.innerHeight-10
+    ? anchor.bottom+8 : Math.max(10,anchor.top-box.height-8))+'px';
+}
+
+function groupInfoButton(group) {
+  const button=iconButton('info','Informazioni · '+group.name,()=>{
+    hideGroupInfo();
+    byId('sg-details-heading').textContent=group.name;
+    byId('sg-details-text').textContent=group.details || 'Nessuna informazione per questo gruppo.';
+    byId('sg-group-details').showModal();
+  });
+  button.removeAttribute('title');
+  button.setAttribute('aria-haspopup','dialog');
+  button.classList.add('sg-info-button');
+  button.onpointerenter=event=>{ if (event.pointerType==='mouse') showGroupInfo(button,group); };
+  button.onpointerleave=deferHideGroupInfo;
+  button.onfocus=()=>{ if (button.matches(':focus-visible')) showGroupInfo(button,group); };
+  button.onblur=hideGroupInfo;
+  return button;
+}
+
 function membershipChips(personId) {
   const chips=element('div','','sg-chips');
   for (const group of groups) {
     const assignment=group.members.find(member=>member.memberId===personId);
-    if (assignment) chips.append(element('span',group.name+(assignment.leader ? ' · Responsabile' : ''),'sg-chip'));
+    if (assignment) {
+      const chip=element('span',group.name,'sg-chip');
+      chip.dataset.color=groupColor(group.color);
+      if (assignment.leader) {
+        chip.classList.add('sg-chip-leader');
+        chip.append(element('span',' · Responsabile','sg-chip-role'));
+        chip.setAttribute('aria-label',group.name+' · Responsabile');
+        chip.title=group.name+' · Responsabile';
+      }
+      chips.append(chip);
+    }
   }
   if (!chips.childElementCount) chips.append(element('span','Nessun gruppo','sg-empty'));
   return chips;
@@ -143,6 +208,7 @@ function membershipChips(personId) {
 
 function renderGroups() {
   const target=byId('sg-groups');
+  hideGroupInfo();
   cardObserver?.disconnect();
   target.classList.toggle('has-masonry',Boolean(cardObserver && groups.length));
   const count=byId('sg-group-count');
@@ -152,20 +218,22 @@ function renderGroups() {
   target.replaceChildren(...groups.map(group=>{
     const card=element('article','','sg-card');
     card.dataset.groupId=group.id;
+    card.dataset.color=groupColor(group.color);
     const head=element('header','','sg-card-head');
-    const title=element('div');
+    const title=element('div','','sg-card-title');
     const count=group.members.length;
-    const countLabel=group.idealSize ? count+' su '+group.idealSize+' membri (obiettivo)' : personCount(count);
+    const countLabel=group.idealSize ? count+' / '+group.idealSize+' membri' : personCount(count);
     title.append(element('h3',group.name),element('span',countLabel,'sg-count'));
+    if (group.idealSize) {
+      const progress=element('progress','','sg-members-progress');
+      progress.max=group.idealSize;
+      progress.value=Math.min(count,group.idealSize);
+      progress.setAttribute('aria-label',count+' membri su '+group.idealSize+' previsti');
+      title.append(progress);
+    }
     const actions=element('div','','sg-card-actions');
-    actions.append(
-      ...(groups.length>1 ? [moveHandle(group)] : []),
-      iconButton('info','Informazioni · '+group.name,()=>{
-        byId('sg-details-heading').textContent=group.name;
-        byId('sg-details-text').textContent=group.details || 'Nessuna informazione per questo gruppo.';
-        byId('sg-group-details').showModal();
-      }),
-      iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
+    actions.append(groupInfoButton(group),iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
+    if (groups.length>1) head.append(moveHandle(group));
     head.append(title,actions);
     card.append(head);
     if (groups.length>1) card.append(dropSlots(group));
@@ -177,7 +245,8 @@ function renderGroups() {
     const assignments=[...group.members].sort((a,b)=>Number(b.leader)-Number(a.leader) ||
       sortText(fullName(membersById.get(a.memberId)),fullName(membersById.get(b.memberId))));
     for (const {memberId,leader} of assignments) {
-      const row=element('li');
+      const row=element('li','','sg-person');
+      if (leader) row.classList.add('sg-person-leader');
       const person=membersById.get(memberId);
       row.append(element(leader ? 'strong' : 'span',fullName(person),'sg-name'));
       if (leader) row.append(element('span',' (responsabile)','services-sr-only'));
@@ -212,6 +281,7 @@ function renderMembers() {
 }
 
 function setView(next) {
+  hideGroupInfo();
   view=next;
   if (view!=='groups') selectMove(null);
   byId('sg-groups').hidden=view!=='groups';
@@ -251,12 +321,14 @@ function renderRoster() {
 }
 
 function openGroup(group) {
+  hideGroupInfo();
   editingGroup=group;
   const form=byId('sg-group-form');
   form.reset();
   form.elements.name.value=group?.name ?? '';
   form.elements.idealSize.value=group?.idealSize ?? '';
   form.elements.details.value=group?.details ?? '';
+  form.elements.color.value=groupColor(group?.color);
   form.querySelector('.sg-delete').hidden=!group;
   form.querySelector('.sg-error').textContent='';
   selected=new Map((group?.members ?? []).map(({memberId,leader})=>[memberId,leader]));
@@ -340,15 +412,31 @@ function bindControls() {
       handle?.focus();
     }
   });
+  for (const [color,label] of Object.entries(palette)) {
+    const option=element('label','','sg-color-option');
+    option.dataset.color=color;
+    const input=element('input');
+    input.type='radio';
+    input.name='color';
+    input.value=color;
+    input.required=true;
+    option.append(input,element('span',label));
+    byId('sg-color-options').append(option);
+  }
+  window.addEventListener('resize',hideGroupInfo);
+  document.addEventListener('scroll',hideGroupInfo,true);
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape') hideGroupInfo();
+  });
   const groupForm=byId('sg-group-form'), memberForm=byId('sg-member-form');
   for (const form of [groupForm,memberForm]) form.closest('dialog').addEventListener('cancel',event=>{
     if (form.querySelector('button[type=submit]').disabled) event.preventDefault();
   });
   groupForm.onsubmit=event=>{
     event.preventDefault();
-    const {name,idealSize,details}=Object.fromEntries(new FormData(groupForm));
+    const {name,idealSize,details,color}=Object.fromEntries(new FormData(groupForm));
     change(groupForm,'saveGroup',editingGroup,{
-      name,details,idealSize:idealSize ? Number(idealSize) : null,
+      name,details,color,idealSize:idealSize ? Number(idealSize) : null,
       members:[...selected].map(([memberId,leader])=>({memberId,leader}))
     });
   };
