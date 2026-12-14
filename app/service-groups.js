@@ -7,6 +7,8 @@ const groupColor=value=>Object.hasOwn(palette,value) ? value : 'gray';
 const byId=id=>document.getElementById(id);
 const endpoint='/api/service-groups';
 const fullName=person=>person.firstName+' '+person.lastName;
+const namePart=value=>value.trim().normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('it');
+const nameKey=(first,last)=>JSON.stringify([namePart(first),namePart(last)]);
 const personCount=count=>count===1 ? '1 membro' : count+' membri';
 const sortText=(a,b)=>a.localeCompare(b,'it',{sensitivity:'base'});
 const matches=(value,query)=>value.toLocaleLowerCase('it').includes(query.trim().toLocaleLowerCase('it'));
@@ -206,17 +208,26 @@ function renderGroups() {
 function renderMembers() {
   const target=byId('sg-members');
   const query=byId('sg-find-member').value;
-  const found=members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query));
+  const filter=byId('sg-filter-group');
+  const activeGroup=filter.value;
+  filter.replaceChildren(new Option('Tutti i gruppi',''),new Option('Senza gruppo','unassigned'),
+    ...[...groups].sort((a,b)=>sortText(a.name,b.name)).map(group=>new Option(group.name,group.id)));
+  filter.value=[...filter.options].some(option=>option.value===activeGroup)?activeGroup:'';
+  const memberIds=new Set((filter.value==='unassigned'?groups:groups.filter(group=>group.id===filter.value)).flatMap(group=>group.members.map(member=>member.memberId)));
+  const found=members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query) &&
+    (!filter.value || (filter.value==='unassigned'?!memberIds.has(person.id):memberIds.has(person.id))));
   const counter=byId('sg-member-count');
   counter.textContent=String(members.length);
   counter.hidden=false;
   counter.setAttribute('aria-label',personCount(members.length)+' in totale');
-  byId('sg-search-count').textContent=query.trim() ? found.length+' di '+personCount(members.length) : '';
+  byId('sg-search-count').textContent=(query.trim() || filter.value ? found.length+' di '+members.length+' membri' : personCount(members.length))+' · ordine per cognome';
   target.replaceChildren(...found.map(person=>{
     const row=element('article','','sg-member-row');
     row.dataset.memberId=person.id;
     const details=element('div','','sg-member-main');
-    details.append(element('span',fullName(person),'sg-name'),membershipChips(person.id));
+    const name=element('span','','sg-name');
+    name.append(element('strong',person.lastName),document.createTextNode(' '+person.firstName));
+    details.append(name,membershipChips(person.id));
     row.append(details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
     return row;
   }));
@@ -226,6 +237,7 @@ function renderMembers() {
 function setView(next) {
   hideGroupInfo();
   view=next;
+  byId('sg-title').textContent=view==='members'?'Membri di chiesa':'Gruppi Servizi';
   byId('sg-groups').hidden=view!=='groups';
   byId('sg-directory').hidden=view!=='members';
   for (const button of byId('service-groups-panel').querySelectorAll('[data-sg-view]')) {
@@ -283,6 +295,33 @@ function openGroup(group) {
   byId('sg-group-editor').showModal();
 }
 
+function validateMemberForm() {
+  const form=byId('sg-member-form');
+  const {firstName,lastName,email}=form.elements;
+  const first=firstName.value.trim(),last=lastName.value.trim();
+  const key=nameKey(first,last);
+  const unchanged=editingMember && nameKey(editingMember.firstName,editingMember.lastName)===key;
+  const duplicate=first && last && !unchanged && members.find(person=>person.id!==editingMember?.id && nameKey(person.firstName,person.lastName)===key);
+  const duplicateText=duplicate?'Esiste già «'+fullName(duplicate)+'». Cerca la sua scheda nell’anagrafica per modificarla.':'';
+  lastName.setCustomValidity(duplicateText || (lastName.value && !last?'Inserisci un cognome valido.':''));
+  firstName.setCustomValidity(firstName.value && !first?'Inserisci un nome valido.':'');
+  for (const field of [firstName,lastName]) field.setAttribute('aria-invalid',String(Boolean(duplicate)));
+  const duplicateHint=byId('sg-member-duplicate');
+  duplicateHint.textContent=duplicateText;
+  duplicateHint.hidden=!duplicateText;
+  duplicateHint.dataset.state='error';
+
+  const value=email.value.trim();
+  email.setCustomValidity('');
+  const valid=Boolean(value) && !email.validity.typeMismatch && value.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  const hint=byId('sg-email-check');
+  hint.hidden=!value;
+  hint.dataset.state=valid?'ok':'error';
+  hint.textContent=valid?'Formato email valido.':!value.includes('@')?'Manca la @ nell’indirizzo email.':'Inserisci un indirizzo completo, ad esempio nome@esempio.it.';
+  email.setCustomValidity(value && !valid?hint.textContent:'');
+  email.setAttribute('aria-invalid',String(Boolean(value && !valid)));
+}
+
 function openMember(person) {
   editingMember=person;
   const form=byId('sg-member-form');
@@ -292,6 +331,7 @@ function openMember(person) {
   form.querySelector('.sg-delete').hidden=!person;
   form.querySelector('.sg-error').textContent='';
   byId('sg-member-editor-groups').replaceChildren(...(person ? [element('strong','Gruppi di appartenenza'),membershipChips(person.id)] : []));
+  validateMemberForm();
   markDialogFormClean(form);
   byId('sg-member-heading').textContent=person ? 'Modifica membro' : 'Nuovo membro';
   byId('sg-member-editor').showModal();
@@ -301,7 +341,10 @@ function showSavedMember(member,creating) {
   members=members.filter(person=>person.id!==member.id);
   members.push(member);
   members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
-  if (creating) byId('sg-find-member').value='';
+  if (creating) {
+    byId('sg-find-member').value='';
+    byId('sg-filter-group').value='';
+  }
   renderMembers();
   renderGroups();
   byId('sg-status').textContent=creating ? 'Membro aggiunto.' : 'Membro aggiornato.';
@@ -332,7 +375,10 @@ async function change(form,action,record,fields={}) {
       await loadServiceGroups('Modifiche salvate.');
     }
   } catch (error) {
-    if (error.status===409) await loadServiceGroups();
+    if (error.status===409) {
+      await loadServiceGroups();
+      if (action==='saveMember') validateMemberForm();
+    }
     message.textContent=error.message;
   } finally {
     for (const control of controls) control.disabled=false;
@@ -341,10 +387,16 @@ async function change(form,action,record,fields={}) {
 
 function bindControls() {
   for (const button of byId('service-groups-panel').querySelectorAll('[data-sg-view]')) {
-    button.onclick=()=>setView(button.dataset.sgView);
+    button.onclick=()=>{
+      const url=new URL(location.href);
+      if (button.dataset.sgView==='members') url.searchParams.set('vista','membri');
+      else url.searchParams.delete('vista');
+      window.dispatchEvent(new CustomEvent('agenda:navigate',{detail:url.href}));
+    };
   }
   byId('sg-new').onclick=()=>view==='groups' ? openGroup() : openMember();
   byId('sg-find-member').oninput=renderMembers;
+  byId('sg-filter-group').onchange=renderMembers;
   byId('sg-find-roster').oninput=renderRoster;
   for (const [color,label] of Object.entries(palette)) {
     const option=element('label','','sg-color-option');
@@ -374,8 +426,11 @@ function bindControls() {
       members:[...selected].map(([memberId,leader])=>({memberId,leader}))
     });
   };
+  memberForm.addEventListener('input',validateMemberForm);
   memberForm.onsubmit=event=>{
     event.preventDefault();
+    validateMemberForm();
+    if (!memberForm.reportValidity()) return;
     change(memberForm,'saveMember',editingMember,Object.fromEntries(new FormData(memberForm)));
   };
   groupForm.querySelector('.sg-delete').onclick=()=>{
@@ -386,7 +441,13 @@ function bindControls() {
   };
 }
 
-export async function loadServiceGroups(message='') {
+export function switchServiceGroupsView(next) {
+  if (ready) setView(next);
+  else return loadServiceGroups('',next);
+}
+
+export async function loadServiceGroups(message='',next=view) {
+  setView(next);
   if (loading) return;
   const status=byId('sg-status');
   loading=true;

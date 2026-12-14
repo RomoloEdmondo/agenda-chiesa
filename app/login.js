@@ -180,6 +180,7 @@ let servicesNavigation;
 function initDesktopSidebar(user) {
   const admin = user.role==='admin';
   $('sidebar-groups-link').hidden = !admin;
+  $('sidebar-members-link').hidden = !admin;
   $('sidebar-admin').hidden = !admin;
   $('sidebar-passkeys').hidden = !passkeysSupported;
   $('sidebar-account-name').textContent = user.email.split('@')[0];
@@ -223,12 +224,14 @@ function routePage(url) {
   return 'agenda';
 }
 
-function updateNavigation(page) {
+function updateNavigation(page, groupView) {
   for (const [id,target] of [
     ['sidebar-services-link','services'],['sidebar-groups-link','groups'],
-    ['sidebar-admin-link','admin'],['service-groups-link','groups']
+    ['sidebar-admin-link','admin'],['service-groups-link','groups'],
+    ['sidebar-members-link','members'],['service-members-link','members']
   ]) {
-    if (page===target) $(id).setAttribute('aria-current','page');
+    const active=page==='groups' && groupView==='members' ? target==='members' : page===target;
+    if (active) $(id).setAttribute('aria-current','page');
     else $(id).removeAttribute('aria-current');
   }
   const servicesLink = document.querySelector('.agenda-nav .services-menu-link');
@@ -288,8 +291,9 @@ function navigate(url, {historyMode='push'}={}) {
   $('services-page').hidden = page!=='services';
   $('groups-page').hidden = page!=='groups';
   $('admin-workspace').hidden = page!=='admin';
-  updateNavigation(page);
-  document.title = ({agenda:'Agenda',services:'Programma servizi',groups:'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
+  const groupView=currentRoute.searchParams.get('vista')==='membri' ? 'members' : 'groups';
+  updateNavigation(page,groupView);
+  document.title = ({agenda:'Agenda',services:'Programma servizi',groups:groupView==='members'?'Membri di chiesa':'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
   if (page==='agenda') {
     agendaModule.selectView();
     if (previous && previous!=='agenda') agendaModule.refreshAgenda();
@@ -304,12 +308,15 @@ function navigate(url, {historyMode='push'}={}) {
       }).catch(error=>notice(error.message,'error'));
     }
   } else if (page==='groups') {
-    if (groupsModule) groupsModule.loadServiceGroups();
+    if (groupsModule) {
+      if (previous==='groups') groupsModule.switchServiceGroupsView(groupView);
+      else groupsModule.loadServiceGroups('',groupView);
+    }
     else {
       $('sg-status').textContent = 'Caricamento…';
       import('./service-groups.js').then(module=>{
         groupsModule = module;
-        if (currentPage==='groups') module.loadServiceGroups();
+        if (currentPage==='groups') module.loadServiceGroups('',currentRoute.searchParams.get('vista')==='membri'?'members':'groups');
       }).catch(error=>notice(error.message,'error'));
     }
   } else {
@@ -345,6 +352,7 @@ async function openAgenda(user) {
   signedInUser = user;
   $('admin-menu').hidden = user.role!=='admin';
   $('service-groups-link').hidden = user.role!=='admin';
+  $('service-members-link').hidden = user.role!=='admin';
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];
   initDesktopSidebar(user);
