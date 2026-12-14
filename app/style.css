@@ -3302,3 +3302,13 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   #file-preview-meta { font-size:.71rem; }
 }
 @media(prefers-reduced-motion:reduce) { .file-preview-status[data-state=loading]::before { animation:none; } }
+
+/* Collegamenti alle altre applicazioni della comunità. */
+.sidebar-external-label { padding:2px 10px 1px; margin:0; color:#aabdd8; font-size:.69rem; font-weight:650; letter-spacing:.04em; }
+.desktop-sidebar #sidebar-prayer-link { --module-icon:#f2d399; --module-icon-bg:#e4bd5b21; }
+.desktop-sidebar #sidebar-bible-link { --module-icon:#a9dbc1; --module-icon-bg:#71c6a122; }
+.external-app-arrow { width:13px; height:13px; flex:none; opacity:.72; }
+.external-app-link:hover .external-app-arrow { opacity:1; }
+.external-app-menu-label { border-top:1px solid #dce6ef; margin:4px 6px 0; padding:8px 4px 3px; font-size:.72rem; color:#60758b; font-weight:650; }
+.catalog-menu-items > .external-app-link > span { flex:1; min-width:0; }
+.catalog-menu-items > .external-app-link > .action-icon { flex:none; }
