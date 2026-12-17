@@ -3326,7 +3326,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #editor.event-preview .detail-status { gap:5px; padding:5px 9px; font-size:12px; line-height:1.2; border-radius:7px; font-weight:700; }
 #editor.event-preview .detail-status[data-status="Concluso"] { --status-bg:#e9edf3; --status-ink:#455974; --status-border:#ced8e5; }
 #editor.event-preview .detail-status .detail-icon { width:15px; height:15px; }
-#editor.event-preview #edit-title { display:block; font-size:28px; font-weight:750; line-height:1.2; letter-spacing:-.025em; color:#1e304e; overflow-wrap:anywhere; white-space:normal; -webkit-line-clamp:unset; max-height:7.2em; overflow:auto; }
+#editor.event-preview #edit-title { display:block; font-size:28px; font-weight:750; line-height:1.2; letter-spacing:-.025em; color:#1e304e; overflow-wrap:anywhere; white-space:normal; -webkit-line-clamp:unset; max-height:7.2em; overflow:auto; scrollbar-width:none; }
 #editor.event-preview #close-editor { flex:none; width:44px; height:44px; min-width:44px; min-height:44px; display:grid; place-items:center; border-radius:10px; align-self:flex-start; color:#506582; background:#fff; border:1px solid #d5dfe9; }
 #editor.event-preview #close-editor:hover { background:#e9eff7; }
 #editor.event-preview .detail-icon { width:20px; height:20px; flex:0 0 auto; color:#455d7a; }
@@ -3411,7 +3411,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   #editor.event-preview #cancel { min-width:65px; padding-inline:9px; font-size:13px; }
   #editor.event-preview .editor-actions:has(#edit-event:not([hidden])) #cancel { display:none; }
 }
-@media(max-width:340px) {
+@media(max-width:300px) {
   #editor.event-preview .editor-overview .editor-people { grid-template-columns:minmax(0,1fr); }
   #editor.event-preview .detail-person { flex-direction:row; padding:6px 0; }
   #editor.event-preview .detail-person:first-child { border-right:0; border-bottom:1px solid #d8e2ee; }
