@@ -1051,13 +1051,13 @@ function renderEditor(editing) {
       if (key==='end' && !active.end) return '';
       const date=active[key] ? format(active[key],{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
       const value=date ? date.charAt(0).toUpperCase()+date.slice(1) : 'Data da definire';
-      return '<div class="detail-datetime">'+detailIcon('calendar')+'<div>'+
+      return '<div class="detail-datetime detail-date">'+detailIcon('calendar')+'<div>'+
         (active.end?'<small>'+(key==='date'?'Dal':'Al')+'</small>':'')+
         '<span class="'+(date?'':'detail-unassigned')+'">'+escape(value)+'</span></div></div>';
     }
     if (key==='time') {
       const time=eventTime(active);
-      return '<div class="detail-datetime">'+detailIcon('clock')+'<span class="'+(time?'':'detail-unassigned')+'">'+escape(time || 'Orario da definire')+'</span></div>';
+      return '<div class="detail-datetime detail-time">'+detailIcon('clock')+'<span class="'+(time?'':'detail-unassigned')+'">'+escape(time || 'Orario da definire')+'</span></div>';
     }
     if (key==='place') {
       const raw=String(active.place??'').trim();
@@ -1065,14 +1065,14 @@ function renderEditor(editing) {
       const church=isChurchPlace(raw);
       const url=church?churchMap:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(raw);
       return '<a class="detail-location" href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+detailIcon('location')+
-        '<span class="detail-location-copy"><strong>'+escape(church?'CG-Ruchheim':raw)+'</strong>'+
+        '<span class="detail-location-copy"><span class="detail-location-name">'+escape(church?'CG-Ruchheim':raw)+'</span>'+
         (church?'<small>'+escape(churchAddress)+'</small>':'')+'</span>'+detailIcon('external')+'</a>';
     }
     const value=String(active[key]??'').trim();
     const responsible=key==='responsible';
-    return '<div class="detail-person">'+detailIcon(responsible?'user':'microphone')+'<div><span class="detail-person-label">'+
+    return '<div class="detail-person"><span class="detail-person-label">'+detailIcon(responsible?'user':'microphone')+
       (responsible?'Conduzione':'Relatore')+'</span><span class="detail-person-name'+(value?'':' detail-unassigned')+'">'+
-      escape(value||'Da definire')+'</span></div></div>';
+      escape(value||'Da definire')+'</span></div>';
   }
   function renderField([key,label,kind]) {
     if (readOnly) return previewField(key,label);
@@ -1087,7 +1087,7 @@ function renderEditor(editing) {
       return '<div class="event-editor-datetime'+(isEnd?' event-editor-optional':'')+'">'+
         (isEnd ? '<button type="button" class="plain event-editor-add-end" aria-controls="'+id+'"'+(value?' hidden':'')+'>＋ '+title+'</button>' : '')+
         '<div class="event-editor-datetime-control"'+(isEnd&&!value?' hidden':'')+'>'+
-        '<div class="event-editor-datetime-label"><label for="'+id+'">'+title+'</label>'+
+        '<div class="event-editor-datetime-label"><label for="'+id+'">'+detailIcon(isDate?'calendar':'clock')+title+'</label>'+
         (isEnd ? '<button type="button" class="plain event-editor-clear-end" aria-label="Rimuovi '+title.toLowerCase()+'">×</button>' : '')+
         '</div>'+input+'</div></div>';
     }
@@ -1100,12 +1100,13 @@ function renderEditor(editing) {
     }
     if (key==='description') {
       const expanded = active.description?.trim() && (!mobileNavigation.matches || active.description.length <= 200 && active.description.split('\n').length <= 4);
-      return '<details class="event-description"'+(expanded?' open':'')+'><summary>Descrizione</summary>'+
+      return '<details class="event-description"'+(expanded?' open':'')+'><summary>'+detailIcon('document')+'<span>Descrizione</span></summary>'+
         '<textarea name="description" aria-label="Descrizione" rows="3" maxlength="5000">'+value+'</textarea><div id="description-links" class="description-links" hidden></div></details>';
     }
     if (kind==='suggestions') {
       const names = catalogNames(key==='type' ? 'type' : 'speaker');
-      return '<div class="event-choice"><label for="event-'+key+'">'+label+'</label>'+
+      return '<div class="event-choice"><label for="event-'+key+'">'+
+        (key==='responsible'||key==='speaker'?detailIcon(key==='responsible'?'user':'microphone'):'')+label+'</label>'+
         '<div class="choice-control"><input id="event-'+key+'" type="text" name="'+key+
         '" maxlength="5000" value="'+value+'"'+(key==='type'?' required':'')+
         (key==='type'?' placeholder="Scegli o scrivi"':'')+'>'+
@@ -1122,15 +1123,18 @@ function renderEditor(editing) {
     return '<label class="'+(kind==='textarea'?'wide':'')+'">'+label+field+'</label>';
   }
   const field = key => renderField(fields.find(([name])=>name===key));
+  $('editor-edit-controls').hidden=readOnly;
   typeSlot.hidden = readOnly;
   typeSlot.innerHTML = readOnly ? '' : field('type');
+  const statusSlot=$('editor-status');
+  statusSlot.innerHTML=readOnly?'':field('status');
   const badges=$('event-preview-badges');
   badges.hidden=!readOnly;
   badges.innerHTML=readOnly ? '<span class="row-type detail-type" data-color="'+escape(eventColor(active))+'">'+escape(active.type)+'</span>'+
     (active.status?'<span class="status-badge detail-status" data-status="'+escape(active.status)+'">'+detailIcon(detailStatusIcons[active.status]||'verify')+escape(active.status)+'</span>':'') : '';
   const programme = readOnly
     ? '<div class="detail-schedule"><div class="detail-date-stack">'+field('date')+field('end')+'</div>'+field('time')+'</div>'+field('place')
-    : '<div class="event-schedule wide">'+['date','time','end','endTime','status'].map(field).join('')+'</div>'+
+    : '<div class="event-schedule wide">'+['date','time','end','endTime'].map(field).join('')+'</div>'+
       '<div class="event-options wide">'+field('place')+'</div>';
   $('details').innerHTML = '<div class="editor-overview">'+
     '<section class="editor-card editor-program-card" aria-label="Date e preparazione"><div class="fields">'+programme+
@@ -1139,9 +1143,9 @@ function renderEditor(editing) {
     '</div></section><section class="editor-card editor-people-card" aria-label="Responsabili e relatore"><div class="editor-people">'+
     ['responsible','speaker'].map(field).join('')+'</div></section></div>'+
     '<div class="editor-notes">'+field('description')+
-    '<details class="event-materials wide"><summary>'+(readOnly?detailIcon('attachment')+'<span>Allegati</span>':'Allegati')+' <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
-    '<section class="editor-card tasks"><div class="checklist-heading"><h3>'+(readOnly?detailIcon('checklist'):'')+'Checklist</h3>'+
-    (readOnly?'<div class="detail-checklist-metrics"><span id="checklist-summary"></span><progress id="detail-checklist-progress" aria-label="Avanzamento checklist" max="100" value="0"></progress></div>':'<span id="checklist-summary"></span>')+'</div><div id="task-list"></div>'+
+    '<details class="event-materials wide"><summary>'+detailIcon('attachment')+'<span>Allegati</span>'+' <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
+    '<section class="editor-card tasks"><div class="checklist-heading"><h3>'+detailIcon('checklist')+'Checklist</h3>'+
+    '<div class="detail-checklist-metrics"><span id="checklist-summary"></span><progress id="detail-checklist-progress" aria-label="Avanzamento checklist" max="100" value="0"></progress></div>'+'</div><div id="task-list"></div>'+
     (readOnly ? '' : '<button type="button" class="plain" id="add-task">＋ Aggiungi attività</button>')+'</section>';
   if (readOnly) {
     $('task-list').innerHTML = active.tasks.map((task,index)=>'<label class="sheet-task">'+
@@ -1262,7 +1266,11 @@ function updateChecklistCount() {
   const list = $('task-list');
   const done = list.querySelectorAll('input:checked').length;
   const total = list.children.length;
-  $('checklist-summary').textContent = total ? done+' di '+total+' completate' : 'Nessuna attività';
+  const percent=total ? Math.round(done/total*100) : 0;
+  $('checklist-summary').textContent = total ? done+' di '+total+' completate · '+percent+'%' : 'Nessuna attività';
+  const progress=$('detail-checklist-progress');
+  progress.value=percent;
+  progress.hidden=!total;
 }
 
 function addTask(task) {
