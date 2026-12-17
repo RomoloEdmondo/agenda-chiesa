@@ -859,7 +859,7 @@ $('catalog-form').onsubmit = async event => {
 const fields = [
   ['title','Titolo','text'],['type','Tipo evento','suggestions'],['date','Data','date'],
   ['end','Data fine','date'],['time','Orario','time'],['endTime','Ora fine','time'],['place','Luogo','text'],
-  ['responsible','Guida/Conduzione','suggestions'],['speaker','Relatore','suggestions'],
+  ['responsible','Conduzione','suggestions'],['speaker','Relatore','suggestions'],
   ['status','Stato preparazione','select'],['description','Descrizione','textarea']
 ];
 
@@ -982,6 +982,26 @@ function setupAttachments(readOnly) {
   };
 }
 
+const detailIconPaths={
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  location:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/>',
+  external:'<path d="M13 5h6v6m0-6-9 9M10 6H5v13h13v-5"/>',
+  user:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+  microphone:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/>',
+  document:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+  attachment:'<path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/>',
+  checklist:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="m7 12 3 3 8-8"/>',
+  verify:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+  prepare:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6m-6 4h6"/>',
+  progress:'<path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3v4h4"/>',
+  ready:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  done:'<path d="m3 12 4 4 8-8m-3 8 3 3 6-7"/>',
+  cancelled:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>'
+};
+const detailIcon=name=>'<svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+detailIconPaths[name]+'</svg>';
+const detailStatusIcons={'Da verificare':'verify','Da preparare':'prepare','In corso':'progress','Pronto':'ready','Concluso':'done','Annullato':'cancelled'};
+
 function renderEditor(editing) {
   closeAttachmentPreview();
   const readOnly = !editing || !canSave;
@@ -1019,32 +1039,40 @@ function renderEditor(editing) {
   updateEventNavigation();
   const fieldIcons = {"date":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18\"/></svg>","time":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>","place":"<svg class=\"action-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.4\"/></svg>"};
 
-  function previewField(key,label) {
-    const value = escape(active[key]);
+  function previewField(key) {
     if (key==='description') {
       const description = String(active.description ?? '').trim();
       const longDescription = description.length > 200 || description.split('\n').length > 4;
       const expanded = description && (!mobileNavigation.matches || !longDescription);
-      return '<details class="event-description"'+(expanded?' open':'')+'><summary>Descrizione</summary>'+
+      return '<details class="event-description"'+(expanded?' open':'')+'><summary>'+detailIcon('document')+'<span>Descrizione</span></summary>'+
         '<p class="event-text">'+(linkedDescription(active.description) || 'Nessuna descrizione.')+'</p></details>';
     }
-    if (key==='end' && !value) return '';
-    let display = key==='status' ? statusBadge(active.status) : key==='time' ? escape(eventTime(active)) : value;
-    if (key==='type') display = '<span class="row-type" data-color="'+eventColor(active)+'">'+value+'</span>';
-    if (['date','end'].includes(key) && value) {
-      display = escape(format(active[key],{day:'2-digit',month:'2-digit',year:'numeric'}));
+    if (key==='date' || key==='end') {
+      if (key==='end' && !active.end) return '';
+      const date=active[key] ? format(active[key],{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+      const value=date ? date.charAt(0).toUpperCase()+date.slice(1) : 'Data da definire';
+      return '<div class="detail-datetime">'+detailIcon('calendar')+'<div>'+
+        (active.end?'<small>'+(key==='date'?'Dal':'Al')+'</small>':'')+
+        '<span class="'+(date?'':'detail-unassigned')+'">'+escape(value)+'</span></div></div>';
+    }
+    if (key==='time') {
+      const time=eventTime(active);
+      return '<div class="detail-datetime">'+detailIcon('clock')+'<span class="'+(time?'':'detail-unassigned')+'">'+escape(time || 'Orario da definire')+'</span></div>';
     }
     if (key==='place') {
-      display = isChurchPlace(place)
-        ? '<a class="preview-place-link" href="'+churchMap+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape(churchPlace)+'">'+escape(churchPlace)+'</a>'
-        : place ? '<a class="preview-place-link" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place)+'" target="_blank" rel="noopener noreferrer">'+escape(place)+'</a>' : '';
+      const raw=String(active.place??'').trim();
+      if (!raw) return '<div class="detail-location detail-location-empty">'+detailIcon('location')+'<span class="detail-unassigned">Luogo da definire</span></div>';
+      const church=isChurchPlace(raw);
+      const url=church?churchMap:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(raw);
+      return '<a class="detail-location" href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+detailIcon('location')+
+        '<span class="detail-location-copy"><strong>'+escape(church?'CG-Ruchheim':raw)+'</strong>'+
+        (church?'<small>'+escape(churchAddress)+'</small>':'')+'</span>'+detailIcon('external')+'</a>';
     }
-    const icon = fieldIcons[key==='end' ? 'date' : key];
-    const hideLabel = Boolean(icon) || key==='status';
-    const accessibleLabel = key==='date' && active.end ? 'Data di inizio' : label;
-    return '<div class="event-fact'+(icon ? ' event-fact-inline' : '')+'" data-field="'+key+'">'+
-      '<span class="event-field-label">'+(hideLabel ? (icon || '')+'<span class="event-visually-hidden">'+accessibleLabel+'</span>' : label)+
-      '</span><div class="event-fact-value">'+(display || '<span class="muted">Da definire</span>')+'</div></div>';
+    const value=String(active[key]??'').trim();
+    const responsible=key==='responsible';
+    return '<div class="detail-person">'+detailIcon(responsible?'user':'microphone')+'<div><span class="detail-person-label">'+
+      (responsible?'Conduzione':'Relatore')+'</span><span class="detail-person-name'+(value?'':' detail-unassigned')+'">'+
+      escape(value||'Da definire')+'</span></div></div>';
   }
   function renderField([key,label,kind]) {
     if (readOnly) return previewField(key,label);
@@ -1094,10 +1122,14 @@ function renderEditor(editing) {
     return '<label class="'+(kind==='textarea'?'wide':'')+'">'+label+field+'</label>';
   }
   const field = key => renderField(fields.find(([name])=>name===key));
-  typeSlot.innerHTML = field('type');
+  typeSlot.hidden = readOnly;
+  typeSlot.innerHTML = readOnly ? '' : field('type');
+  const badges=$('event-preview-badges');
+  badges.hidden=!readOnly;
+  badges.innerHTML=readOnly ? '<span class="row-type detail-type" data-color="'+escape(eventColor(active))+'">'+escape(active.type)+'</span>'+
+    (active.status?'<span class="status-badge detail-status" data-status="'+escape(active.status)+'">'+detailIcon(detailStatusIcons[active.status]||'verify')+escape(active.status)+'</span>':'') : '';
   const programme = readOnly
-    ? '<div class="event-schedule wide"><div class="event-date-stack">'+field('date')+field('end')+'</div>'+field('time')+field('status')+'</div>'+
-      '<div class="event-options wide">'+field('place')+'</div>'
+    ? '<div class="detail-schedule"><div class="detail-date-stack">'+field('date')+field('end')+'</div>'+field('time')+'</div>'+field('place')
     : '<div class="event-schedule wide">'+['date','time','end','endTime','status'].map(field).join('')+'</div>'+
       '<div class="event-options wide">'+field('place')+'</div>';
   $('details').innerHTML = '<div class="editor-overview">'+
@@ -1107,9 +1139,9 @@ function renderEditor(editing) {
     '</div></section><section class="editor-card editor-people-card" aria-label="Responsabili e relatore"><div class="editor-people">'+
     ['responsible','speaker'].map(field).join('')+'</div></section></div>'+
     '<div class="editor-notes">'+field('description')+
-    '<details class="event-materials wide"><summary>Allegati <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
-    '<section class="editor-card tasks"><div class="checklist-heading"><h3>Checklist</h3>'+
-    '<span id="checklist-summary"></span></div><div id="task-list"></div>'+
+    '<details class="event-materials wide"><summary>'+(readOnly?detailIcon('attachment')+'<span>Allegati</span>':'Allegati')+' <span class="attachment-count">…</span></summary>'+attachments+'</details></div>'+
+    '<section class="editor-card tasks"><div class="checklist-heading"><h3>'+(readOnly?detailIcon('checklist'):'')+'Checklist</h3>'+
+    (readOnly?'<div class="detail-checklist-metrics"><span id="checklist-summary"></span><progress id="detail-checklist-progress" aria-label="Avanzamento checklist" max="100" value="0"></progress></div>':'<span id="checklist-summary"></span>')+'</div><div id="task-list"></div>'+
     (readOnly ? '' : '<button type="button" class="plain" id="add-task">＋ Aggiungi attività</button>')+'</section>';
   if (readOnly) {
     $('task-list').innerHTML = active.tasks.map((task,index)=>'<label class="sheet-task">'+
@@ -1132,7 +1164,11 @@ function renderEditor(editing) {
     };
     const total = active.tasks.length;
     const done = active.tasks.filter(task=>task.done).length;
-    $('checklist-summary').textContent = total ? done+' di '+total+' completate' : 'Nessuna attività';
+    const percent=total ? Math.round(done/total*100) : 0;
+    $('checklist-summary').textContent = total ? done+' di '+total+' completate · '+percent+'%' : 'Nessuna attività';
+    const progress=$('detail-checklist-progress');
+    progress.value=percent;
+    progress.hidden=!total;
   } else {
     $('event-form').elements.description.addEventListener('input',updateDescriptionLinks);
     updateDescriptionLinks();
