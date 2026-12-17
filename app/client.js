@@ -1092,11 +1092,11 @@ function renderEditor(editing) {
         '</div>'+input+'</div></div>';
     }
     if (key==='place') {
-      const isDefault = isChurchPlace(place);
-      return '<div class="event-place-row">'+fieldIcons.place+
-        '<div id="event-place-preview">'+(isDefault ? '<a href="'+churchMap+'" target="_blank" rel="noopener noreferrer">'+escape(churchPlace)+'</a>' : escape(place))+'</div>'+
-        '<input type="text" name="place" id="event-place-input" aria-label="Luogo" value="'+escape(place)+'" maxlength="5000" hidden>'+
-        '<button type="button" id="edit-place" class="icon-button" aria-label="Modifica luogo" title="Modifica luogo">✎</button></div>';
+      const value=String(place??'');
+      return '<details id="event-place-optional" class="event-place-optional"><summary>'+detailIcon('location')+
+        '<span>Luogo</span><span id="event-place-summary" class="event-place-summary">'+escape(isChurchPlace(value)?'CG-Ruchheim':value)+'</span></summary>'+
+        '<div class="event-place-row"><input type="text" name="place" id="event-place-input" aria-label="Luogo" value="'+escape(value)+'" maxlength="5000">'+
+        '<a id="event-place-map" class="icon-button" href="'+escape(isChurchPlace(value)?churchMap:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(value))+'" target="_blank" rel="noopener noreferrer" aria-label="Apri luogo nelle mappe" title="Apri nelle mappe">'+detailIcon('external')+'</a></div></details>';
     }
     if (key==='description') {
       const expanded = active.description?.trim() && (!mobileNavigation.matches || active.description.length <= 200 && active.description.split('\n').length <= 4);
@@ -1128,6 +1128,10 @@ function renderEditor(editing) {
   typeSlot.innerHTML = readOnly ? '' : field('type');
   const statusSlot=$('editor-status');
   statusSlot.innerHTML=readOnly?'':field('status');
+  const colorSlot=$('editor-occurrence-color');
+  colorSlot.hidden=readOnly || !active.seriesId;
+  colorSlot.innerHTML=colorSlot.hidden?'':'<span class="occurrence-color-label">Colore</span><select name="color" aria-label="Colore dell’occorrenza">'+
+    option('','Colore del tipo',!active.color)+colorOptions(active.color)+'</select>';
   const badges=$('event-preview-badges');
   badges.hidden=!readOnly;
   badges.innerHTML=readOnly ? '<span class="row-type detail-type" data-color="'+escape(eventColor(active))+'">'+escape(active.type)+'</span>'+
@@ -1138,8 +1142,6 @@ function renderEditor(editing) {
       '<div class="event-options wide">'+field('place')+'</div>';
   $('details').innerHTML = '<div class="editor-overview">'+
     '<section class="editor-card editor-program-card" aria-label="Date e preparazione"><div class="fields">'+programme+
-    (!readOnly && active.seriesId ? '<label class="wide">Colore dell’occorrenza<select name="color">'+
-      option('','Colore del tipo',!active.color)+colorOptions(active.color)+'</select></label>' : '')+
     '</div></section><section class="editor-card editor-people-card" aria-label="Responsabili e relatore"><div class="editor-people">'+
     ['responsible','speaker'].map(field).join('')+'</div></section></div>'+
     '<div class="editor-notes">'+field('description')+
@@ -1178,12 +1180,11 @@ function renderEditor(editing) {
     updateDescriptionLinks();
     mountColorChoices($('event-form'));
     const placeInput = $('event-place-input');
-    $('edit-place').onclick = () => {
-      $('event-place-preview').hidden = true;
-      $('edit-place').hidden = true;
-      placeInput.hidden = false;
-      placeInput.focus();
-    };
+    placeInput.addEventListener('input',()=>{
+      const value=placeInput.value.trim();
+      $('event-place-summary').textContent=isChurchPlace(value)?'CG-Ruchheim':value;
+      $('event-place-map').href=isChurchPlace(value)?churchMap:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(value);
+    });
     const {date,end,status,time,endTime} = $('event-form').elements;
     const syncEndTime=()=>{endTime.min=(!end.value || end.value===date.value)?time.value:'';};
     time.addEventListener('input',syncEndTime);
