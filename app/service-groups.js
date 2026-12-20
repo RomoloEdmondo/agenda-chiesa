@@ -183,33 +183,23 @@ function renderGroups() {
       card.append(element('p','Nessun membro assegnato.','sg-empty'));
       return card;
     }
-    const assignments=[...group.members].sort((a,b)=>
+    const assignments=[...group.members].sort((a,b)=>Number(b.leader)-Number(a.leader) ||
       sortText(fullName(membersById.get(a.memberId)),fullName(membersById.get(b.memberId))));
-    const leaders=assignments.filter(member=>member.leader);
-    const others=assignments.filter(member=>!member.leader);
     const body=element('div','','sg-card-body');
-    if (leaders.length) {
-      const section=element('div','','sg-leaders-section');
-      const label=leaders.length===1?'Responsabile':'Responsabili';
-      section.append(element('p',label,'sg-role-label'),groupNames(leaders,label));
-      body.append(section);
-    }
-    if (others.length) body.append(groupNames(others,'Membri'));
-    card.append(body);
-    return card;
-  }));
-  if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
-  function groupNames(assignments,label) {
     const names=element('ul','','sg-names');
-    names.setAttribute('aria-label',label);
+    names.setAttribute('aria-label','Membri del gruppo');
     for (const {memberId,leader} of assignments) {
       const row=element('li','','sg-person');
       const person=membersById.get(memberId);
       row.append(element(leader?'strong':'span',fullName(person),'sg-name'));
+      if (leader) row.append(element('span',' (responsabile)','services-sr-only'));
       names.append(row);
     }
-    return names;
-  }
+    body.append(names);
+    card.append(body);
+    return card;
+  }));
+  if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
 }
 
 function renderMembers() {
