@@ -491,7 +491,7 @@ function render() {
   renderPreparationBadge();
   const list = sorted(events.filter(matches));
   listPage = Math.min(listPage,Math.max(1,Math.ceil(list.length/pageSize)));
-  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',!['services','groups','admin'].includes(document.body.dataset.page) && b.dataset.view===view));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',!['services','groups','admin','guests'].includes(document.body.dataset.page) && b.dataset.view===view));
   for (const name of ['agenda','prep','team']) $(name).hidden = name!==view;
   $('new-event').hidden = view!=='agenda' || !mayEdit();
   $('team-filter-presets').hidden = false;
