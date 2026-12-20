@@ -3582,11 +3582,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .es-page {max-width:1450px;margin:0 auto;width:100%;padding-block:26px 52px}
 .es-content{display:grid;gap:16px}
 .es-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow)}
-.es-hero h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:5px 0 7px}
-.es-hero p:last-child{color:var(--muted);max-width:620px;line-height:1.5}
+.es-hero h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:5px 0 0}
 .es-eyebrow{font-size:.72rem;letter-spacing:.13em;font-weight:800;color:var(--green)}
 .es-hero .primary,.es-card button,.es-tools select,.es-tools input,.es-editor-body button{min-height:44px}
-.es-tools{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr);gap:14px;padding:14px 18px}
+.es-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px 18px}
 .es-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:15px;align-items:start}
 .es-card{display:grid;gap:13px;padding:17px;border-radius:15px;min-width:0}
 .es-card-head{display:flex;align-items:center;gap:12px}
@@ -3596,10 +3595,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .es-identity h3{font-size:1.13rem;margin-bottom:4px}
 .es-identity p{font-size:.86rem}
 .es-edit{font-size:.81rem;padding:5px 7px}
-.es-last{display:grid;gap:4px;background:var(--soft);border-radius:10px;padding:11px 13px;border-inline-start:3px solid var(--green)}
+.es-last{display:grid;gap:2px;background:var(--soft);border-radius:10px;padding:8px 11px;border-inline-start:3px solid var(--green)}
 .es-last small{font-size:.65rem;letter-spacing:.1em;color:var(--muted);font-weight:750}
 .es-last strong{color:var(--ink);font-size:1rem}
-.es-last span{font-size:.85rem;color:var(--muted)}
+.es-last span{font-size:.82rem;color:var(--muted)}
 .es-contacts{display:grid;gap:5px}
 .es-contact{color:var(--green);overflow-wrap:anywhere;font-size:.86rem;text-decoration:none}
 .es-contact:hover{text-decoration:underline}
