@@ -45,10 +45,6 @@ try {
   if (Array.isArray(saved)) preferredOrder=saved;
 } catch {}
 
-const cardObserver=typeof ResizeObserver==='function' ? new ResizeObserver(entries=>{
-  for (const {target} of entries) target.style.gridRowEnd='span '+Math.ceil(target.offsetHeight+12);
-}) : null;
-
 function moveGroup(group,direction) {
   const index=groups.findIndex(item=>item.id===group.id);
   const target=index+direction;
@@ -156,8 +152,6 @@ function membershipChips(personId) {
 function renderGroups() {
   const target=byId('sg-groups');
   hideGroupInfo();
-  cardObserver?.disconnect();
-  target.classList.toggle('has-masonry',Boolean(cardObserver && groups.length));
   const count=byId('sg-group-count');
   count.textContent=String(groups.length);
   count.hidden=false;
@@ -170,13 +164,15 @@ function renderGroups() {
     const title=element('div','','sg-card-title');
     const count=group.members.length;
     const countLabel=group.idealSize ? count+' / '+group.idealSize+' membri' : personCount(count);
-    title.append(element('h3',group.name),element('span',countLabel,'sg-count'));
+    const meta=element('div','','sg-card-meta');
+    meta.append(element('span',countLabel,'sg-count'));
+    title.append(element('h3',group.name),meta);
     if (group.idealSize) {
       const progress=element('progress','','sg-members-progress');
       progress.max=group.idealSize;
       progress.value=Math.min(count,group.idealSize);
       progress.setAttribute('aria-label',count+' membri su '+group.idealSize+' previsti');
-      title.append(progress);
+      meta.append(progress);
     }
     const actions=element('div','','sg-card-actions');
     actions.append(groupInfoButton(group),iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
@@ -187,22 +183,33 @@ function renderGroups() {
       card.append(element('p','Nessun membro assegnato.','sg-empty'));
       return card;
     }
-    const names=element('ul','','sg-names');
-    const assignments=[...group.members].sort((a,b)=>Number(b.leader)-Number(a.leader) ||
+    const assignments=[...group.members].sort((a,b)=>
       sortText(fullName(membersById.get(a.memberId)),fullName(membersById.get(b.memberId))));
-    for (const {memberId,leader} of assignments) {
-      const row=element('li','','sg-person');
-      if (leader) row.classList.add('sg-person-leader');
-      const person=membersById.get(memberId);
-      row.append(element(leader ? 'strong' : 'span',fullName(person),'sg-name'));
-      if (leader) row.append(element('span',' (responsabile)','services-sr-only'));
-      names.append(row);
+    const leaders=assignments.filter(member=>member.leader);
+    const others=assignments.filter(member=>!member.leader);
+    const body=element('div','','sg-card-body');
+    if (leaders.length) {
+      const section=element('div','','sg-leaders-section');
+      const label=leaders.length===1?'Responsabile':'Responsabili';
+      section.append(element('p',label,'sg-role-label'),groupNames(leaders,label));
+      body.append(section);
     }
-    card.append(names);
+    if (others.length) body.append(groupNames(others,'Membri'));
+    card.append(body);
     return card;
   }));
   if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
-  for (const card of target.querySelectorAll('.sg-card')) cardObserver?.observe(card);
+  function groupNames(assignments,label) {
+    const names=element('ul','','sg-names');
+    names.setAttribute('aria-label',label);
+    for (const {memberId,leader} of assignments) {
+      const row=element('li','','sg-person');
+      const person=membersById.get(memberId);
+      row.append(element(leader?'strong':'span',fullName(person),'sg-name'));
+      names.append(row);
+    }
+    return names;
+  }
 }
 
 function renderMembers() {
