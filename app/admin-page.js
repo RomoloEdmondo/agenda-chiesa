@@ -1,12 +1,14 @@
 import {openAttachmentPreview} from './attachment-preview.js';
 import {serviceTypeKey, shownInServices} from './service-settings.js';
 import {apiFetch, isAdmin, jsonApi} from './session.js';
+import {notice} from './toast.js';
 
 export const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
 
 export const activityLabels = {
   'event.create':'Evento creato',
   'attachment.add':'Allegato caricato',
+  'attachment.rename':'Allegato rinominato',
   'series.create':'Serie creata',
   'series.edit':'Serie modificata',
   'series.delete':'Serie eliminata',
@@ -310,7 +312,7 @@ async function refreshDatabaseStats() {
 
 function dbFileButton(kind,label,action) {
   const button=dbNode('button','',kind==='delete'?'danger-outline':'plain');
-  const paths={preview:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'};
+  const paths={rename:'<path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>',preview:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'};
   button.type='button';
   button.title=label;
   button.setAttribute('aria-label',label);
@@ -358,6 +360,53 @@ async function removeDatabaseAttachment(file,button) {
   }
 }
 
+let renameFile;
+function openDatabaseRename(file) {
+  if(inventoryBusy||!isAdmin())return;
+  const dialog=byId('db-rename-dialog'),input=byId('db-rename-name'),extension=byId('db-rename-extension');
+  const dot=file.name.lastIndexOf('.');
+  const suffix=dot>=0&&dot<file.name.length-1?file.name.slice(dot):'';
+  renameFile=file;
+  input.value=suffix?file.name.slice(0,-suffix.length):file.name;
+  input.maxLength=180-suffix.length;
+  extension.textContent=suffix;
+  extension.hidden=!suffix;
+  byId('db-rename-event').textContent=file.eventTitle||'';
+  byId('db-rename-status').textContent='';
+  dialog.showModal();
+  input.focus();input.select();
+}
+function bindDatabaseRename() {
+  const dialog=byId('db-rename-dialog'),form=byId('db-rename-form'),input=byId('db-rename-name');
+  const controls=[input,byId('db-rename-close'),byId('db-rename-cancel'),byId('db-rename-save')];
+  const status=byId('db-rename-status');
+  const close=()=>{if(!inventoryBusy)dialog.close();};
+  byId('db-rename-close').onclick=close;
+  byId('db-rename-cancel').onclick=close;
+  dialog.addEventListener('cancel',event=>{if(inventoryBusy)event.preventDefault();});
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(inventoryBusy||!renameFile||!isAdmin())return;
+    const file=renameFile,baseName=input.value.trim();
+    if(!baseName){status.textContent='Inserisci il nome del file.';return;}
+    inventoryBusy=true;
+    controls.forEach(control=>control.disabled=true);
+    status.textContent='Salvataggio…';
+    try {
+      await jsonApi('/api/database/attachments',{id:file.id,eventId:file.eventId,previousName:file.name,baseName});
+      dialog.close();
+      await Promise.all([loadDatabaseFiles(inventoryPage),refreshDatabaseStats()]);
+      notice('Allegato rinominato.');
+    } catch(error) {
+      status.textContent=error.message;
+      if(error.status===409||error.status===404){await loadDatabaseFiles(inventoryPage);}
+    } finally {
+      inventoryBusy=false;
+      controls.forEach(control=>control.disabled=false);
+    }
+  };
+}
+
 function databaseFileRow(file) {
   const row=dbNode('article','','db-file-row');
   const main=dbNode('div','','db-file-main');
@@ -369,6 +418,7 @@ function databaseFileRow(file) {
   main.append(name,dbNode('small',meta));
   const actions=dbNode('div','','db-file-actions');
   actions.append(
+    dbFileButton('rename','Rinomina '+file.name,()=>openDatabaseRename(file)),
     dbFileButton('preview','Anteprima di '+file.name,()=>openAttachmentPreview(file)),
     dbFileButton('download','Scarica '+file.name,event=>downloadDatabaseAttachment(file,event.currentTarget)),
     dbFileButton('delete','Elimina '+file.name,event=>removeDatabaseAttachment(file,event.currentTarget))
@@ -409,6 +459,7 @@ export function loadDatabasePanel() {
   if (!isAdmin()) return;
   if (!databaseReady) {
     databaseReady=true;
+    bindDatabaseRename();
     byId('db-refresh').onclick=()=>{refreshDatabaseStats();loadDatabaseFiles(inventoryPage);};
     byId('db-files-filter').onsubmit=event=>{event.preventDefault();loadDatabaseFiles();};
     byId('db-files-sort').onchange=()=>loadDatabaseFiles();

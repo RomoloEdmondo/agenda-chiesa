@@ -723,7 +723,7 @@
     <details class="db-subpanel db-migrations"><summary>Migrazioni recenti</summary><ol id="db-migrations"></ol></details>
   </section>
   <section class="db-files-section" aria-labelledby="db-files-title">
-    <header class="db-section-head"><div><h3 id="db-files-title">Allegati</h3><p>Consulta, scarica o elimina i file degli eventi.</p></div><span id="db-files-total" class="db-files-count"></span></header>
+    <header class="db-section-head"><div><h3 id="db-files-title">Allegati</h3><p>Consulta, rinomina, scarica o elimina i file degli eventi.</p></div><span id="db-files-total" class="db-files-count"></span></header>
     <form id="db-files-filter" class="db-files-filter">
       <label><span class="services-sr-only">Cerca un allegato per nome</span><input id="db-files-search" type="search" maxlength="180" placeholder="Cerca nome file"></label>
       <label><span class="services-sr-only">Ordina gli allegati</span><select id="db-files-sort"><option value="size">Più pesanti</option><option value="recent">Più recenti</option></select></label>
@@ -748,6 +748,20 @@
    <div class="system-links"><a href="https://developers.cloudflare.com/d1/reference/time-travel/" target="_blank" rel="noopener noreferrer">Ripristino Time Travel ↗</a><a href="https://developers.cloudflare.com/d1/best-practices/import-export-data/" target="_blank" rel="noopener noreferrer">Importazione ed esportazione ↗</a></div>
   </details>
  </div>
+</dialog>
+
+<dialog id="db-rename-dialog" aria-labelledby="db-rename-title">
+  <div class="dialog-head"><div class="dialog-heading"><span class="dialog-heading-symbol"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></span><h2 id="db-rename-title">Rinomina allegato</h2></div><button type="button" class="square" id="db-rename-close" aria-label="Chiudi">×</button></div>
+  <form id="db-rename-form">
+    <div class="db-rename-body">
+      <p class="muted" id="db-rename-event"></p>
+      <label for="db-rename-name">Nome del file</label>
+      <div class="db-rename-field"><input id="db-rename-name" type="text" required maxlength="180" autocomplete="off" aria-describedby="db-rename-hint"><span id="db-rename-extension" class="db-rename-extension" aria-label="Estensione del file"></span></div>
+      <p class="muted" id="db-rename-hint">L’estensione rimane invariata. Il nuovo nome sarà visibile anche nell’evento.</p>
+      <p id="db-rename-status" role="alert"></p>
+    </div>
+    <div class="dialog-footer"><button type="button" class="plain" id="db-rename-cancel">Annulla</button><button type="submit" class="primary" id="db-rename-save">Salva nome</button></div>
+  </form>
 </dialog>
 
 <dialog id="prep-confirm-dialog" aria-labelledby="prep-confirm-title" aria-describedby="prep-confirm-description">
