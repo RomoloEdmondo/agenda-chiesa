@@ -3653,8 +3653,8 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .sg-dropdown-option:hover,.sg-dropdown-option:focus-visible { background:var(--soft); }
 .sg-dropdown-option[aria-pressed=true] { background:var(--soft); color:var(--green); font-weight:750; }
 .sg-dropdown-option[aria-pressed=true]::after { content:'✓'; flex:none; font-weight:800; }
-.sg-clear-filters { display:grid; place-items:center; flex:none; width:42px; height:42px; border:1px solid var(--sg-border); border-radius:12px; background:var(--paper); color:var(--muted); }
-.sg-clear-filters:hover { background:var(--soft); color:var(--green); }
+.sg-clear-filters { display:grid; place-items:center; flex:none; width:42px; height:42px; border:1px solid #f1c4c9; border-radius:12px; background:#fff0f1; color:#aa333e; }
+.sg-clear-filters:hover,.sg-clear-filters:focus-visible { background:#fbe0e3; border-color:#e5a5ad; color:#8d2632; }
 .sg-clear-filters .action-icon { width:18px; height:18px; }
 .sg-age { font-weight:500; color:var(--sg-muted); font-size:.78rem; white-space:nowrap; }
 #services-summary { margin:16px 0 0; }
@@ -3673,4 +3673,34 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   .sg-view-switch button { padding:6px 8px; font-size:.8rem; gap:4px; }
   #sg-directory .sg-dropdown { flex:1 1 125px; }
   .sg-dropdown-menu { width:100%; min-width:min(210px,calc(100vw - 44px)); }
+}
+
+/* Compact desktop navigation, with an upward-opening account menu. */
+@media screen and (min-width:761px) and (hover:hover), screen and (min-width:761px) and (pointer:fine), screen and (min-width:1101px) {
+  .desktop-sidebar { gap:19px; padding:20px 12px 14px; }
+  .sidebar-brand { padding:3px 5px 16px; }
+  .sidebar-nav { gap:4px; }
+  .desktop-sidebar .sidebar-link { min-height:39px; padding-block:4px; }
+  .sidebar-divider { margin-block:7px; }
+  .sidebar-admin { margin-top:7px; padding-top:8px; }
+  .sidebar-subnav { gap:2px; margin-block:4px 2px; }
+  .desktop-sidebar .sidebar-subnav .sidebar-link { min-height:34px; padding-block:4px; }
+  .sidebar-account { position:relative; flex:none; padding-top:12px; }
+  .sidebar-profile { padding:8px; }
+  .sidebar-profile-actions {
+    position:absolute; z-index:2; inset-inline:0; bottom:calc(100% + 5px);
+    margin:0; padding:5px; gap:2px; border:1px solid #7998ce45; border-radius:12px;
+    background:linear-gradient(145deg,#243b63,#1b2f52); box-shadow:0 6px 20px #07132c66;
+  }
+  .desktop-sidebar .sidebar-profile-actions .sidebar-link { min-height:33px; padding-block:4px; }
+  @media(max-height:790px) {
+    .desktop-sidebar { gap:13px; padding-block:15px 11px; }
+    .sidebar-brand { padding-bottom:11px; }
+    .sidebar-nav { gap:3px; }
+    .desktop-sidebar .sidebar-link { min-height:36px; padding-block:3px; }
+    .sidebar-divider { margin-block:5px; }
+    .sidebar-admin { margin-top:5px; padding-top:6px; }
+    .desktop-sidebar .sidebar-subnav .sidebar-link { min-height:31px; padding-block:3px; }
+    .sidebar-account { padding-top:9px; }
+  }
 }
