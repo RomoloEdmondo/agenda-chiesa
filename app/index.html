@@ -204,7 +204,9 @@
                 <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
                 <input id="sg-find-member" type="search" placeholder="Cerca per nome o cognome">
               </label>
-              <label class="sg-group-filter"><span class="services-sr-only">Filtra per gruppo</span><select id="sg-filter-group"><option value="">Tutti i gruppi</option><option value="unassigned">Senza gruppo</option></select></label>
+              <div class="sg-dropdown sg-group-filter"><select id="sg-filter-group" aria-label="Filtra per gruppo" hidden><option value="">Tutti i gruppi</option><option value="unassigned">Senza gruppo</option></select><details id="sg-filter-group-dropdown"><summary aria-label="Filtra per gruppo"><span class="sg-dropdown-value">Tutti i gruppi</span><svg class="action-icon sg-dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sg-dropdown-menu" role="group" aria-label="Filtra per gruppo"></div></details></div>
+              <div class="sg-dropdown sg-sort-filter"><select id="sg-sort-members" aria-label="Ordina membri" hidden><option value="last-asc">Cognome (A–Z)</option><option value="last-desc">Cognome (Z–A)</option><option value="first-asc">Nome (A–Z)</option><option value="first-desc">Nome (Z–A)</option><option value="groups-desc">Più incarichi</option><option value="groups-asc">Meno incarichi</option><option value="age-desc">Età: più anziani</option><option value="age-asc">Età: più giovani</option></select><details id="sg-sort-members-dropdown"><summary aria-label="Ordina membri"><span class="sg-dropdown-value">Cognome (A–Z)</span><svg class="action-icon sg-dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sg-dropdown-menu" role="group" aria-label="Ordina membri"></div></details></div>
+              <button class="sg-clear-filters" type="button" id="sg-clear-filters" aria-label="Rimuovi ricerca e filtro" title="Rimuovi ricerca e filtro" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
               <p id="sg-search-count" class="sg-count" aria-live="polite"></p>
             </div>
             <div id="sg-members" class="sg-member-list"></div>
@@ -291,10 +293,10 @@
       </div>
       <button type="button" class="plain square" id="services-mail-result-close" aria-label="Chiudi riepilogo invio">×</button>
     </div>
+    <p id="services-summary"></p>
     <div class="services-layout">
       <section aria-labelledby="services-period">
         <h2 id="services-period" class="services-sr-only"></h2>
-        <p id="services-summary"></p>
         <div id="services-events" class="services-events"></div>
       </section>
       <aside class="services-sidebar" aria-label="Persone">

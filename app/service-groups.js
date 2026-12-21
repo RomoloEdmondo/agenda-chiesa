@@ -1,6 +1,7 @@
 import {markDialogFormClean} from './dialog-scroll-lock.js';
 import {jsonApi} from './session.js';
 import {palette} from './event-types.js';
+import {notice} from './toast.js';
 
 const groupColor=value=>Object.hasOwn(palette,value) ? value : 'gray';
 
@@ -63,7 +64,7 @@ function moveGroup(group,direction) {
   const button=card?.querySelector(direction<0 ? '.sg-order-prev' : '.sg-order-next');
   const alternate=card?.querySelector(direction<0 ? '.sg-order-next' : '.sg-order-prev');
   (button?.disabled ? alternate : button)?.focus({preventScroll:true});
-  byId('sg-status').textContent=message;
+  notice(message);
 }
 
 function orderButtons(group,index) {
@@ -202,6 +203,90 @@ function renderGroups() {
   if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
 }
 
+// Native select remains the state source; the custom disclosure gives the menu
+// consistent spacing, keyboard access and rounded styling on every platform.
+const directoryDropdowns=['sg-filter-group','sg-sort-members'];
+function syncDirectoryDropdown(id) {
+  const select=byId(id),details=byId(id+'-dropdown'),summary=details.querySelector('summary'),menu=details.querySelector('.sg-dropdown-menu');
+  const current=select.selectedOptions[0];
+  summary.querySelector('.sg-dropdown-value').textContent=current?.textContent||'';
+  summary.setAttribute('aria-label',select.getAttribute('aria-label')+': '+(current?.textContent||''));
+  const options=[...select.options];
+  const signature=JSON.stringify(options.map(option=>[option.value,option.textContent]));
+  if(menu.dataset.signature!==signature){
+    menu.dataset.signature=signature;
+    menu.replaceChildren(...options.map(option=>{
+      const button=element('button',option.textContent,'sg-dropdown-option');
+      button.type='button';
+      button.dataset.value=option.value;
+      button.onclick=()=>{
+        select.value=option.value;
+        details.open=false;
+        summary.focus({preventScroll:true});
+        renderMembers();
+      };
+      return button;
+    }));
+  }
+  for(const button of menu.children)button.setAttribute('aria-pressed',String(button.dataset.value===select.value));
+}
+function bindDirectoryDropdowns(){
+  for(const id of directoryDropdowns){
+    const details=byId(id+'-dropdown'),summary=details.querySelector('summary');
+    details.addEventListener('toggle',()=>{
+      if(details.open)for(const other of directoryDropdowns)if(other!==id)byId(other+'-dropdown').open=false;
+    });
+    details.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&details.open){event.preventDefault();details.open=false;summary.focus();return;}
+      if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      details.open=true;
+      const options=[...details.querySelectorAll('.sg-dropdown-option')];
+      const index=options.indexOf(document.activeElement);
+      const next=event.key==='Home'?0:event.key==='End'?options.length-1:event.key==='ArrowDown'?(index+1)%options.length:index<0?options.length-1:(index-1+options.length)%options.length;
+      options[next]?.focus();
+    });
+  }
+  document.addEventListener('pointerdown',event=>{
+    for(const id of directoryDropdowns){
+      const details=byId(id+'-dropdown');
+      if(!details.contains(event.target))details.open=false;
+    }
+  });
+  document.addEventListener('focusin',event=>{
+    for(const id of directoryDropdowns){
+      const details=byId(id+'-dropdown');
+      if(!details.contains(event.target))details.open=false;
+    }
+  });
+}
+function memberAge(birthDate){
+  if(!birthDate)return null;
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
+  const year=Number(today.slice(0,4))-Number(birthDate.slice(0,4));
+  return year-(today.slice(5)<birthDate.slice(5)?1:0);
+}
+function sortedMembers(people,order){
+  const byLast=(a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName);
+  const byFirst=(a,b)=>sortText(a.firstName,b.firstName)||sortText(a.lastName,b.lastName);
+  const counts=new Map();
+  for(const group of groups)for(const {memberId} of group.members)counts.set(memberId,(counts.get(memberId)||0)+1);
+  const count=person=>counts.get(person.id)||0;
+  const byBirth=(a,b,youngest)=>{
+    if(!a.birthDate||!b.birthDate)return Number(!a.birthDate)-Number(!b.birthDate);
+    return youngest?b.birthDate.localeCompare(a.birthDate):a.birthDate.localeCompare(b.birthDate);
+  };
+  const comparators={
+    'last-asc':byLast,'last-desc':(a,b)=>-byLast(a,b),
+    'first-asc':byFirst,'first-desc':(a,b)=>-byFirst(a,b),
+    'groups-desc':(a,b)=>count(b)-count(a)||byLast(a,b),
+    'groups-asc':(a,b)=>count(a)-count(b)||byLast(a,b),
+    'age-desc':(a,b)=>byBirth(a,b,false)||byLast(a,b),
+    'age-asc':(a,b)=>byBirth(a,b,true)||byLast(a,b)
+  };
+  return [...people].sort(comparators[order]||byLast);
+}
+
 function renderMembers() {
   const target=byId('sg-members');
   const query=byId('sg-find-member').value;
@@ -211,19 +296,23 @@ function renderMembers() {
     ...[...groups].sort((a,b)=>sortText(a.name,b.name)).map(group=>new Option(group.name,group.id)));
   filter.value=[...filter.options].some(option=>option.value===activeGroup)?activeGroup:'';
   const memberIds=new Set((filter.value==='unassigned'?groups:groups.filter(group=>group.id===filter.value)).flatMap(group=>group.members.map(member=>member.memberId)));
-  const found=members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query) &&
-    (!filter.value || (filter.value==='unassigned'?!memberIds.has(person.id):memberIds.has(person.id))));
+  const order=byId('sg-sort-members').value;
+  const found=sortedMembers(members.filter(person=>matches(fullName(person)+' '+person.lastName+' '+person.firstName,query) &&
+    (!filter.value || (filter.value==='unassigned'?!memberIds.has(person.id):memberIds.has(person.id)))),order);
+  for(const id of directoryDropdowns)syncDirectoryDropdown(id);
+  byId('sg-clear-filters').hidden=!(query.trim()||filter.value);
   const counter=byId('sg-member-count');
   counter.textContent=String(members.length);
   counter.hidden=false;
   counter.setAttribute('aria-label',personCount(members.length)+' in totale');
-  byId('sg-search-count').textContent=(query.trim() || filter.value ? found.length+' di '+members.length+' membri' : personCount(members.length))+' · ordine per cognome';
+  byId('sg-search-count').textContent=(query.trim() || filter.value ? found.length+' di '+members.length+' membri' : personCount(members.length))+' · '+byId('sg-sort-members').selectedOptions[0].textContent;
   target.replaceChildren(...found.map(person=>{
     const row=element('article','','sg-member-row');
     row.dataset.memberId=person.id;
     const details=element('div','','sg-member-main');
     const name=element('span','','sg-name');
     name.append(element('strong',person.lastName),document.createTextNode(' '+person.firstName));
+    if(order.startsWith('age-')){const age=memberAge(person.birthDate);name.append(element('small',age===null?' · Età non indicata':' · '+age+' anni','sg-age'));}
     details.append(name,membershipChips(person.id));
     row.append(details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
     return row;
@@ -344,7 +433,7 @@ function showSavedMember(member,creating) {
   }
   renderMembers();
   renderGroups();
-  byId('sg-status').textContent=creating ? 'Membro aggiunto.' : 'Membro aggiornato.';
+  notice(creating ? 'Membro aggiunto.' : 'Membro aggiornato.');
   if (creating) {
     const row=byId('sg-members').querySelector('[data-member-id="'+CSS.escape(member.id)+'"]');
     if (row) {
@@ -394,6 +483,11 @@ function bindControls() {
   byId('sg-new').onclick=()=>view==='groups' ? openGroup() : openMember();
   byId('sg-find-member').oninput=renderMembers;
   byId('sg-filter-group').onchange=renderMembers;
+  byId('sg-sort-members').onchange=renderMembers;
+  byId('sg-clear-filters').onclick=()=>{
+    byId('sg-find-member').value='';byId('sg-filter-group').value='';renderMembers();byId('sg-find-member').focus();
+  };
+  bindDirectoryDropdowns();
   byId('sg-find-roster').oninput=renderRoster;
   for (const [color,label] of Object.entries(palette)) {
     const option=element('label','','sg-color-option');
@@ -460,7 +554,8 @@ export async function loadServiceGroups(message='',next=view) {
     renderMembers();
     setView(view);
     byId('sg-new').disabled=false;
-    status.textContent=message;
-  } catch (error) { status.textContent=error.message; }
+    status.textContent='';
+    if(message)notice(message);
+  } catch (error) { status.textContent='';notice(error.message,'error'); }
   finally { loading=false; }
 }
