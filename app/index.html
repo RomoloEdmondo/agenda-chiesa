@@ -144,10 +144,16 @@
   </section>
   <section id="agenda" class="agenda">
     <article class="panel calendar">
-      <div class="panel-head"><div><p class="eyebrow">PROGRAMMA</p><h2>Calendario</h2></div>
-        <div class="calendar-period"><label>Mese<select id="calendar-month"></select></label><form id="year-form"><label>Anno<input id="calendar-year" type="number" min="1" max="9999" step="1" required></label><button class="plain">Vai</button></form></div>
+      <div class="panel-head calendar-heading"><div><p class="eyebrow">PROGRAMMA</p><h2>Calendario</h2></div><button class="primary" id="new-event" type="button"><span aria-hidden="true">＋</span> Nuovo evento</button></div>
+      <div class="monthbar calendar-monthbar">
+        <h3 id="month-title" class="services-sr-only" aria-live="polite"></h3>
+        <div class="calendar-month-nav" role="group" aria-label="Navigazione del calendario">
+          <span class="calendar-month-icon" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span>
+          <div class="calendar-month-group" role="group" aria-label="Periodo del calendario"><select id="calendar-month" aria-label="Mese"></select><form id="year-form"><input id="calendar-year" type="number" min="1" max="9999" step="1" required aria-label="Anno" title="Modifica anno e premi Invio"></form></div>
+          <div class="month-controls"><button type="button" class="square" id="prev" aria-label="Mese precedente"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" class="square" id="next" aria-label="Mese successivo"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+          <button type="button" id="today" class="plain">Oggi</button>
+        </div>
       </div>
-      <div class="monthbar"><div class="month-heading"><h3 id="month-title"></h3><button class="primary" id="new-event"><span aria-hidden="true">＋</span> Nuovo evento</button></div><div class="month-controls"><button id="today" class="plain">Oggi</button><button class="square" id="prev" aria-label="Mese precedente">‹</button><button class="square" id="next" aria-label="Mese successivo">›</button></div></div>
       <div class="weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
       <div id="days" class="days" aria-labelledby="month-title"></div>
       <div id="month-events"></div>

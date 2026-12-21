@@ -13,17 +13,11 @@ const agendaNav = document.querySelector('.agenda-nav');
 const headerActions = document.querySelector('.top-inner .account-actions');
 const mobileNavigation = window.matchMedia('(max-width: 760px), (max-width: 1100px) and (hover: none) and (pointer: coarse)');
 
-const newEventButton = $('new-event');
-const calendarHeader = document.querySelector('.calendar .panel-head');
-const monthHeading = document.querySelector('.month-heading');
-
 function placeAgendaNavigation() {
   if (mobileNavigation.matches) {
     $('protected-app').append(agendaNav);
-    calendarHeader.append(newEventButton);
   } else {
     headerActions.before(agendaNav);
-    monthHeading.append(newEventButton);
   }
 }
 
@@ -1742,14 +1736,18 @@ function navigateMonth(next) {
 
 $('calendar-month').innerHTML = Array.from({length:12},(_,index)=>{
   const value = String(index+1).padStart(2,'0');
-  return option(value,format('2026-'+value+'-01',{month:'long'}));
+  const label=format('2026-'+value+'-01',{month:'long'});
+  return option(value,label.charAt(0).toUpperCase()+label.slice(1));
 }).join('');
 $('calendar-month').onchange = () => navigateMonth(month.slice(0,4)+'-'+$('calendar-month').value);
-$('year-form').onsubmit = event => {
-  event.preventDefault();
-  const year = String(Number($('calendar-year').value)).padStart(4,'0');
-  if (isYear(year)) navigateMonth(year+'-'+$('calendar-month').value);
-};
+function applyCalendarYear() {
+  const input=$('calendar-year'),year=String(Number(input.value)).padStart(4,'0');
+  if(isYear(year)&&input.validity.valid) {
+    if(year!==month.slice(0,4))navigateMonth(year+'-'+$('calendar-month').value);
+  } else input.value=Number(month.slice(0,4));
+}
+$('year-form').onsubmit=event=>{event.preventDefault();applyCalendarYear();};
+$('calendar-year').onchange=applyCalendarYear;
 fillTypes();
 for (const id of ['type-filter','period-filter','from','to','recurring-filter']) $(id).onchange = () => {
   listPage = 1;
