@@ -115,6 +115,7 @@ function renderCalendar(list) {
   $('month-title').textContent = format(month+'-01',{month:'long',year:'numeric'});
   $('calendar-year').value = Number(month.slice(0,4));
   $('calendar-month').value = month.slice(5);
+  syncCalendarMonthPicker();
   $('prev').disabled = month === '0001-01';
   $('next').disabled = month === '9999-12';
   const length = Math.ceil((count+blanks)/7)*7;
@@ -1740,6 +1741,42 @@ $('calendar-month').innerHTML = Array.from({length:12},(_,index)=>{
   return option(value,label.charAt(0).toUpperCase()+label.slice(1));
 }).join('');
 $('calendar-month').onchange = () => navigateMonth(month.slice(0,4)+'-'+$('calendar-month').value);
+function syncCalendarMonthPicker() {
+  const select=$('calendar-month'),selected=select.selectedOptions[0];
+  $('calendar-month-label').textContent=selected?.textContent||'';
+  $('calendar-month-trigger').setAttribute('aria-label','Mese: '+(selected?.textContent||'')+'. Scegli mese');
+  for(const button of $('calendar-month-options').children)button.setAttribute('aria-pressed',String(button.dataset.value===select.value));
+}
+function initCalendarMonthPicker() {
+  const select=$('calendar-month'),picker=$('calendar-month-picker'),trigger=$('calendar-month-trigger'),menu=$('calendar-month-options');
+  for(const option of select.options){
+    const button=document.createElement('button');
+    button.type='button';button.className='calendar-month-option';button.dataset.value=option.value;button.textContent=option.textContent;
+    button.onclick=()=>{
+      select.value=option.value;
+      picker.open=false;
+      navigateMonth(month.slice(0,4)+'-'+option.value);
+      trigger.focus({preventScroll:true});
+    };
+    menu.append(button);
+  }
+  picker.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&picker.open){event.preventDefault();picker.open=false;trigger.focus();return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    picker.open=true;
+    const buttons=[...menu.children],index=buttons.indexOf(document.activeElement);
+    const chosen=buttons.findIndex(button=>button.dataset.value===select.value);
+    const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:index<0?chosen:event.key==='ArrowDown'?(index+1)%buttons.length:(index-1+buttons.length)%buttons.length;
+    buttons[Math.max(0,next)]?.focus();
+  });
+  document.addEventListener('pointerdown',event=>{if(picker.open&&!picker.contains(event.target))picker.open=false;});
+  document.addEventListener('focusin',event=>{if(picker.open&&!picker.contains(event.target))picker.open=false;});
+  select.value=month.slice(5);
+  syncCalendarMonthPicker();
+}
+initCalendarMonthPicker();
+
 function applyCalendarYear() {
   const input=$('calendar-year'),year=String(Number(input.value)).padStart(4,'0');
   if(isYear(year)&&input.validity.valid) {
