@@ -3889,3 +3889,48 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 @media (max-width:760px) {
   .sg-card .sg-card-actions .sg-group-mail,.sg-mail-dialog .sg-form-actions button { min-height:44px; min-width:44px; }
 }
+
+/* Keep the browser file picker accessible and use the Agenda's own visible control. */
+.file-picker {
+  position:relative;
+  display:inline-flex;
+  justify-self:start;
+  width:fit-content;
+  max-width:100%;
+  border-radius:11px;
+}
+.file-picker > input[type="file"] {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:0;
+  opacity:0;
+  cursor:pointer;
+}
+.file-picker-action {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  padding:8px 13px;
+  border:1px solid var(--line);
+  border-radius:inherit;
+  background:var(--soft);
+  color:var(--green);
+  font-size:.88rem;
+  font-weight:700;
+  line-height:1.2;
+}
+.file-picker-action .action-icon { width:17px; height:17px; flex:none; }
+.file-picker:has(input:enabled):hover .file-picker-action {
+  background:color-mix(in srgb,var(--soft),var(--green) 8%);
+  border-color:color-mix(in srgb,var(--line),var(--green) 26%);
+}
+.file-picker:has(input:focus-visible) { outline:2px solid #216c98; outline-offset:3px; }
+.file-picker:has(input:disabled) .file-picker-action { opacity:.55; }
+.file-picker > input:disabled { cursor:default; }
+#sg-mail-send .action-icon { flex:none; width:17px; height:17px; }
+#sg-mail-send[data-mail-action="send"] .sg-mail-icon-refresh,
+#sg-mail-send[data-mail-action="refresh"] .sg-mail-icon-send { display:none; }

@@ -181,7 +181,7 @@
     <form id="es-form">
       <header class="dialog-head"><h2 id="es-editor-title">Nuovo relatore</h2><button class="square" id="es-close" type="button" aria-label="Chiudi">×</button></header>
       <div class="es-editor-body">
-        <div class="es-photo-editor"><div class="es-avatar" id="es-preview" aria-hidden="true">?</div><div><label>Foto<input id="es-photo" type="file" accept="image/*"></label><small class="muted">La foto viene ridimensionata automaticamente.</small><button class="plain" id="es-remove-photo" type="button" hidden>Rimuovi foto</button></div></div>
+        <div class="es-photo-editor"><div class="es-avatar" id="es-preview" aria-hidden="true">?</div><div><label>Foto<span class="file-picker"><input id="es-photo" type="file" accept="image/*"><span class="file-picker-action" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Scegli foto</span></span></span></label><small class="muted">La foto viene ridimensionata automaticamente.</small><button class="plain" id="es-remove-photo" type="button" hidden>Rimuovi foto</button></div></div>
         <div class="fields es-fields"><label>Nome e cognome<input name="name" required maxlength="150" autocomplete="off"></label><label>Città / provenienza<input name="city" maxlength="150"></label><label>Email<input name="email" type="email" maxlength="254"></label><label>Telefono<input name="phone" type="tel" maxlength="80"></label><label class="wide">Note (facoltative)<textarea name="notes" rows="3" maxlength="2000" placeholder="Temi, contatti, disponibilità…"></textarea></label></div>
         <div class="es-visits-head"><h3>Storico visite</h3><button class="plain" id="es-add-visit" type="button">＋ Aggiungi visita</button></div><div id="es-visits"></div>
         <p id="es-form-status" role="status" class="es-form-status"></p>
@@ -257,14 +257,14 @@
       </dialog>
       <dialog id="sg-mail-dialog" class="sg-modal sg-mail-dialog" aria-labelledby="sg-mail-heading">
         <div class="dialog-head">
-          <h2 id="sg-mail-heading">Scrivi al gruppo</h2>
+          <div class="dialog-heading"><span class="dialog-heading-symbol"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><h2 id="sg-mail-heading">Scrivi al gruppo</h2></div>
           <button type="button" class="square" id="sg-mail-close" aria-label="Chiudi">×</button>
         </div>
         <form id="sg-mail-form" class="account-content sg-form">
           <p id="sg-mail-group" class="muted"></p>
           <label>Oggetto <input required name="subject" maxlength="200"></label>
           <label>Messaggio <textarea required name="body" rows="5" maxlength="6000"></textarea></label>
-          <label>Allegati <input id="sg-mail-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx" aria-describedby="sg-mail-file-hint"></label>
+          <label>Allegati <span class="file-picker"><input id="sg-mail-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx" aria-describedby="sg-mail-file-hint"><span class="file-picker-action" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l9.1-9.1a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.4-8.4"/></svg><span>Scegli file</span></span></span></label>
           <p id="sg-mail-file-hint" class="muted">Fino a 5 file, 1 MB in totale.</p>
           <ul id="sg-mail-file-list" class="sg-mail-files" aria-label="File allegati" hidden></ul>
           <section id="sg-mail-preview" class="sg-mail-preview" aria-label="Riepilogo destinatari" hidden>
@@ -272,7 +272,7 @@
             <div id="sg-mail-excluded-wrap" hidden><h3>Esclusi dall’invio</h3><ul id="sg-mail-excluded"></ul></div>
           </section>
           <p id="sg-mail-status" role="status" aria-live="polite"></p>
-          <div class="sg-form-actions"><button type="button" class="plain" id="sg-mail-cancel">Chiudi</button><button type="submit" class="primary" id="sg-mail-send" disabled>Invia al gruppo</button></div>
+          <div class="sg-form-actions"><button type="button" class="plain" id="sg-mail-cancel">Chiudi</button><button type="submit" class="primary action-with-icon" id="sg-mail-send" data-mail-action="send" disabled><svg class="action-icon sg-mail-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg><svg class="action-icon sg-mail-icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4.2-3a8 8 0 0 1 13.3-3L20 9M4 15l1.9 3a8 8 0 0 0 13.3-3"/></svg><span id="sg-mail-send-label">Invia al gruppo</span></button></div>
         </form>
       </dialog>
       <dialog id="sg-group-details" class="sg-modal" aria-labelledby="sg-details-heading">

@@ -1004,7 +1004,7 @@ function renderEditor(editing) {
   const place = isChurchPlace(active.place) ? churchPlace : active.place;
   const attachments = '<section id="event-attachments" aria-label="Allegati">'+
     (isNewEvent ? '<p class="muted">Salva l’evento per aggiungere allegati.</p>'
-      : readOnly ? '' : '<label>Carica allegato · max 5 MB<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.md"></label>')+
+      : readOnly ? '' : '<label>Carica allegato · max 5 MB<span class="file-picker"><input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.md"><span class="file-picker-action" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l9.1-9.1a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.4-8.4"/></svg><span>Scegli file</span></span></span></label>')+
     '<p class="muted" role="status"></p><ul></ul></section>';
   $('edit-event').hidden = !readOnly || !canSave;
   const editorLabel = $('editor-label');

@@ -530,7 +530,8 @@ function setMailState(draft) {
   byId('sg-mail-close').disabled=draft.busy;
   byId('sg-mail-cancel').disabled=draft.busy;
   byId('sg-mail-send').disabled=draft.busy || !draft.preview?.recipientCount;
-  byId('sg-mail-send').textContent=draft.batch?'Aggiorna stato':draft.retryPayload?'Verifica o riprova':'Invia al gruppo';
+  byId('sg-mail-send').dataset.mailAction=draft.batch || draft.retryPayload ? 'refresh' : 'send';
+  byId('sg-mail-send-label').textContent=draft.batch?'Aggiorna stato':draft.retryPayload?'Verifica o riprova':'Invia al gruppo';
   renderMailFiles(draft);
 }
 async function loadMailRecipients(draft) {
