@@ -247,11 +247,32 @@
             <p id="sg-member-duplicate" class="sg-field-message" role="status" aria-live="polite" hidden></p>
             <label class="sg-email-field"><span class="sg-field-label"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Email <small>Facoltativa</small></span><input name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="nome@esempio.it" aria-describedby="sg-email-check"></label>
             <p id="sg-email-check" class="sg-field-message" role="status" aria-live="polite" hidden></p>
+            <label>Account Agenda collegato <select name="accountEmail"></select><small>L’account determina l’accesso ai gruppi. Le email arrivano all’indirizzo sopra.</small></label>
             <label><span class="sg-field-label"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Data di nascita <small>Facoltativa</small></span><input name="birthDate" type="date" autocomplete="bday"></label>
           </div>
           <div id="sg-member-editor-groups"></div>
           <p class="sg-error" role="alert"></p>
           <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva membro</button></div>
+        </form>
+      </dialog>
+      <dialog id="sg-mail-dialog" class="sg-modal sg-mail-dialog" aria-labelledby="sg-mail-heading">
+        <div class="dialog-head">
+          <h2 id="sg-mail-heading">Scrivi al gruppo</h2>
+          <button type="button" class="square" id="sg-mail-close" aria-label="Chiudi">×</button>
+        </div>
+        <form id="sg-mail-form" class="account-content sg-form">
+          <p id="sg-mail-group" class="muted"></p>
+          <label>Oggetto <input required name="subject" maxlength="200"></label>
+          <label>Messaggio <textarea required name="body" rows="5" maxlength="6000"></textarea></label>
+          <label>Allegati <input id="sg-mail-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx" aria-describedby="sg-mail-file-hint"></label>
+          <p id="sg-mail-file-hint" class="muted">Fino a 5 file, 1 MB in totale.</p>
+          <ul id="sg-mail-file-list" class="sg-mail-files" aria-label="File allegati" hidden></ul>
+          <section id="sg-mail-preview" class="sg-mail-preview" aria-label="Riepilogo destinatari" hidden>
+            <div><h3 id="sg-mail-recipient-count"></h3><ul id="sg-mail-recipients"></ul></div>
+            <div id="sg-mail-excluded-wrap" hidden><h3>Esclusi dall’invio</h3><ul id="sg-mail-excluded"></ul></div>
+          </section>
+          <p id="sg-mail-status" role="status" aria-live="polite"></p>
+          <div class="sg-form-actions"><button type="button" class="plain" id="sg-mail-cancel">Chiudi</button><button type="submit" class="primary" id="sg-mail-send" disabled>Invia al gruppo</button></div>
         </form>
       </dialog>
       <dialog id="sg-group-details" class="sg-modal" aria-labelledby="sg-details-heading">

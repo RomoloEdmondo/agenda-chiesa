@@ -3872,3 +3872,20 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
     transform:rotate(180deg);
   }
 }
+
+/* Compose a message to the selected service group. */
+.sg-card .sg-card-actions .sg-group-mail { width:32px; min-width:32px; height:32px; min-height:32px; }
+.sg-mail-card-action { align-self:center; min-height:44px; margin:4px 8px; }
+#sg-mail-dialog { width:min(660px,calc(100% - 24px)); }
+.sg-mail-dialog .sg-form { padding-top:14px; }
+.sg-mail-preview { display:grid; gap:12px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--soft); }
+.sg-mail-preview h3 { font-size:.9rem; }
+.sg-mail-preview ul { margin:5px 0 0; padding-inline-start:20px; max-height:130px; overflow:auto; overflow-wrap:anywhere; }
+#sg-mail-excluded-wrap { color:#82424a; }
+.sg-mail-files { list-style:none; margin:0; padding:0; }
+.sg-mail-files li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-inline:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.sg-mail-files button { min-width:36px; min-height:36px; }
+#sg-mail-status:empty { display:none; }
+@media (max-width:760px) {
+  .sg-card .sg-card-actions .sg-group-mail,.sg-mail-dialog .sg-form-actions button { min-height:44px; min-width:44px; }
+}

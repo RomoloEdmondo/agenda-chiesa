@@ -179,7 +179,7 @@ let servicesNavigation;
 
 function initDesktopSidebar(user) {
   const admin = user.role==='admin';
-  $('sidebar-groups-link').hidden = !admin;
+  $('sidebar-groups-link').hidden = false;
   $('sidebar-members-link').hidden = !admin;
   $('sidebar-admin').hidden = !admin;
   $('sidebar-passkeys').hidden = !passkeysSupported;
@@ -250,7 +250,7 @@ function updateNavigation(page, groupView) {
 }
 
 function canAccess(page) {
-  return !['groups','admin'].includes(page) || signedInUser.role==='admin';
+  return page!=='admin' || signedInUser.role==='admin';
 }
 
 function navigate(url, {historyMode='push'}={}) {
@@ -295,7 +295,7 @@ function navigate(url, {historyMode='push'}={}) {
   $('external-speakers-page').hidden = page!=='external-speakers';
   $('groups-page').hidden = page!=='groups';
   $('admin-workspace').hidden = page!=='admin';
-  const groupView=currentRoute.searchParams.get('vista')==='membri' ? 'members' : 'groups';
+  const groupView=signedInUser.role==='admin' && currentRoute.searchParams.get('vista')==='membri' ? 'members' : 'groups';
   updateNavigation(page,groupView);
   document.title = ({agenda:'Agenda','external-speakers':'Relatori esterni',services:'Programma servizi',groups:groupView==='members'?'Membri di chiesa':'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
   if (page==='agenda') {
@@ -323,7 +323,7 @@ function navigate(url, {historyMode='push'}={}) {
       $('sg-status').textContent = 'Caricamento…';
       import('./service-groups.js').then(module=>{
         groupsModule = module;
-        if (currentPage==='groups') module.loadServiceGroups('',currentRoute.searchParams.get('vista')==='membri'?'members':'groups');
+        if (currentPage==='groups') module.loadServiceGroups('',signedInUser.role==='admin' && currentRoute.searchParams.get('vista')==='membri'?'members':'groups');
       }).catch(error=>notice(error.message,'error'));
     }
   } else {
@@ -358,7 +358,7 @@ function bindNavigation() {
 async function openAgenda(user) {
   signedInUser = user;
   $('admin-menu').hidden = user.role!=='admin';
-  $('service-groups-link').hidden = user.role!=='admin';
+  $('service-groups-link').hidden = false;
   $('service-members-link').hidden = user.role!=='admin';
   $('manage-passkeys').hidden = !passkeysSupported;
   $('account-name').textContent = user.email.split('@')[0];

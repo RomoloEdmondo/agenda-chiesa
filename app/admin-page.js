@@ -27,6 +27,7 @@ export const activityLabels = {
   'user.disable':'Account disattivato',
   'user.role':'Permessi modificati',
   'mail.request':'Invio email richiesto',
+  'mail.group.request':'Invio al gruppo richiesto',
   'mail.schedule':'Email programmata',
   'mail.cancel':'Invio email annullato',
   'mail.sent':'Email inviata',

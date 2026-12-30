@@ -1,5 +1,5 @@
 import {markDialogFormClean} from './dialog-scroll-lock.js';
-import {jsonApi} from './session.js';
+import {isAdmin, jsonApi} from './session.js';
 import {palette} from './event-types.js';
 import {notice} from './toast.js';
 
@@ -16,6 +16,7 @@ const matches=(value,query)=>value.toLocaleLowerCase('it').includes(query.trim()
 const icons={
   previous:'<path d="m15 6-6 6 6 6"/>',
   next:'<path d="m9 6 6 6-6 6"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   edit:'<path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>'
 };
@@ -37,7 +38,7 @@ function iconButton(kind,label,action) {
   return button;
 }
 
-let groups=[], members=[], view='groups', ready=false, loading=false;
+let groups=[], members=[], accounts=[], view='groups', ready=false, loading=false;
 let editingGroup, editingMember, selected=new Map();
 const orderKey='agenda.serviceGroups.order';
 let preferredOrder=[];
@@ -163,7 +164,7 @@ function renderGroups() {
     card.dataset.color=groupColor(group.color);
     const head=element('header','','sg-card-head');
     const title=element('div','','sg-card-title');
-    const count=group.members.length;
+    const count=group.members?.length ?? group.memberCount;
     const countLabel=group.idealSize ? count+' / '+group.idealSize+' membri' : personCount(count);
     const meta=element('div','','sg-card-meta');
     meta.append(element('span',countLabel,'sg-count'));
@@ -176,10 +177,22 @@ function renderGroups() {
       meta.append(progress);
     }
     const actions=element('div','','sg-card-actions');
-    actions.append(groupInfoButton(group),iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
-    if (groups.length>1) actions.prepend(orderButtons(group,index));
+    const mail=iconButton('mail','Scrivi al gruppo · '+group.name,()=>openGroupMail(group));
+    mail.classList.add('sg-group-mail');
+    mail.setAttribute('aria-haspopup','dialog');
+    if(isAdmin()){
+      actions.append(mail);
+      actions.append(groupInfoButton(group),iconButton('edit','Modifica · '+group.name,()=>openGroup(group)));
+      if(groups.length>1) actions.prepend(orderButtons(group,index));
+    }
     head.append(title,actions);
     card.append(head);
+    if (!isAdmin()) {
+      const button=element('button','Scrivi al gruppo','plain sg-mail-card-action');
+      button.type='button';button.onclick=()=>openGroupMail(group);
+      card.append(button);
+      return card;
+    }
     if (!count) {
       card.append(element('p','Nessun membro assegnato.','sg-empty'));
       return card;
@@ -200,7 +213,7 @@ function renderGroups() {
     card.append(body);
     return card;
   }));
-  if (!groups.length) target.append(element('p','Nessun gruppo creato.','sg-empty'));
+  if (!groups.length) target.append(element('p',isAdmin()?'Nessun gruppo creato.':'Nessun gruppo associato al tuo account.','sg-empty'));
 }
 
 // Native select remains the state source; the custom disclosure gives the menu
@@ -322,7 +335,8 @@ function renderMembers() {
 
 function setView(next) {
   hideGroupInfo();
-  view=next;
+  view=isAdmin()?next:'groups';
+  byId('service-groups-panel').querySelector('.sg-toolbar').hidden=!isAdmin();
   byId('sg-title').textContent=view==='members'?'Membri di chiesa':'Gruppi Servizi';
   byId('sg-groups').hidden=view!=='groups';
   byId('sg-directory').hidden=view!=='members';
@@ -413,6 +427,11 @@ function openMember(person) {
   const form=byId('sg-member-form');
   form.reset();
   for (const field of ['firstName','lastName','email','birthDate']) form.elements[field].value=person?.[field] ?? '';
+  const account=form.elements.accountEmail;
+  account.replaceChildren(new Option('Nessun account collegato',''),...accounts
+    .filter(item=>(item.active && !item.memberId) || item.email===person?.accountEmail)
+    .map(item=>new Option(item.email+(item.active?'':' (disattivato)'),item.email)));
+  account.value=person?.accountEmail ?? '';
   form.elements.birthDate.max=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format();
   form.querySelector('.sg-delete').hidden=!person;
   form.querySelector('.sg-error').textContent='';
@@ -424,6 +443,10 @@ function openMember(person) {
 }
 
 function showSavedMember(member,creating) {
+  for(const account of accounts){
+    if(account.email===member.accountEmail)account.memberId=member.id;
+    else if(account.memberId===member.id)account.memberId=null;
+  }
   members=members.filter(person=>person.id!==member.id);
   members.push(member);
   members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
@@ -471,7 +494,149 @@ async function change(form,action,record,fields={}) {
   }
 }
 
+let mailDraft;
+const mailEndpoint='/api/group-mail';
+const mailQuery=(group,batch)=>mailEndpoint+'?'+new URLSearchParams(batch?{group,batch}:{group});
+
+function renderMailRecipients(preview) {
+  const valid=preview.members.filter(member=>!member.reason);
+  const excluded=preview.members.filter(member=>member.reason);
+  const count=preview.recipientCount;
+  byId('sg-mail-group').textContent=preview.name;
+  byId('sg-mail-recipient-count').textContent=count===1?'1 indirizzo destinatario':count+' indirizzi destinatari';
+  byId('sg-mail-recipients').replaceChildren(...valid.map(member=>element('li',member.name)));
+  byId('sg-mail-excluded-wrap').hidden=!excluded.length;
+  byId('sg-mail-excluded').replaceChildren(...excluded.map(member=>element('li',member.name+' · '+member.reason)));
+  byId('sg-mail-preview').hidden=false;
+}
+function renderMailFiles(draft) {
+  const list=byId('sg-mail-file-list');
+  list.hidden=!draft.files.length;
+  list.replaceChildren(...draft.files.map((file,index)=>{
+    const row=element('li');
+    const remove=element('button','×','plain');
+    remove.type='button';
+    remove.setAttribute('aria-label','Rimuovi '+file.name);
+    remove.disabled=draft.busy || Boolean(draft.retryPayload);
+    remove.onclick=()=>{draft.files.splice(index,1);renderMailFiles(draft);};
+    row.append(element('span',file.name),remove);
+    return row;
+  }));
+}
+function setMailState(draft) {
+  const form=byId('sg-mail-form');
+  const locked=draft.busy || Boolean(draft.batch || draft.retryPayload);
+  for(const field of [form.elements.subject,form.elements.body,byId('sg-mail-files')])field.disabled=locked;
+  byId('sg-mail-close').disabled=draft.busy;
+  byId('sg-mail-cancel').disabled=draft.busy;
+  byId('sg-mail-send').disabled=draft.busy || !draft.preview?.recipientCount;
+  byId('sg-mail-send').textContent=draft.batch?'Aggiorna stato':draft.retryPayload?'Verifica o riprova':'Invia al gruppo';
+  renderMailFiles(draft);
+}
+async function loadMailRecipients(draft) {
+  draft.preview=null;
+  byId('sg-mail-preview').hidden=true;
+  setMailState(draft);
+  try {
+    const preview=await jsonApi(mailQuery(draft.group.id));
+    if(mailDraft!==draft)return;
+    draft.preview=preview;
+    renderMailRecipients(preview);
+    byId('sg-mail-status').textContent=preview.recipientCount?'':'Non ci sono indirizzi validi in questo gruppo.';
+  } catch(error) {
+    if(mailDraft===draft)byId('sg-mail-status').textContent=error.message;
+  } finally {
+    if(mailDraft===draft)setMailState(draft);
+  }
+}
+function openGroupMail(group) {
+  const dialog=byId('sg-mail-dialog'),form=byId('sg-mail-form');
+  if(dialog.open)return;
+  form.reset();
+  const draft={group,files:[],id:crypto.randomUUID()};
+  mailDraft=draft;
+  byId('sg-mail-group').textContent=group.name;
+  byId('sg-mail-status').textContent='Caricamento destinatari…';
+  markDialogFormClean(form,()=>JSON.stringify([form.elements.subject.value,form.elements.body.value,draft.files.map(file=>[file.name,file.size,file.lastModified])]));
+  dialog.showModal();
+  form.elements.subject.focus();
+  loadMailRecipients(draft);
+}
+function encodeMailFile(file) {
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve({name:file.name,data:String(reader.result).split(',')[1]});
+    reader.onerror=()=>reject(new Error('Impossibile leggere '+file.name+'.'));
+    reader.readAsDataURL(file);
+  });
+}
+function showMailStatus(result) {
+  const states=result.statuses;
+  const labels=[['pending','in coda'],['sending','in invio'],['sent','inviate'],['failed','rifiutate'],['unknown','con esito da verificare'],['cancelled','annullate']];
+  byId('sg-mail-status').textContent=labels.filter(([state])=>states[state]).map(([state,label])=>states[state]+' '+label).join(' · ');
+}
+function bindGroupMail() {
+  const dialog=byId('sg-mail-dialog'),form=byId('sg-mail-form'),fileInput=byId('sg-mail-files'),status=byId('sg-mail-status');
+  const close=()=>{if(!mailDraft?.busy)dialog.close();};
+  byId('sg-mail-close').onclick=byId('sg-mail-cancel').onclick=close;
+  dialog.addEventListener('cancel',event=>{if(mailDraft?.busy)event.preventDefault();});
+  dialog.addEventListener('close',()=>{if(!dialog.open)mailDraft=null;});
+  fileInput.onchange=()=>{
+    const draft=mailDraft;
+    if(!draft || draft.busy)return;
+    const files=[...draft.files,...fileInput.files];
+    fileInput.value='';
+    if(files.length>5 || files.reduce((total,file)=>total+file.size,0)>1048576 ||
+        files.some(file=>!file.size || file.name.length>150 || !/\.(pdf|png|jpe?g|webp|txt|csv|docx|xlsx|pptx)$/i.test(file.name))){
+      status.textContent='Scegli al massimo 5 file PDF, immagini, documenti Office, TXT o CSV, per un totale di 1 MB.';
+      return;
+    }
+    draft.files=files;
+    status.textContent='';
+    renderMailFiles(draft);
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const draft=mailDraft;
+    if(!draft || draft.busy || !draft.preview?.recipientCount)return;
+    draft.busy=true;
+    setMailState(draft);
+    status.textContent=draft.batch?'Controllo dello stato…':'Registrazione dell’invio…';
+    try {
+      if(draft.batch){
+        showMailStatus(await jsonApi(mailQuery(draft.group.id,draft.batch)));
+        return;
+      }
+      draft.retryPayload??={
+        id:draft.id,groupId:draft.group.id,revision:draft.preview.revision,
+        subject:form.elements.subject.value,body:form.elements.body.value,
+        attachments:await Promise.all(draft.files.map(encodeMailFile))
+      };
+      const result=await jsonApi(mailEndpoint,draft.retryPayload);
+      draft.batch=result.id;
+      draft.retryPayload=null;
+      markDialogFormClean(form);
+      showMailStatus(result);
+    } catch (error) {
+      status.textContent=error.message;
+      if(error.status && !draft.batch){
+        draft.retryPayload=null;
+        if(error.status===409){
+          await loadMailRecipients(draft);
+          if(draft.preview?.recipientCount)status.textContent=error.message;
+        }
+      } else if(draft.retryPayload) {
+        status.textContent='Risposta non ricevuta. Usa «Verifica o riprova» per controllare lo stesso invio.';
+      }
+    } finally {
+      draft.busy=false;
+      setMailState(draft);
+    }
+  };
+}
+
 function bindControls() {
+  bindGroupMail();
   for (const button of byId('service-groups-panel').querySelectorAll('[data-sg-view]')) {
     button.onclick=()=>{
       const url=new URL(location.href);
@@ -545,13 +710,14 @@ export async function loadServiceGroups(message='',next=view) {
   status.textContent='Caricamento…';
   try {
     const result=await jsonApi(endpoint);
+    accounts=result.accounts ?? [];
     members=result.members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
     const ranks=new Map(preferredOrder.map((id,index)=>[id,index]));
     groups=result.groups.sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity)||sortText(a.name,b.name));
     if (!ready) bindControls();
     ready=true;
     renderGroups();
-    renderMembers();
+    if(isAdmin())renderMembers();
     setView(view);
     byId('sg-new').disabled=false;
     status.textContent='';
