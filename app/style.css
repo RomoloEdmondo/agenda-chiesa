@@ -3907,8 +3907,9 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   margin:0;
   padding:0;
   opacity:0;
-  cursor:pointer;
+  pointer-events:none;
 }
+.file-picker:has(input:enabled) { cursor:pointer; }
 .file-picker-action {
   display:inline-flex;
   align-items:center;
@@ -3930,7 +3931,6 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 }
 .file-picker:has(input:focus-visible) { outline:2px solid #216c98; outline-offset:3px; }
 .file-picker:has(input:disabled) .file-picker-action { opacity:.55; }
-.file-picker > input:disabled { cursor:default; }
 #sg-mail-send .action-icon { flex:none; width:17px; height:17px; }
 #sg-mail-send[data-mail-action="send"] .sg-mail-icon-refresh,
 #sg-mail-send[data-mail-action="refresh"] .sg-mail-icon-send { display:none; }
