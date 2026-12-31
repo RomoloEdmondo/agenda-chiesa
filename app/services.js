@@ -152,28 +152,68 @@ function markCard(card, event) {
 let responses=[];
 let substitution;
 
-function appendResponseControls(field,event,role) {
-  if(!mayEdit() || isCancelled(event) || Object.hasOwn(drafts.get(event.id)??{},role) &&
-      drafts.get(event.id)[role]!==event[role])return;
+const responseLabels={pending:'In attesa',confirmed:'Confermato',declined:'Non disponibile'};
+let responseUpdate=0;
+
+function renderResponseControls(statuses,event,role,title) {
+  statuses.replaceChildren();
+  const draft=drafts.get(event.id);
+  if(!mayEdit() || isCancelled(event) || (draft && (draft[role]||'')!==(event[role]||'')))return;
   const assigned=namesForRole(event[role]);
-  if(!assigned.length)return;
-  const statuses=make('div','','services-responses');
   for(const name of assigned){
-    const value=responses.find(reply=>reply.eventId===event.id && reply.role===role && reply.person===keyOf(name))?.status;
-    const label=value==='confirmed'?'Confermato':value==='declined'?'Non disponibile':'In attesa';
-    const badge=make('span',assigned.length>1?name+' · '+label:label,'services-response');
-    badge.dataset.status=value||'pending';
-    statuses.append(badge);
+    const person=keyOf(name);
+    const matches=reply=>reply.eventId===event.id && reply.role===role && reply.person===person;
+    let value=responses.find(matches)?.status||'pending';
+    const group=make('div','','services-response-group');
+    const label=assigned.length>1?name+' · '+responseLabels[value]:responseLabels[value];
+    const badge=make('span',label,'services-response');
+    badge.title=label;
+    badge.dataset.status=value;
+    if(isAdmin()){
+      const select=make('select','','services-response-select');
+      for(const [status,label] of Object.entries(responseLabels))select.append(new Option(label,status));
+      select.value=value;
+      select.disabled=busy;
+      select.setAttribute('aria-label','Stato '+title+' di '+name);
+      select.title=label;
+      badge.append(select);
+      select.onchange=async()=>{
+        const selectors=[...statuses.querySelectorAll('select')];
+        selectors.forEach(item=>{item.disabled=true;});
+        responseUpdate++;
+        try {
+          const result=await jsonApi('/api/service-responses',{eventId:event.id,role,person,status:select.value,revision:event.revision??0});
+          responses=responses.filter(reply=>!matches(reply));
+          if(result.status!=='pending')responses.push(result);
+          value=result.status;
+          if(byId('services-missing').checked)renderEvents();
+          else if(statuses.isConnected){
+            renderResponseControls(statuses,event,role,title);
+            [...statuses.querySelectorAll('select')].find(item=>item.getAttribute('aria-label')===select.getAttribute('aria-label'))?.focus({preventScroll:true});
+          }
+          notice('Stato dell’incarico aggiornato.');
+        } catch(error) {
+          select.value=value;
+          notice(error.message,'error');
+        } finally {
+          responseUpdate++;
+          selectors.forEach(item=>{item.disabled=busy;});
+        }
+      };
+    }
+    group.append(badge);
     if(value==='declined'){
-      const replace=make('button','Sostituisci','plain services-replace');
+      const replace=make('button','','plain services-replace');
       replace.type='button';
-      replace.setAttribute('aria-label','Sostituisci '+name);
+      replace.title='Sostituisci '+name;
+      replace.setAttribute('aria-label',replace.title);
+      replace.innerHTML='<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>';
       replace.disabled=busy;
       replace.onclick=()=>openSubstitution(event,role,name);
-      statuses.append(replace);
+      group.append(replace);
     }
+    statuses.append(group);
   }
-  field.after(statuses);
 }
 
 function openSubstitution(event,role,name) {
@@ -246,12 +286,16 @@ function renderEvents() {
     if (event.description?.trim()) card.append(make('p', event.description, 'services-event-description'));
     const fields = make('div', '', 'services-fields');
     for (const [key, title] of roles) {
-      const field = make('label', title);
+      const heading=make('div','','services-assignment-heading');
+      const statuses=make('div','','services-responses');
+      heading.append(make('span',title,'services-assignment-title'),statuses);
+      renderResponseControls(statuses,event,key,title);
       const input = make('input');
       input.value = (drafts.get(event.id) ?? event)[key] || '';
       input.maxLength = 5000;
       input.placeholder = 'Da assegnare';
       input.setAttribute('list', 'services-names');
+      input.setAttribute('aria-label',title);
       input.disabled = busy || !mayEdit();
       const mirror = make('span', '', 'services-field-value');
       mirror.setAttribute('aria-hidden','true');
@@ -267,15 +311,14 @@ function renderEvents() {
         const updated = {...(drafts.get(event.id) ?? assignments(event)), [key]: input.value.trim()};
         if (roles.every(([role]) => updated[role] === (event[role] || ''))) drafts.delete(event.id);
         else drafts.set(event.id, updated);
+        renderResponseControls(statuses,event,key,title);
         markCard(card, event);
         showCounts();
       });
       const control = make('span', '', 'services-field-control');
       control.append(input,mirror);
-      field.append(control);
       const assignment=make('div','','services-assignment');
-      assignment.append(field);
-      appendResponseControls(field,event,key);
+      assignment.append(heading,control);
       fields.append(assignment);
     }
     card.append(fields);
@@ -795,6 +838,7 @@ async function load() {
   if (!ready) set('services-status', 'Caricamento del calendario…');
   try {
     const requestedMonth=month;
+    const previousResponseUpdate=responseUpdate;
     const [calendar, names, rules, replies] = await Promise.allSettled([
       getCalendar(), jsonApi('/api/catalog'), refreshSettings(),
       mayEdit()?jsonApi('/api/service-responses?mese='+encodeURIComponent(requestedMonth)):Promise.resolve({responses:[]})
@@ -804,7 +848,7 @@ async function load() {
     if (calendar.status === 'rejected') throw calendar.reason;
     if (drafts.size) return;
     const nextCatalog = names.status === 'fulfilled' ? names.value : catalog;
-    if(replies.status==='fulfilled')responses=replies.value.responses;
+    if(replies.status==='fulfilled' && previousResponseUpdate===responseUpdate)responses=replies.value.responses;
     const nextSnapshot = JSON.stringify([calendar.value, nextCatalog, visibility, [...speakerEmails], responses]);
     const changed = nextSnapshot !== lastRefresh;
     const first = !ready;

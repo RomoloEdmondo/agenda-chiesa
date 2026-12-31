@@ -4094,12 +4094,26 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #my-services-list .my-service-duties [data-role="speaker"] { background:#ffe5cb; color:#843c12; }
 .my-services-feed-badge { background:#dff3ea; color:#166145; }
 
-.services-assignment { display:grid; gap:4px; min-width:0; align-content:start; }
-.services-responses { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
-.services-response { border-radius:999px; padding:2px 6px; font-size:.72rem; color:#46566b; background:#edf0f5; }
+.services-assignment { display:grid; gap:2px; min-width:0; align-content:start; }
+.services-assignment-heading { display:flex; align-items:center; gap:4px; min-width:0; }
+.services-assignment-title { flex:none; font-size:.76rem; }
+.services-responses { display:flex; flex-wrap:wrap; align-items:center; gap:2px; min-width:0; }
+.services-response-group { display:flex; align-items:center; gap:2px; min-width:0; max-width:100%; }
+.services-response { position:relative; min-width:0; overflow:hidden; text-overflow:ellipsis; border-radius:999px; padding:2px 6px; font-size:.69rem; line-height:1.2; color:#46566b; background:#edf0f5; white-space:nowrap; }
 .services-response[data-status="confirmed"] { color:#1e614a; background:#dff3ea; }
 .services-response[data-status="declined"] { color:#902c3c; background:#fbe5e8; }
-.services-replace { min-height:32px; padding:4px 6px; font-size:.76rem; }
+.services-response:has(select) { cursor:pointer; padding-inline-end:15px; }
+.services-response:has(select)::after { content:""; position:absolute; inset-inline-end:6px; top:5px; width:4px; height:4px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); pointer-events:none; }
+.services-response:has(select:focus-visible) { outline:2px solid currentColor; outline-offset:1px; }
+#services-page .services-response-select { position:absolute; inset:0; width:100%; height:100%; min-height:0; opacity:0; font-size:16px; cursor:pointer; }
+#services-page .services-replace { display:grid; place-items:center; width:20px; min-height:20px; padding:0; color:#902c3c; border-radius:5px; }
+#services-page .services-replace .action-icon { width:13px; height:13px; }
+@media(max-width:520px) {
+  .services-assignment-heading { gap:3px; }
+  .services-assignment-title { font-size:.7rem; }
+  .services-response { font-size:.64rem; padding-inline-start:4px; }
+  #services-page .services-replace { width:16px; }
+}
 #services-replace-dialog { width:min(480px,calc(100% - 24px)); }
 #services-replace-title { font-size:1.35rem; }
 .services-replace-form { display:grid; gap:12px; padding:16px; }
