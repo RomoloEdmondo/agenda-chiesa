@@ -4104,22 +4104,36 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 }
 .services-assignment-heading { display:flex; align-items:center; gap:4px; min-width:0; min-height:18px; }
 .services-assignment-title { flex:none; font-size:.76rem; font-weight:750; }
-.services-responses { display:flex; flex-wrap:wrap; align-items:center; gap:2px; min-width:0; }
-.services-response-group { display:flex; align-items:center; gap:2px; min-width:0; max-width:100%; }
+.services-replacements { display:flex; flex-wrap:wrap; align-items:center; gap:2px; min-width:0; }
+.services-responses {
+  display:grid; grid-area:1 / 1; grid-template-columns:20px; gap:2px; align-self:center;
+  justify-self:start; z-index:2; padding:3px 0 3px 6px;
+}
+.services-responses:empty { display:none; }
+.services-responses:has(.services-response:nth-child(2)) { grid-template-columns:repeat(2,20px); }
+#services-page .services-field-control:has(.services-response) input,
+.services-field-control:has(.services-response) .services-field-value { padding-inline-start:30px; }
+#services-page .services-field-control:has(.services-response:nth-child(2)) input,
+.services-field-control:has(.services-response:nth-child(2)) .services-field-value { padding-inline-start:52px; }
 .services-response {
   --response-bg:#edf0f5; --response-ink:#46566b;
-  display:inline-flex; align-items:center; gap:3px; min-width:0; border-radius:999px;
-  padding:2px 6px; font-size:.69rem; line-height:1.2; color:var(--response-ink); background:var(--response-bg);
+  position:relative; display:grid; place-items:center; width:20px; height:20px;
+  border-radius:50%; color:var(--response-ink); background:var(--response-bg);
 }
-.services-response-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .services-response[data-status="confirmed"] { --response-ink:#1e614a; --response-bg:#dff3ea; }
 .services-response[data-status="declined"] { --response-ink:#902c3c; --response-bg:#fbe5e8; }
-#services-page button.services-response { min-height:0; border:0; box-shadow:none; cursor:pointer; padding-inline:5px; }
+#services-page button.services-response { min-height:0; padding:0; border:0; box-shadow:none; cursor:pointer; }
 #services-page button.services-response:is(:hover,[aria-expanded="true"]) { box-shadow:inset 0 0 0 1px var(--response-ink); }
-#services-page button.services-response:focus-visible { outline:2px solid var(--response-ink); outline-offset:1px; }
-.services-response .action-icon { width:11px; height:11px; flex:none; }
-.services-response-chevron { flex:none; width:4px; height:4px; margin-inline:1px 2px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-1px) rotate(45deg); }
+.services-response:focus-visible { outline:2px solid var(--response-ink); outline-offset:1px; }
+.services-response .action-icon { width:13px; height:13px; }
+.services-response:is(:hover,:focus-visible):not([aria-expanded="true"])::after {
+  content:attr(data-tooltip); position:absolute; z-index:1; top:calc(100% + 6px); inset-inline-start:0;
+  width:max-content; max-width:min(210px,60vw); border-radius:7px; padding:5px 8px;
+  background:#243954; color:#fff; font-size:.75rem; font-weight:600; line-height:1.3;
+  text-align:start; box-shadow:0 3px 10px #172d3d33; pointer-events:none;
+}
 .services-field-control { position:relative; }
+.services-field-control:has(.services-response:is(:hover,:focus-visible)) { z-index:3; }
 #services-page .services-field-control:has(.services-assignment-picker) input,
 .services-field-control:has(.services-assignment-picker) .services-field-value { padding-inline-end:26px; }
 #services-page .services-assignment-picker {
@@ -4162,7 +4176,6 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 @media(max-width:520px) {
   .services-assignment-heading { gap:3px; }
   .services-assignment-title { font-size:.7rem; }
-  .services-response { font-size:.64rem; padding-inline-start:4px; }
   #services-page .services-replace { width:16px; }
 }
 #services-replace-dialog { width:min(480px,calc(100% - 24px)); }

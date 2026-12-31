@@ -297,8 +297,9 @@ function assignmentPicker(input,title) {
   return button;
 }
 
-function renderResponseControls(statuses,event,role,title) {
+function renderResponseControls(statuses,replacements,event,role,title) {
   statuses.replaceChildren();
+  replacements.replaceChildren();
   const draft=drafts.get(event.id);
   if(!mayEdit() || isCancelled(event) || (draft && (draft[role]||'')!==(event[role]||'')))return;
   const assigned=namesForRole(event[role]);
@@ -306,17 +307,14 @@ function renderResponseControls(statuses,event,role,title) {
     const person=keyOf(name);
     const matches=reply=>reply.eventId===event.id && reply.role===role && reply.person===person;
     const value=responses.find(matches)?.status||'pending';
-    const group=make('div','','services-response-group');
     const label=assigned.length>1?name+' · '+responseLabels[value]:responseLabels[value];
     const editable=isAdmin();
     const badge=make(editable?'button':'span','','services-response');
     badge.innerHTML=pickerIcon(value);
-    badge.append(make('span',label,'services-response-text'));
-    badge.title=label;
+    badge.dataset.tooltip=label;
     badge.dataset.status=value;
     if(editable){
       const accessibleLabel='Stato '+title+' di '+name+', '+responseLabels[value];
-      badge.append(make('span','','services-response-chevron'));
       preparePickerTrigger(badge,accessibleLabel);
       badge.disabled=busy;
       const saveStatus=async status=>{
@@ -332,7 +330,7 @@ function renderResponseControls(statuses,event,role,title) {
           if(byId('services-missing').checked)renderEvents();
           else if(statuses.isConnected){
             const returnFocus=restoreFocus && (document.activeElement===document.body || document.activeElement===badge);
-            renderResponseControls(statuses,event,role,title);
+            renderResponseControls(statuses,replacements,event,role,title);
             if(returnFocus)statuses.querySelectorAll('button.services-response')[assigned.indexOf(name)]?.focus({preventScroll:true});
           }
           notice('Stato dell’incarico aggiornato.');
@@ -354,8 +352,12 @@ function renderResponseControls(statuses,event,role,title) {
         event.preventDefault();
         open(event.key==='ArrowUp');
       };
+    } else {
+      badge.setAttribute('role','img');
+      badge.setAttribute('aria-label',label);
+      badge.tabIndex=0;
     }
-    group.append(badge);
+    statuses.append(badge);
     if(value==='declined'){
       const replace=make('button','','plain services-replace');
       replace.type='button';
@@ -364,9 +366,8 @@ function renderResponseControls(statuses,event,role,title) {
       replace.innerHTML='<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>';
       replace.disabled=busy;
       replace.onclick=()=>openSubstitution(event,role,name);
-      group.append(replace);
+      replacements.append(replace);
     }
-    statuses.append(group);
   }
 }
 
@@ -443,8 +444,9 @@ function renderEvents() {
     for (const [key, title] of roles) {
       const heading=make('div','','services-assignment-heading');
       const statuses=make('div','','services-responses');
-      heading.append(make('span',title,'services-assignment-title'),statuses);
-      renderResponseControls(statuses,event,key,title);
+      const replacements=make('div','','services-replacements');
+      heading.append(make('span',title,'services-assignment-title'),replacements);
+      renderResponseControls(statuses,replacements,event,key,title);
       const input = make('input');
       input.value = (drafts.get(event.id) ?? event)[key] || '';
       input.maxLength = 5000;
@@ -465,12 +467,12 @@ function renderEvents() {
         const updated = {...(drafts.get(event.id) ?? assignments(event)), [key]: input.value.trim()};
         if (roles.every(([role]) => updated[role] === (event[role] || ''))) drafts.delete(event.id);
         else drafts.set(event.id, updated);
-        renderResponseControls(statuses,event,key,title);
+        renderResponseControls(statuses,replacements,event,key,title);
         markCard(card, event);
         showCounts();
       });
-      const control = make('span', '', 'services-field-control');
-      control.append(input,mirror);
+      const control = make('div', '', 'services-field-control');
+      control.append(input,mirror,statuses);
       if(mayEdit())control.append(assignmentPicker(input,title));
       const assignment=make('div','','services-assignment');
       assignment.append(heading,control);
