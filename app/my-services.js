@@ -5,7 +5,7 @@ const endpoint='/api/my-services';
 const dateLabel=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const shortMonth=new Intl.DateTimeFormat('it-IT',{month:'short',timeZone:'UTC'});
 const dateObject=date=>new Date(date+'T12:00:00Z');
-let subscription=false,link='',busy=false,ready=false;
+let subscription=false,link='',busy=false,ready=false,showPast=false;
 
 function element(tag,value,cls) {
   const node=document.createElement(tag);
@@ -14,8 +14,8 @@ function element(tag,value,cls) {
   return node;
 }
 
-function renderEvents(events) {
-  byId('my-services-list').replaceChildren(...events.map(event=>{
+function renderEvents(events,listId='my-services-list') {
+  byId(listId).replaceChildren(...events.map(event=>{
     const row=element('li','','my-service-card panel');
     const day=element('div','','my-service-date');
     day.setAttribute('aria-hidden','true');
@@ -39,6 +39,7 @@ function renderSubscription() {
   revoke.hidden=!subscription;
   create.disabled=revoke.disabled=busy;
   byId('my-services-refresh').disabled=busy;
+  byId('my-services-past-toggle').disabled=busy;
   byId('my-services-feed-link').hidden=!link;
   byId('my-services-feed-url').value=link;
   const apple=byId('my-services-apple');
@@ -70,6 +71,14 @@ async function changeFeed(action) {
 
 function bind() {
   byId('my-services-refresh').onclick=loadMyServices;
+  byId('my-services-past-toggle').onclick=()=>{
+    showPast=!showPast;
+    const toggle=byId('my-services-past-toggle');
+    toggle.textContent=showPast?'Nascondi passati':'Mostra passati';
+    toggle.setAttribute('aria-expanded',String(showPast));
+    if(showPast)loadMyServices();
+    else byId('my-services-past').hidden=true;
+  };
   byId('my-services-feed-create').onclick=()=>changeFeed('create');
   byId('my-services-feed-revoke').onclick=()=>changeFeed('revoke');
   byId('my-services-feed-copy').onclick=async()=>{
@@ -98,7 +107,15 @@ export async function loadMyServices() {
   const status=byId('my-services-status');
   status.textContent='Caricamento…';
   try {
-    const result=await jsonApi(endpoint);
+    const result=await jsonApi(showPast?endpoint+'?past=1':endpoint);
+    byId('my-services-past-toggle').hidden=!result.linked;
+    const showHistory=result.linked && showPast;
+    byId('my-services-past').hidden=!showHistory;
+    if(showHistory){
+      const past=result.pastEvents??[];
+      renderEvents(past,'my-services-past-list');
+      byId('my-services-past-status').textContent=past.length?'':'Non hai incarichi passati registrati.';
+    }
     subscription=result.subscribed;
     if(!subscription || !result.linked)link='';
     renderEvents(result.events);
@@ -111,6 +128,7 @@ export async function loadMyServices() {
       :subscription?'Link personale attivo.':'';
   } catch(error) {
     renderEvents([]);
+    byId('my-services-past').hidden=true;
     link='';
     byId('my-services-subscription').hidden=true;
     status.textContent=error.message;

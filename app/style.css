@@ -3936,10 +3936,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #sg-mail-send[data-mail-action="refresh"] .sg-mail-icon-send { display:none; }
 
 /* Mobile-first personal view of service assignments. */
-.my-services-page { min-width:0; width:100%; }
+#protected-app > .my-services-page { flex:1 0 auto; min-width:0; width:100%; }
 .my-services-wrap { width:min(100%,940px); margin-inline:auto; padding:24px clamp(12px,3vw,30px) 40px; }
 .my-services-header,.my-services-subscription { padding:clamp(14px,3vw,23px); border-radius:15px; }
-.my-services-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.my-services-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .my-services-header h1 { font-size:clamp(1.65rem,5vw,2.2rem); margin:0 0 5px; }
 #my-services-status { margin:12px 0; color:var(--muted); }
 .my-services-list { display:grid; gap:8px; list-style:none; margin:0 0 16px; padding:0; }
@@ -3961,3 +3961,9 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #my-services-feed-status:empty { display:none; }
 #my-services-feed-revoke { color:#973d48; }
 #my-services-feed-url { font-size:16px; }
+
+.my-services-past h2 { margin:0 0 8px; font-size:1.13rem; }
+.my-services-past .my-service-detail h2 { margin:0; font-size:1.03rem; }
+#my-services-past-status:not(:empty) { margin:0 0 14px; }
+#my-services-past-toggle { border:1px solid var(--line); border-radius:9px; }
+#my-services-past-toggle[aria-expanded="true"] { background:var(--soft); }
