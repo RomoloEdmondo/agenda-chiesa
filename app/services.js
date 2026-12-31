@@ -281,9 +281,9 @@ function renderEvents() {
     info.append(make('h3', event.title));
     const timeLabel = [displayTime(event), event.end && event.end !== event.date ? 'fino al '+dateText(event.end) : ''].filter(Boolean).join(' · ');
     if (timeLabel) info.append(make('p', timeLabel, 'services-event-date'));
+    if (event.description?.trim()) info.append(make('p', event.description, 'services-event-description'));
     header.append(info, make('span', '', 'services-event-state'));
     card.append(header);
-    if (event.description?.trim()) card.append(make('p', event.description, 'services-event-description'));
     const fields = make('div', '', 'services-fields');
     for (const [key, title] of roles) {
       const heading=make('div','','services-assignment-heading');
