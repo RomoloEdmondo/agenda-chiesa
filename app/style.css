@@ -2773,27 +2773,26 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   #catalog-list .catalog-icon { width:36px; min-height:44px; }
 }
 
-.services-field-control { display:grid; min-width:0; }
-.services-field-value { display:none; }
+.services-field-control { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; }
+#services-page .services-field-control input {
+  grid-area:1 / 1; height:100%; min-width:0; padding-inline:8px;
+  font-size:.84rem; font-weight:600;
+}
+#services-page .services-field-control input:not(:focus) {
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+}
+#services-page .services-field-control input:not(:focus)::placeholder { opacity:0; }
+.services-field-value {
+  display:grid; align-content:center; grid-area:1 / 1; align-self:stretch;
+  z-index:1; min-width:0; padding:5px 8px; pointer-events:none;
+  color:var(--ink); font-size:.84rem; font-weight:600; line-height:1.28; overflow-wrap:anywhere;
+}
+.services-field-value[data-placeholder] { color:var(--muted); font-weight:500; }
+.services-field-control input:focus + .services-field-value { visibility:hidden; }
 @media (max-width:760px),(max-width:1100px) and (hover:none) and (pointer:coarse) {
   .services-event > .services-fields { grid-column:1 / -1; grid-row:auto; }
-  .services-field-control { grid-template-columns:minmax(0,1fr); }
-  #services-page .services-field-control input {
-    grid-area:1 / 1; height:100%; min-width:0; font-size:16px;
-    -webkit-text-size-adjust:100%;
-  }
-  #services-page .services-field-control input:not(:focus) {
-    color:transparent;
-    -webkit-text-fill-color:transparent;
-  }
-  #services-page .services-field-control input:not(:focus)::placeholder { opacity:0; }
-  .services-field-value {
-    display:grid; align-content:center; grid-area:1 / 1; align-self:stretch;
-    z-index:1; min-width:0; padding:5px 9px; pointer-events:none;
-    color:var(--ink); font-size:.85rem; font-weight:550; line-height:1.28; overflow-wrap:anywhere;
-  }
-  .services-field-value[data-placeholder] { color:var(--muted); font-weight:500; }
-  .services-field-control input:focus + .services-field-value { visibility:hidden; }
+  #services-page .services-field-control input { font-size:16px; -webkit-text-size-adjust:100%; }
 
   #series-dialog:modal {
     --series-height:var(--series-visible-height,100dvh);
@@ -4122,10 +4121,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .services-response-chevron { flex:none; width:4px; height:4px; margin-inline:1px 2px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-1px) rotate(45deg); }
 .services-field-control { position:relative; }
 #services-page .services-field-control:has(.services-assignment-picker) input,
-.services-field-control:has(.services-assignment-picker) .services-field-value { padding-inline-end:35px; }
+.services-field-control:has(.services-assignment-picker) .services-field-value { padding-inline-end:26px; }
 #services-page .services-assignment-picker {
   position:absolute; z-index:2; inset-block:3px; inset-inline-end:4px; display:grid; place-items:center;
-  width:28px; min-height:0; padding:0; border:0; border-radius:6px; box-shadow:none;
+  width:23px; min-height:0; padding:0; border:0; border-radius:6px; box-shadow:none;
   color:var(--ink); background:transparent; cursor:pointer;
 }
 #services-page .services-assignment-picker:is(:hover,[aria-expanded="true"]) { background:var(--soft); }
@@ -4152,8 +4151,11 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .services-picker-option[data-tone="pending"] .action-icon:first-child { color:#536880; }
 .services-picker-label { flex:1; min-width:0; overflow-wrap:anywhere; }
 .services-picker-empty { padding:8px; margin:0; font-size:.84rem; color:var(--muted); }
+.services-picker[data-kind="people"] .services-picker-title { padding-block:5px; }
+.services-picker[data-kind="people"] .services-picker-option { min-height:26px; margin-top:1px; padding-block:3px; font-size:.83rem; }
 @media (pointer:coarse) {
   .services-picker-option { min-height:44px; }
+  .services-picker[data-kind="people"] .services-picker-option { min-height:32px; }
 }
 #services-page .services-replace { display:grid; place-items:center; width:20px; height:18px; min-height:18px; flex:none; padding:0; color:#902c3c; border-radius:5px; }
 #services-page .services-replace .action-icon { width:13px; height:13px; }

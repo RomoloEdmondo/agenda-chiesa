@@ -159,8 +159,7 @@ const pickerIcons={
   chevron:'<path d="m6 9 6 6 6-6"/>',
   pending:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   confirmed:'<path d="m5 12 4 4L19 6"/>',
-  declined:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
-  person:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>'
+  declined:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'
 };
 const pickerIcon=key=>'<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+pickerIcons[key]+'</svg>';
 let pickerAnchor;
@@ -184,14 +183,18 @@ function positionServicePicker() {
   const right=left+(viewport?.width??document.documentElement.clientWidth);
   const bottom=top+(viewport?.height??window.innerHeight);
   if(rect.bottom<top || rect.top>bottom){closeServicePicker();return;}
-  const width=Math.min(right-left-edge*2,Math.max(panel.dataset.kind==='people'?236:205,rect.width));
+  const people=panel.dataset.kind==='people';
+  const width=Math.min(right-left-edge*2,Math.max(people?215:205,rect.width));
   const below=bottom-rect.bottom-gap-edge, above=rect.top-top-gap-edge;
   panel.style.width=width+'px';
-  panel.style.maxHeight='';
-  const openAbove=below<panel.scrollHeight && above>below;
-  panel.style.maxHeight=Math.max(0,Math.min(350,(viewport?.height??window.innerHeight)*.6,openAbove?above:below))+'px';
+  panel.style.maxHeight='none';
+  const naturalHeight=panel.offsetHeight;
+  const openAbove=below<naturalHeight && above>below;
+  const available=people?bottom-top-edge*2:Math.min(350,(bottom-top)*.6,openAbove?above:below);
+  panel.style.maxHeight=Math.max(0,available)+'px';
+  const y=openAbove?rect.top-gap-panel.offsetHeight:rect.bottom+gap;
   panel.style.left=Math.max(left+edge,Math.min(rect.left,right-width-edge))+'px';
-  panel.style.top=(openAbove?rect.top-gap-panel.offsetHeight:rect.bottom+gap)+'px';
+  panel.style.top=Math.max(top+edge,Math.min(y,bottom-edge-panel.offsetHeight))+'px';
 }
 
 function preparePickerTrigger(button,label) {
@@ -213,11 +216,11 @@ function openServicePicker(anchor,{kind,label,options,selected,onPick,focusLast=
     const option=make('button','','services-picker-option');
     option.type='button';
     option.tabIndex=-1;
-    option.dataset.tone=icon;
+    if(icon)option.dataset.tone=icon;
     option.setAttribute('role','menuitemradio');
     const checked=(kind==='people'?keyOf(value):value)===selected;
     option.setAttribute('aria-checked',String(checked));
-    option.innerHTML=pickerIcon(icon);
+    if(icon)option.innerHTML=pickerIcon(icon);
     option.append(make('span',title,'services-picker-label'));
     if(checked)option.insertAdjacentHTML('beforeend',pickerIcon('confirmed'));
     option.onclick=()=>{
@@ -235,9 +238,10 @@ function openServicePicker(anchor,{kind,label,options,selected,onPick,focusLast=
   const choices=menu.querySelectorAll('button');
   const focus=focusLast?choices[choices.length-1]:menu.querySelector('[aria-checked="true"]')??choices[0];
   (focus??menu).focus({preventScroll:true});
-  if(focus){
+  if(focus && panel.scrollHeight>panel.clientHeight){
     const item=focus.getBoundingClientRect(), bounds=panel.getBoundingClientRect();
-    panel.scrollTop+=Math.max(0,item.bottom-bounds.bottom)+Math.min(0,item.top-bounds.top-32);
+    const titleBottom=byId('services-picker-title').getBoundingClientRect().bottom;
+    panel.scrollTop+=Math.max(0,item.bottom-bounds.bottom)+Math.min(0,item.top-titleBottom);
   }
 }
 
@@ -274,7 +278,7 @@ function assignmentPicker(input,title) {
   button.disabled=input.disabled;
   const open=(focusLast=false)=>openServicePicker(button,{
     kind:'people',label:'Scegli per '+title,
-    options:peopleIndex().map(({name})=>({value:name,title:name,icon:'person'})),
+    options:peopleIndex().map(({name})=>({value:name,title:name})),
     selected:keyOf(input.value),
     focusLast,
     onPick:name=>{
