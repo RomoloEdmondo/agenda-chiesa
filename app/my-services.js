@@ -69,7 +69,20 @@ async function changeFeed(action) {
   }
 }
 
+let personalUrl='';
+const personSlug=name=>String(name??'').normalize('NFD').replace(/\p{Diacritic}/gu,'')
+  .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
 function bind() {
+  byId('my-services-copy-page').onclick=async()=>{
+    if(!personalUrl)return;
+    try{
+      await navigator.clipboard.writeText(personalUrl);
+      byId('my-services-status').textContent='Link copiato. Apre la pagina con il tuo account Agenda.';
+    }catch{
+      window.prompt('Copia il link della pagina',personalUrl);
+    }
+  };
   byId('my-services-refresh').onclick=loadMyServices;
   byId('my-services-past-toggle').onclick=()=>{
     showPast=!showPast;
@@ -108,6 +121,22 @@ export async function loadMyServices() {
   status.textContent='Caricamento…';
   try {
     const result=await jsonApi(showPast?endpoint+'?past=1':endpoint);
+    const slug=personSlug(result.name);
+    const requested=new URL(location.href).searchParams.get('persona');
+    const differentPerson=result.linked && slug && requested && requested!==slug;
+    byId('my-services-own-link').hidden=!differentPerson;
+    const url=new URL('./i-miei-servizi.html',location.href);
+    if(slug)url.searchParams.set('persona',slug);
+    personalUrl=url.href;
+    byId('my-services-copy-page').hidden=!result.linked || Boolean(differentPerson);
+    if(differentPerson){
+      byId('my-services-past-toggle').hidden=true;
+      byId('my-services-past').hidden=true;
+      byId('my-services-subscription').hidden=true;
+      renderEvents([]);
+      status.textContent='Questo link appartiene a un altro membro.';
+      return;
+    }
     byId('my-services-past-toggle').hidden=!result.linked;
     const showHistory=result.linked && showPast;
     byId('my-services-past').hidden=!showHistory;
@@ -127,6 +156,8 @@ export async function loadMyServices() {
       ? 'Hai già un link attivo. Per ottenere un nuovo link puoi rigenerarlo.'
       :subscription?'Link personale attivo.':'';
   } catch(error) {
+    byId('my-services-copy-page').hidden=true;
+    byId('my-services-own-link').hidden=true;
     renderEvents([]);
     byId('my-services-past').hidden=true;
     link='';

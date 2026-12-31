@@ -4004,3 +4004,11 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   .my-services-list-tools:has(#my-services-past-toggle:not([hidden])) { grid-template-columns:1fr; }
   #my-services-past-toggle { justify-self:center; }
 }
+
+@media (max-width:530px) {
+  .my-services-header { align-items:flex-start; padding:14px; }
+  .my-services-header .my-services-actions { width:100%; }
+  .my-services-header .my-services-actions button { padding-inline:10px; }
+  .my-service-card { grid-template-columns:42px minmax(0,1fr); gap:9px; padding:10px; }
+  .my-service-detail p { font-size:.9rem; }
+}
