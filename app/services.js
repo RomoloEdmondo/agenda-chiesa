@@ -155,6 +155,144 @@ let substitution;
 const responseLabels={pending:'In attesa',confirmed:'Confermato',declined:'Non disponibile'};
 let responseUpdate=0;
 
+const pickerIcons={
+  chevron:'<path d="m6 9 6 6 6-6"/>',
+  pending:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  confirmed:'<path d="m5 12 4 4L19 6"/>',
+  declined:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  person:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>'
+};
+const pickerIcon=key=>'<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+pickerIcons[key]+'</svg>';
+let pickerAnchor;
+
+function closeServicePicker(restoreFocus=false) {
+  if(!pickerAnchor)return;
+  const anchor=pickerAnchor;
+  pickerAnchor=null;
+  anchor.setAttribute('aria-expanded','false');
+  byId('services-picker').hidePopover();
+  if(restoreFocus && anchor.isConnected)anchor.focus({preventScroll:true});
+}
+
+function positionServicePicker() {
+  const panel=byId('services-picker');
+  if(!pickerAnchor.isConnected){closeServicePicker();return;}
+  const rect=pickerAnchor.getBoundingClientRect();
+  const viewport=window.visualViewport;
+  const edge=8, gap=5;
+  const left=viewport?.offsetLeft??0, top=viewport?.offsetTop??0;
+  const right=left+(viewport?.width??document.documentElement.clientWidth);
+  const bottom=top+(viewport?.height??window.innerHeight);
+  if(rect.bottom<top || rect.top>bottom){closeServicePicker();return;}
+  const width=Math.min(right-left-edge*2,Math.max(panel.dataset.kind==='people'?236:205,rect.width));
+  const below=bottom-rect.bottom-gap-edge, above=rect.top-top-gap-edge;
+  panel.style.width=width+'px';
+  panel.style.maxHeight='';
+  const openAbove=below<panel.scrollHeight && above>below;
+  panel.style.maxHeight=Math.max(0,Math.min(350,(viewport?.height??window.innerHeight)*.6,openAbove?above:below))+'px';
+  panel.style.left=Math.max(left+edge,Math.min(rect.left,right-width-edge))+'px';
+  panel.style.top=(openAbove?rect.top-gap-panel.offsetHeight:rect.bottom+gap)+'px';
+}
+
+function preparePickerTrigger(button,label) {
+  button.type='button';
+  button.setAttribute('aria-label',label);
+  button.setAttribute('aria-haspopup','menu');
+  button.setAttribute('aria-expanded','false');
+  button.setAttribute('aria-controls','services-picker-options');
+}
+
+function openServicePicker(anchor,{kind,label,options,selected,onPick,focusLast=false}) {
+  if(pickerAnchor===anchor){closeServicePicker(true);return;}
+  closeServicePicker();
+  const panel=byId('services-picker'), menu=byId('services-picker-options');
+  panel.dataset.kind=kind;
+  byId('services-picker-title').textContent=label;
+  menu.replaceChildren();
+  for(const {value,title,icon} of options){
+    const option=make('button','','services-picker-option');
+    option.type='button';
+    option.tabIndex=-1;
+    option.dataset.tone=icon;
+    option.setAttribute('role','menuitemradio');
+    const checked=(kind==='people'?keyOf(value):value)===selected;
+    option.setAttribute('aria-checked',String(checked));
+    option.innerHTML=pickerIcon(icon);
+    option.append(make('span',title,'services-picker-label'));
+    if(checked)option.insertAdjacentHTML('beforeend',pickerIcon('confirmed'));
+    option.onclick=()=>{
+      closeServicePicker(kind==='status');
+      onPick(value);
+    };
+    menu.append(option);
+  }
+  if(!options.length)menu.append(make('p','Nessun nome in elenco. Puoi scriverlo nel campo.','services-picker-empty'));
+  pickerAnchor=anchor;
+  anchor.setAttribute('aria-expanded','true');
+  panel.showPopover();
+  positionServicePicker();
+  if(!pickerAnchor)return;
+  const choices=menu.querySelectorAll('button');
+  const focus=focusLast?choices[choices.length-1]:menu.querySelector('[aria-checked="true"]')??choices[0];
+  (focus??menu).focus({preventScroll:true});
+  if(focus){
+    const item=focus.getBoundingClientRect(), bounds=panel.getBoundingClientRect();
+    panel.scrollTop+=Math.max(0,item.bottom-bounds.bottom)+Math.min(0,item.top-bounds.top-32);
+  }
+}
+
+function bindServicePicker() {
+  const panel=byId('services-picker');
+  panel.onkeydown=event=>{
+    if(event.key==='Escape' || event.key==='Tab'){
+      if(event.key==='Escape')event.preventDefault();
+      closeServicePicker(true);
+      return;
+    }
+    const options=[...byId('services-picker-options').querySelectorAll('button')];
+    if(!options.length || !['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const index=options.indexOf(document.activeElement);
+    const next=event.key==='Home'?0:event.key==='End'?options.length-1:
+      (index+(event.key==='ArrowDown'?1:options.length-1))%options.length;
+    options[next].focus();
+  };
+  document.addEventListener('pointerdown',event=>{
+    if(pickerAnchor && !pickerAnchor.contains(event.target) && !panel.contains(event.target))closeServicePicker();
+  });
+  const reposition=()=>{if(pickerAnchor)positionServicePicker();};
+  window.addEventListener('scroll',event=>{if(!(event.target instanceof Node) || !panel.contains(event.target))reposition();},true);
+  window.addEventListener('resize',reposition);
+  window.visualViewport?.addEventListener('resize',reposition);
+  window.visualViewport?.addEventListener('scroll',reposition);
+}
+
+function assignmentPicker(input,title) {
+  const button=make('button','','services-assignment-picker');
+  button.innerHTML=pickerIcon('chevron');
+  preparePickerTrigger(button,'Scegli un nome per '+title);
+  button.disabled=input.disabled;
+  const open=(focusLast=false)=>openServicePicker(button,{
+    kind:'people',label:'Scegli per '+title,
+    options:peopleIndex().map(({name})=>({value:name,title:name,icon:'person'})),
+    selected:keyOf(input.value),
+    focusLast,
+    onPick:name=>{
+      input.value=name;
+      lastInput=input;
+      input.dispatchEvent(new Event('input'));
+      button.focus({preventScroll:true});
+    }
+  });
+  button.onclick=()=>open();
+  for(const control of [button,input])control.addEventListener('keydown',event=>{
+    if(!['ArrowDown','ArrowUp'].includes(event.key) || input.disabled)return;
+    event.preventDefault();
+    open(event.key==='ArrowUp');
+  });
+  return button;
+}
+
 function renderResponseControls(statuses,event,role,title) {
   statuses.replaceChildren();
   const draft=drafts.get(event.id);
@@ -163,42 +301,54 @@ function renderResponseControls(statuses,event,role,title) {
   for(const name of assigned){
     const person=keyOf(name);
     const matches=reply=>reply.eventId===event.id && reply.role===role && reply.person===person;
-    let value=responses.find(matches)?.status||'pending';
+    const value=responses.find(matches)?.status||'pending';
     const group=make('div','','services-response-group');
     const label=assigned.length>1?name+' · '+responseLabels[value]:responseLabels[value];
-    const badge=make('span',label,'services-response');
+    const editable=isAdmin();
+    const badge=make(editable?'button':'span','','services-response');
+    badge.innerHTML=pickerIcon(value);
+    badge.append(make('span',label,'services-response-text'));
     badge.title=label;
     badge.dataset.status=value;
-    if(isAdmin()){
-      const select=make('select','','services-response-select');
-      for(const [status,label] of Object.entries(responseLabels))select.append(new Option(label,status));
-      select.value=value;
-      select.disabled=busy;
-      select.setAttribute('aria-label','Stato '+title+' di '+name);
-      select.title=label;
-      badge.append(select);
-      select.onchange=async()=>{
-        const selectors=[...statuses.querySelectorAll('select')];
-        selectors.forEach(item=>{item.disabled=true;});
+    if(editable){
+      const accessibleLabel='Stato '+title+' di '+name+', '+responseLabels[value];
+      badge.append(make('span','','services-response-chevron'));
+      preparePickerTrigger(badge,accessibleLabel);
+      badge.disabled=busy;
+      const saveStatus=async status=>{
+        if(status===value)return;
+        const buttons=[...statuses.querySelectorAll('button.services-response')];
+        buttons.forEach(button=>{button.disabled=true;});
+        const restoreFocus=document.activeElement===badge;
         responseUpdate++;
         try {
-          const result=await jsonApi('/api/service-responses',{eventId:event.id,role,person,status:select.value,revision:event.revision??0});
+          const result=await jsonApi('/api/service-responses',{eventId:event.id,role,person,status,revision:event.revision??0});
           responses=responses.filter(reply=>!matches(reply));
           if(result.status!=='pending')responses.push(result);
-          value=result.status;
           if(byId('services-missing').checked)renderEvents();
           else if(statuses.isConnected){
+            const returnFocus=restoreFocus && (document.activeElement===document.body || document.activeElement===badge);
             renderResponseControls(statuses,event,role,title);
-            [...statuses.querySelectorAll('select')].find(item=>item.getAttribute('aria-label')===select.getAttribute('aria-label'))?.focus({preventScroll:true});
+            if(returnFocus)statuses.querySelectorAll('button.services-response')[assigned.indexOf(name)]?.focus({preventScroll:true});
           }
           notice('Stato dell’incarico aggiornato.');
         } catch(error) {
-          select.value=value;
           notice(error.message,'error');
         } finally {
           responseUpdate++;
-          selectors.forEach(item=>{item.disabled=busy;});
+          buttons.forEach(button=>{button.disabled=busy;});
         }
+      };
+      const open=(focusLast=false)=>openServicePicker(badge,{
+        kind:'status',label:'Stato dell’incarico',
+        options:Object.entries(responseLabels).map(([status,title])=>({value:status,title,icon:status})),
+        selected:value,focusLast,onPick:saveStatus
+      });
+      badge.onclick=()=>open();
+      badge.onkeydown=event=>{
+        if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+        event.preventDefault();
+        open(event.key==='ArrowUp');
       };
     }
     group.append(badge);
@@ -246,6 +396,7 @@ function bindSubstitution() {
 }
 
 function renderEvents() {
+  closeServicePicker();
   const target = byId('services-events');
   target.replaceChildren();
   set('services-period', monthTitle(month));
@@ -294,7 +445,6 @@ function renderEvents() {
       input.value = (drafts.get(event.id) ?? event)[key] || '';
       input.maxLength = 5000;
       input.placeholder = 'Da assegnare';
-      input.setAttribute('list', 'services-names');
       input.setAttribute('aria-label',title);
       input.disabled = busy || !mayEdit();
       const mirror = make('span', '', 'services-field-value');
@@ -317,6 +467,7 @@ function renderEvents() {
       });
       const control = make('span', '', 'services-field-control');
       control.append(input,mirror);
+      if(mayEdit())control.append(assignmentPicker(input,title));
       const assignment=make('div','','services-assignment');
       assignment.append(heading,control);
       fields.append(assignment);
@@ -761,11 +912,6 @@ function showAssignments(kind,name,source,openEvent,onChange) {
 function renderPeople() {
   closePersonTooltip();
   const people = peopleIndex();
-  byId('services-names').replaceChildren(...people.map(({name}) => {
-    const option = make('option');
-    option.value = name;
-    return option;
-  }));
   const target = byId('services-people');
   target.replaceChildren();
   const count = byId('services-people-count');
@@ -843,7 +989,7 @@ async function load() {
       getCalendar(), jsonApi('/api/catalog'), refreshSettings(),
       mayEdit()?jsonApi('/api/service-responses?mese='+encodeURIComponent(requestedMonth)):Promise.resolve({responses:[]})
     ]);
-    if (busy || byId('editor').open) return;
+    if (busy || pickerAnchor || byId('editor').open) return;
     if(requestedMonth!==month){setTimeout(load,0);return;}
     if (calendar.status === 'rejected') throw calendar.reason;
     if (drafts.size) return;
@@ -1130,6 +1276,7 @@ export function initServices(showEvent) {
   });
   initBulkMail();
   bindSubstitution();
+  bindServicePicker();
   const exportDialog = byId('services-export-dialog');
   exportDialog.addEventListener('cancel',event=>{if (busy) event.preventDefault();});
   byId('services-export-open').onclick = () => {
@@ -1153,7 +1300,7 @@ export function initServices(showEvent) {
   byId('services-current').onclick = () => selectMonth(today().slice(0,7));
   byId('services-missing').onchange = renderEvents;
   const refreshWhenIdle = () => {
-    if (!document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-mail-dialog').open && !byId('services-history-dialog').open && !editor.open) load();
+    if (!pickerAnchor && !document.activeElement?.matches('#services-page :is(input, select, button, summary)') && !catalogDialog.open && !exportDialog.open && !byId('services-mail-dialog').open && !byId('services-history-dialog').open && !editor.open) load();
   };
   document.addEventListener('visibilitychange', refreshWhenIdle);
   window.addEventListener('focus', refreshWhenIdle);
@@ -1184,6 +1331,7 @@ export function initServices(showEvent) {
     },
     confirmLeave: () => !busy && (!drafts.size || window.confirm('Ci sono assegnazioni non salvate. Vuoi uscire e perdere le modifiche?')),
     leave: () => {
+      closeServicePicker();
       drafts.clear();
       lastInput = null;
       closePersonTooltip();

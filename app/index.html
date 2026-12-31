@@ -384,7 +384,6 @@
         <section class="services-panel" id="services-people-panel">
           <div class="services-people-heading"><h2><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/></svg>Persone <span class="services-people-count" id="services-people-count" hidden></span></h2><button type="button" class="plain" id="services-edit-people" aria-label="Gestisci Relatori" title="Gestisci Relatori" aria-haspopup="dialog" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button></div>
           <p>Trascina un nome su Conduzione o Relatore, oppure seleziona un campo e tocca il nome.</p>
-          <datalist id="services-names"></datalist>
           <div id="services-people"></div>
         </section>
 
@@ -392,6 +391,11 @@
     </div>
   </div>
 </main>
+<div id="services-picker" class="services-picker" popover="manual">
+  <p id="services-picker-title" class="services-picker-title"></p>
+  <div id="services-picker-options" role="menu" aria-labelledby="services-picker-title" tabindex="-1"></div>
+</div>
+
 <dialog id="services-replace-dialog" aria-labelledby="services-replace-title">
   <header class="dialog-head"><h2 id="services-replace-title">Sostituisci incaricato</h2></header>
   <form id="services-replace-form" class="services-replace-form">
