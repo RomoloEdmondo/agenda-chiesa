@@ -54,6 +54,7 @@
         <summary class="square" aria-label="Menu di gestione"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="agenda-nav-menu-label" aria-hidden="true">Menu</span></summary>
         <div class="panel catalog-menu-items">
           <a class="plain services-menu-link" href="./servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2 2 4-4"/></svg>Programma servizi</a>
+          <a class="plain services-menu-link" id="mobile-my-services-link" href="./i-miei-servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5 2 2 4-4"/></svg>I miei servizi</a>
           <a class="plain services-menu-link" id="service-groups-link" href="./gruppi.html" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 18v-2a4 4 0 0 1 3-3.9M21 18v-2a4 4 0 0 0-3-3.9M5 5a2.5 2.5 0 0 0 0 5m14-5a2.5 2.5 0 0 1 0 5"/></svg>Gruppi Servizi</a>
           <a class="plain services-menu-link" id="service-members-link" href="./gruppi.html?vista=membri" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Membri di chiesa</a>
           <button type="button" class="plain" data-catalog="speaker"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8"/></svg>Relatori</button>
@@ -97,6 +98,7 @@
     <button class="sidebar-link" type="button" data-view="prep"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m8 14 2 2 5-5"/></svg><span>Da preparare</span><span id="sidebar-prep-count" class="sidebar-count" aria-live="polite" hidden></span></button>
     <button class="sidebar-link" type="button" data-view="team"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6m-6 4h6m-6 4h4"/><path d="M3 7v10"/></svg><span>Programma</span></button>
     <a class="sidebar-link" id="sidebar-services-link" href="./servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-3-6-3-9-2v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2Zm0 0v14M6 10h3m6 0h3m-12 4h3m6 0h3"/></svg><span>Programma prediche</span></a>
+    <a class="sidebar-link" id="sidebar-my-services-link" href="./i-miei-servizi.html"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5 2 2 4-4"/></svg><span>I miei servizi</span></a>
     <a class="sidebar-link" id="sidebar-groups-link" href="./gruppi.html" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 18v-2a4 4 0 0 1 3-3.9M21 18v-2a4 4 0 0 0-3-3.9M5 5a2.5 2.5 0 0 0 0 5m14-5a2.5 2.5 0 0 1 0 5"/></svg><span>Gruppi servizi</span></a>
     <a class="sidebar-link" id="sidebar-members-link" href="./gruppi.html?vista=membri" hidden><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>Membri di chiesa</span></a>
     <div class="sidebar-divider"></div>
@@ -280,6 +282,35 @@
         <div class="account-content"><p id="sg-details-text"></p></div>
       </dialog>
 </main>
+<main id="my-services-page" class="my-services-page" hidden>
+  <div class="my-services-wrap">
+    <header class="my-services-header panel">
+      <div><h1>I miei servizi</h1><p class="muted">I tuoi prossimi incarichi in Agenda.</p></div>
+      <button id="my-services-refresh" class="plain" type="button">Aggiorna</button>
+    </header>
+    <p id="my-services-status" role="status" aria-live="polite"></p>
+    <ol id="my-services-list" class="my-services-list" aria-label="Prossimi incarichi"></ol>
+    <section class="my-services-subscription panel" id="my-services-subscription" aria-labelledby="my-services-calendar-heading" hidden>
+      <h2 id="my-services-calendar-heading"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5 2 2 4-4"/></svg> Calendario personale</h2>
+      <p class="muted">Sottoscrivi il calendario per ricevere gli aggiornamenti degli incarichi in Apple Calendar o Google Calendar.</p>
+      <p id="my-services-feed-status" role="status" aria-live="polite"></p>
+      <div class="my-services-actions">
+        <button id="my-services-feed-create" class="primary" type="button">Genera link personale</button>
+        <button id="my-services-feed-revoke" class="plain" type="button" hidden>Revoca link</button>
+      </div>
+      <div id="my-services-feed-link" class="my-services-feed-link" hidden>
+        <label>Link di sottoscrizione <input id="my-services-feed-url" type="url" readonly></label>
+        <div class="my-services-actions">
+          <button id="my-services-feed-copy" class="plain" type="button">Copia link</button>
+          <a id="my-services-apple" class="plain" rel="noreferrer">Apri in Apple Calendar</a>
+        </div>
+        <p class="muted">Per Google Calendar, dal sito web scegli <strong>Altri calendari → Da URL</strong> e incolla il link.</p>
+        <p class="muted">Conserva il link e condividilo solo con il tuo servizio calendario. Chiunque lo abbia può leggere i tuoi incarichi.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
 <main id="services-page" hidden>
   <div class="services-wrap">
     <header class="services-hero">

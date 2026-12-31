@@ -219,6 +219,7 @@ let signedInUser;
 
 function routePage(url) {
   const name = url.pathname.split('/').pop();
+  if (name==='i-miei-servizi.html') return 'my-services';
   if (name==='servizi.html') return 'services';
   if (name==='relatori-esterni.html') return 'external-speakers';
   if (name==='gruppi.html') return 'groups';
@@ -228,6 +229,7 @@ function routePage(url) {
 
 function updateNavigation(page, groupView) {
   for (const [id,target] of [
+    ['sidebar-my-services-link','my-services'],['mobile-my-services-link','my-services'],
     ['sidebar-external-speakers-link','external-speakers'],['mobile-external-speakers-link','external-speakers'],
     ['sidebar-services-link','services'],['sidebar-groups-link','groups'],
     ['sidebar-admin-link','admin'],['service-groups-link','groups'],
@@ -291,13 +293,14 @@ function navigate(url, {historyMode='push'}={}) {
   if (page==='agenda') delete document.body.dataset.page;
   else document.body.dataset.page = page;
   document.querySelector('#protected-app > .wrap').hidden = page!=='agenda';
+  $('my-services-page').hidden = page!=='my-services';
   $('services-page').hidden = page!=='services';
   $('external-speakers-page').hidden = page!=='external-speakers';
   $('groups-page').hidden = page!=='groups';
   $('admin-workspace').hidden = page!=='admin';
   const groupView=signedInUser.role==='admin' && currentRoute.searchParams.get('vista')==='membri' ? 'members' : 'groups';
   updateNavigation(page,groupView);
-  document.title = ({agenda:'Agenda','external-speakers':'Relatori esterni',services:'Programma servizi',groups:groupView==='members'?'Membri di chiesa':'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
+  document.title = ({agenda:'Agenda','my-services':'I miei servizi','external-speakers':'Relatori esterni',services:'Programma servizi',groups:groupView==='members'?'Membri di chiesa':'Gruppi Servizi',admin:'Amministrazione'})[page]+' · Christliche Gemeinde Ruchheim';
   if (page==='agenda') {
     agendaModule.selectView();
     if (previous && previous!=='agenda') agendaModule.refreshAgenda();
@@ -311,6 +314,10 @@ function navigate(url, {historyMode='push'}={}) {
         if (currentPage==='services' && !servicesNavigation) servicesNavigation = module.initServices(agendaModule.openServicesEvent);
       }).catch(error=>notice(error.message,'error'));
     }
+  } else if (page==='my-services') {
+    import('./my-services.js').then(module=>{
+      if(currentPage==='my-services')module.loadMyServices();
+    }).catch(error=>notice(error.message,'error'));
   } else if (page==='external-speakers') {
     if (externalSpeakersModule) externalSpeakersModule.loadExternalSpeakers();
     else import('./external-speakers.js').then(module=>{externalSpeakersModule=module;if(currentPage==='external-speakers') module.loadExternalSpeakers();}).catch(error=>notice(error.message,'error'));
@@ -341,7 +348,7 @@ function bindNavigation() {
     const url = new URL(link.href,location.href);
     if (url.origin!==root.origin || ![
       root.pathname,root.pathname+'index.html',root.pathname+'servizi.html',
-      root.pathname+'relatori-esterni.html',root.pathname+'gruppi.html',root.pathname+'admin.html'
+      root.pathname+'i-miei-servizi.html',root.pathname+'relatori-esterni.html',root.pathname+'gruppi.html',root.pathname+'admin.html'
     ].includes(url.pathname) || url.searchParams.has('pdf')) return;
     if (link.dataset.adminSection) return;
     // Preserve in-page jumps such as the people list.
