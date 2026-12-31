@@ -2633,6 +2633,15 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .services-program-dialog .services-export-actions { justify-content:flex-end; padding-top:12px; border-top:1px solid var(--line); }
 .services-program-dialog :is(.services-export-actions button,.services-format-actions button) { min-height:44px; }
 .services-program-dialog #services-mail-preview { border:1px solid var(--line); }
+.services-program-dialog .services-mail-confirmations {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:46px; padding:8px 10px;
+  border:1px solid var(--line); border-radius:10px; background:var(--soft); color:var(--ink); cursor:pointer;
+}
+.services-program-dialog .services-mail-confirmations > input { position:absolute; width:1px; height:1px; opacity:0; }
+.services-program-dialog .services-mail-confirmations:has(input:checked) { border-color:#95b9d5; }
+.services-program-dialog .services-mail-confirmations:has(input:focus-visible) { outline:2px solid #28668e; outline-offset:2px; }
+.services-program-dialog .services-mail-confirmations:has(input:disabled) { opacity:.65; cursor:default; }
+.services-mail-confirmations small { display:block; margin-top:2px; color:var(--muted); font-size:.76rem; font-weight:500; }
 .services-mail-report { display:grid; gap:8px; overflow-wrap:anywhere; }
 .services-mail-report:not(:has(p:not(:empty),.services-mail-warning:not([hidden]))), .services-program-dialog :is(p,#services-export-files):empty { display:none; }
 .services-mail-warning {

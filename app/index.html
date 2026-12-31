@@ -456,6 +456,11 @@
         <label>Dal<input id="services-mail-from" type="date"></label>
         <label>Al<input id="services-mail-to" type="date"></label>
       </div>
+      <label class="services-filter services-mail-confirmations">
+        <input type="checkbox" role="switch" id="services-mail-confirmations" aria-labelledby="services-mail-confirmations-label" aria-describedby="services-mail-confirmations-hint">
+        <span class="services-filter-track" aria-hidden="true"></span>
+        <span><strong id="services-mail-confirmations-label">Richiedi conferma degli incarichi</strong><small id="services-mail-confirmations-hint">Aggiunge «Confermo» e «Non posso» alle email.</small></span>
+      </label>
       <div class="services-mail-report" aria-live="polite">
         <p id="services-mail-status"></p>
         <div class="services-mail-warning" id="services-mail-warning" hidden>

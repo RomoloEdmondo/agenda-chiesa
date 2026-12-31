@@ -611,7 +611,7 @@ async function mailProgramFile({items,from,to}) {
   return encodeBytes(new Uint8Array(await pdf.arrayBuffer()));
 }
 
-async function sendPersonalProgram({name,email},{items,from,period,filePeriod},pdf) {
+async function sendPersonalProgram({name,email},{items,from,period,filePeriod},pdf,{requestResponses=false}={}) {
   const key = keyOf(name);
   const isOwn = value => namesForRole(value).some(assigned => keyOf(assigned) === key);
   const personal = event => roles.filter(([role]) => isOwn(event[role]));
@@ -628,9 +628,9 @@ async function sendPersonalProgram({name,email},{items,from,period,filePeriod},p
   return jsonApi('/api/mail', {
     id:crypto.randomUUID(), action:ics ? 'program-calendar' : 'program', to:email, subject:'Programma servizi · '+period, body,
     program:{
-      name,period,filename:'programma-servizi-'+filePeriod+'.pdf',pdf,ics,
+      name,period,filename:'programma-servizi-'+filePeriod+'.pdf',pdf,ics,requestResponses,
       rows:items.map(event => ({
-        eventId:event.id,date:dateText(event.date),time:displayTime(event),title:event.title,
+        ...(requestResponses?{eventId:event.id}:{}),date:dateText(event.date),time:displayTime(event),title:event.title,
         responsible:event.responsible || '',speaker:event.speaker || '',
         color:calendarEventColor(event,catalog),ownResponsible:isOwn(event.responsible),ownSpeaker:isOwn(event.speaker)
       }))
@@ -650,7 +650,7 @@ async function sendProgram(person, button) {
     const email = speakerEmails.get(keyOf(person.name));
     if (!email) throw new Error('Nessuna email salvata in Relatori per questa persona.');
     if (!confirm('Inviare il programma di '+details.period+' a '+person.name+' ('+email+')?')) return;
-    const result = await sendPersonalProgram({...person,email},details,await mailProgramFile(details));
+    const result = await sendPersonalProgram({...person,email},details,await mailProgramFile(details),{requestResponses:true});
     const messages = {sent:'Programma inviato a '+person.name+'.', pending:'Email in coda.', sending:'Invio in corso.', failed:'Il servizio email ha rifiutato l’invio.', unknown:'Esito non confermato. Controlla prima di riprovare.'};
     notice(messages[result.status] || messages.unknown, result.status === 'sent' || result.status === 'pending' ? 'success' : 'error');
   } catch (error) { notice(error.message,'error'); }
@@ -664,6 +664,7 @@ function initBulkMail() {
   const scope = byId('services-mail-scope');
   const from = byId('services-mail-from');
   const to = byId('services-mail-to');
+  const confirmations = byId('services-mail-confirmations');
   const preview = byId('services-mail-preview');
   const send = byId('services-mail-send');
   const close = byId('services-mail-close');
@@ -687,11 +688,13 @@ function initBulkMail() {
     reset();
     scope.options[0].textContent = monthTitle(month);
     scope.value = 'month';
+    confirmations.checked = false;
     [from.value,to.value] = monthBounds(month);
     byId('services-mail-range').hidden = true;
     dialog.showModal();
   };
-  form.oninput = () => {
+  form.oninput = event => {
+    if (event.target === confirmations) return;
     reset();
     byId('services-mail-range').hidden = scope.value !== 'range';
   };
@@ -738,9 +741,10 @@ function initBulkMail() {
   send.onclick = async () => {
     if (!snapshot || sending || drafts.size || busy || !mayEdit()) return;
     const {details,recipients,missing} = snapshot;
+    const requestResponses = confirmations.checked;
     snapshot = undefined;
     sending = true;
-    send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = true;
+    send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = confirmations.disabled = true;
     let sent = 0;
     const queued = [], failed = [], uncertain = [], skipped = [];
     let problem = '';
@@ -751,7 +755,7 @@ function initBulkMail() {
       for (const [index,person] of recipients.entries()) {
         status('Invio '+(index+1)+' di '+recipients.length+' · '+person.name);
         try {
-          const result = await sendPersonalProgram(person,details,pdf);
+          const result = await sendPersonalProgram(person,details,pdf,{requestResponses});
           if (result.status === 'sent') sent++;
           else if (['pending','sending'].includes(result.status)) queued.push(person.name);
           else if (result.status === 'failed') failed.push(person.name);
@@ -775,7 +779,7 @@ function initBulkMail() {
     finally {
       sending = false;
       send.hidden = true;
-      send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = false;
+      send.disabled = preview.disabled = close.disabled = scope.disabled = from.disabled = to.disabled = confirmations.disabled = false;
       dialog.close();
       report.hidden = false;
       set('services-mail-result-summary',summary);
