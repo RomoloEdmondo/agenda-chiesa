@@ -1,4 +1,5 @@
 import {jsonApi} from './session.js';
+import {notice} from './toast.js';
 
 const byId=id=>document.getElementById(id);
 const endpoint='/api/my-services';
@@ -37,6 +38,7 @@ function renderSubscription() {
   create.textContent=subscription?'Rigenera link':'Genera link personale';
   create.hidden=Boolean(link);
   revoke.hidden=!subscription;
+  byId('my-services-feed-badge').hidden=!subscription;
   create.disabled=revoke.disabled=busy;
   byId('my-services-refresh').disabled=busy;
   byId('my-services-past-toggle').disabled=busy;
@@ -78,7 +80,7 @@ function bind() {
     if(!personalUrl)return;
     try{
       await navigator.clipboard.writeText(personalUrl);
-      byId('my-services-status').textContent='Link copiato. Apre la pagina con il tuo account Agenda.';
+      notice('Link copiato.');
     }catch{
       window.prompt('Copia il link della pagina',personalUrl);
     }
@@ -116,6 +118,8 @@ export async function loadMyServices() {
   if(!ready){bind();ready=true;}
   if(busy)return;
   busy=true;
+  const refresh=byId('my-services-refresh');
+  refresh.setAttribute('aria-busy','true');
   renderSubscription();
   const status=byId('my-services-status');
   status.textContent='Caricamento…';
@@ -165,6 +169,7 @@ export async function loadMyServices() {
     status.textContent=error.message;
   } finally {
     busy=false;
+    refresh.removeAttribute('aria-busy');
     renderSubscription();
   }
 }
