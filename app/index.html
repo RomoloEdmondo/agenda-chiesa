@@ -287,17 +287,21 @@
     <header class="my-services-header panel">
       <div><h1>I miei servizi</h1><p class="muted">I tuoi prossimi incarichi in Agenda.</p></div>
       <div class="my-services-actions">
-        <button id="my-services-past-toggle" class="plain" type="button" aria-expanded="false" aria-controls="my-services-past" hidden>Mostra passati</button>
         <button id="my-services-refresh" class="plain" type="button">Aggiorna</button>
       </div>
     </header>
-    <p id="my-services-status" role="status" aria-live="polite"></p>
-    <ol id="my-services-list" class="my-services-list" aria-label="Prossimi incarichi"></ol>
-    <section id="my-services-past" class="my-services-past" aria-labelledby="my-services-past-heading" hidden>
-      <h2 id="my-services-past-heading">Incarichi passati</h2>
+    <div class="my-services-list-tools">
+      <p id="my-services-status" role="status" aria-live="polite"></p>
+      <button id="my-services-past-toggle" type="button" aria-expanded="false" aria-controls="my-services-past" hidden>
+        <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 11 6-6 6 6M6 17l6-6 6 6"/></svg>
+        <span id="my-services-past-toggle-label">Mostra passati</span>
+      </button>
+    </div>
+    <section id="my-services-past" class="my-services-past" aria-label="Incarichi passati" hidden>
       <p id="my-services-past-status" class="muted" role="status"></p>
       <ol id="my-services-past-list" class="my-services-list"></ol>
     </section>
+    <ol id="my-services-list" class="my-services-list" aria-label="Prossimi incarichi"></ol>
     <section class="my-services-subscription panel" id="my-services-subscription" aria-labelledby="my-services-calendar-heading" hidden>
       <h2 id="my-services-calendar-heading"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5 2 2 4-4"/></svg> Calendario personale</h2>
       <p class="muted">Sottoscrivi il calendario per ricevere gli aggiornamenti degli incarichi in Apple Calendar o Google Calendar.</p>

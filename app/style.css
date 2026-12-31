@@ -3941,7 +3941,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .my-services-header,.my-services-subscription { padding:clamp(14px,3vw,23px); border-radius:15px; }
 .my-services-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .my-services-header h1 { font-size:clamp(1.65rem,5vw,2.2rem); margin:0 0 5px; }
-#my-services-status { margin:12px 0; color:var(--muted); }
+#my-services-status { margin:0; color:var(--muted); }
 .my-services-list { display:grid; gap:8px; list-style:none; margin:0 0 16px; padding:0; }
 .my-service-card { display:grid; grid-template-columns:52px minmax(0,1fr); gap:12px; align-items:start; padding:12px; border-radius:12px; }
 .my-service-date { display:grid; place-items:center; gap:2px; padding:7px 3px; border-radius:9px; background:var(--soft); color:var(--green); }
@@ -3962,8 +3962,45 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #my-services-feed-revoke { color:#973d48; }
 #my-services-feed-url { font-size:16px; }
 
-.my-services-past h2 { margin:0 0 8px; font-size:1.13rem; }
-.my-services-past .my-service-detail h2 { margin:0; font-size:1.03rem; }
 #my-services-past-status:not(:empty) { margin:0 0 14px; }
-#my-services-past-toggle { border:1px solid var(--line); border-radius:9px; }
-#my-services-past-toggle[aria-expanded="true"] { background:var(--soft); }
+
+.my-services-list-tools { margin:8px 0; }
+.my-services-list-tools:has(#my-services-past-toggle:not([hidden])) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:4px 10px;
+}
+#my-services-past-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:44px;
+  padding:0 6px;
+  border:0;
+  background:transparent;
+  color:var(--green);
+  font-size:.86rem;
+  font-weight:650;
+  text-underline-offset:3px;
+}
+#my-services-past-toggle:hover { text-decoration:underline; }
+#my-services-past-toggle .action-icon { width:17px; height:17px; }
+#my-services-past-toggle[aria-expanded="true"] .action-icon { transform:rotate(180deg); }
+.my-services-past .my-services-list:not(:empty) { margin-bottom:8px; }
+.my-services-past .my-service-card {
+  background:color-mix(in srgb,var(--paper) 92%,#9099a4);
+  border-color:color-mix(in srgb,var(--line) 75%,#a2aab3);
+  color:color-mix(in srgb,var(--ink) 72%,#777);
+  box-shadow:none;
+  filter:grayscale(1);
+}
+.my-services-past .my-service-date,.my-services-past .my-service-duties span {
+  background:color-mix(in srgb,var(--soft) 85%,#a2aab3);
+  color:inherit;
+}
+@media (max-width:530px) {
+  .my-services-list-tools:has(#my-services-past-toggle:not([hidden])) { grid-template-columns:1fr; }
+  #my-services-past-toggle { justify-self:center; }
+}

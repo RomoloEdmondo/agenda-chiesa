@@ -74,7 +74,7 @@ function bind() {
   byId('my-services-past-toggle').onclick=()=>{
     showPast=!showPast;
     const toggle=byId('my-services-past-toggle');
-    toggle.textContent=showPast?'Nascondi passati':'Mostra passati';
+    byId('my-services-past-toggle-label').textContent=showPast?'Nascondi passati':'Mostra passati';
     toggle.setAttribute('aria-expanded',String(showPast));
     if(showPast)loadMyServices();
     else byId('my-services-past').hidden=true;
@@ -112,7 +112,7 @@ export async function loadMyServices() {
     const showHistory=result.linked && showPast;
     byId('my-services-past').hidden=!showHistory;
     if(showHistory){
-      const past=result.pastEvents??[];
+      const past=[...(result.pastEvents??[])].reverse();
       renderEvents(past,'my-services-past-list');
       byId('my-services-past-status').textContent=past.length?'':'Non hai incarichi passati registrati.';
     }
