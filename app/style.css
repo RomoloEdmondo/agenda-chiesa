@@ -3948,9 +3948,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .my-service-date strong { font-size:1.35rem; line-height:1; }
 .my-service-date span { font-size:.75rem; text-transform:uppercase; }
 .my-service-detail { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
-.my-service-detail h2 { font-size:1.03rem; }
+.my-service-heading { display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; }
+.my-service-detail h2 { font-size:1.03rem; margin:0; }
 .my-service-detail p,.my-services-subscription p { line-height:1.45; }
-.my-service-duties { display:flex; flex-wrap:wrap; gap:5px; margin-top:3px; }
+.my-service-duties { display:flex; flex-wrap:wrap; gap:4px; }
 .my-service-duties span { padding:3px 8px; border-radius:999px; background:var(--soft); color:var(--green); font-weight:700; font-size:.79rem; }
 .my-services-feed-link { display:grid; gap:9px; }
 .my-services-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
@@ -4087,10 +4088,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .my-services-header-actions button:hover:not(:disabled) { background:#ffffff32; }
 #my-services-copy-page { background:#fff; color:#174a70; }
 #my-services-copy-page:hover:not(:disabled) { background:#e2f0fb; }
-#my-services-list [data-role="speaker"] { --service-accent:#7041a0; --service-tint:#f0e5fb; }
-#my-services-list [data-role="responsible"] { --service-accent:#146c65; --service-tint:#ddf3ee; }
-#my-services-list .my-service-card { border-inline-start:4px solid var(--service-accent); }
-#my-services-list :is(.my-service-date,.my-service-duties span) { color:var(--service-accent); background:var(--service-tint); }
+#my-services-list .my-service-card { border-inline-start:4px solid var(--tag-ink); }
+#my-services-list .my-service-date { background:var(--tag-bg); color:var(--tag-ink); }
+#my-services-list .my-service-duties [data-role="responsible"] { background:#dceffc; color:#155579; }
+#my-services-list .my-service-duties [data-role="speaker"] { background:#ffe5cb; color:#843c12; }
 .my-services-feed-badge { background:#dff3ea; color:#166145; }
 
 .services-assignment { display:grid; gap:4px; min-width:0; align-content:start; }

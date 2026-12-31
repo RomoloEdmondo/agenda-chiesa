@@ -1,5 +1,6 @@
 import {jsonApi} from './session.js';
 import {notice} from './toast.js';
+import {calendarEventColor} from './event-types.js';
 
 const byId=id=>document.getElementById(id);
 const endpoint='/api/my-services';
@@ -7,6 +8,7 @@ const dateLabel=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',mo
 const shortMonth=new Intl.DateTimeFormat('it-IT',{month:'short',timeZone:'UTC'});
 const dateObject=date=>new Date(date+'T12:00:00Z');
 let subscription=false,link='',busy=false,ready=false,showPast=false;
+let eventTypes=[];
 
 function element(tag,value,cls) {
   const node=document.createElement(tag);
@@ -18,7 +20,7 @@ function element(tag,value,cls) {
 function renderEvents(events,listId='my-services-list') {
   byId(listId).replaceChildren(...events.map(event=>{
     const row=element('li','','my-service-card panel');
-    row.dataset.role=event.duties.includes('Relatore')?'speaker':'responsible';
+    row.dataset.color=calendarEventColor({type:event.type},eventTypes);
     const day=element('div','','my-service-date');
     day.setAttribute('aria-hidden','true');
     day.append(element('strong',String(Number(event.date.slice(8)))),element('span',shortMonth.format(dateObject(event.date))));
@@ -32,7 +34,9 @@ function renderEvents(events,listId='my-services-list') {
       badge.dataset.role=duty==='Relatore'?'speaker':'responsible';
       duties.append(badge);
     }
-    detail.append(element('h2',event.title),element('p',dates+' · '+time,'muted'),element('p',event.place,'muted'),duties);
+    const heading=element('div','','my-service-heading');
+    heading.append(element('h2',event.title),duties);
+    detail.append(heading,element('p',dates+' · '+time,'muted'),element('p',event.place,'muted'));
     row.append(day,detail);
     return row;
   }));
@@ -129,7 +133,11 @@ export async function loadMyServices() {
   const status=byId('my-services-status');
   status.textContent='Caricamento…';
   try {
-    const result=await jsonApi(showPast?endpoint+'?past=1':endpoint);
+    const [result,catalog]=await Promise.all([
+      jsonApi(showPast?endpoint+'?past=1':endpoint),
+      jsonApi('/api/catalog').catch(()=>eventTypes)
+    ]);
+    eventTypes=catalog;
     const slug=personSlug(result.name);
     const requested=new URL(location.href).searchParams.get('persona');
     const differentPerson=result.linked && slug && requested && requested!==slug;
