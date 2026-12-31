@@ -4074,3 +4074,32 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   .my-services-symbol .action-icon { width:18px; height:18px; }
   .my-services-header-actions { margin-inline-start:auto; }
 }
+
+/* Distinct role colors for upcoming personal assignments. */
+.my-services-header {
+  background:linear-gradient(120deg,#15385f,#215f83);
+  border-color:#234c70;
+  color:#fff;
+}
+.my-services-header .muted { color:#e0edf8; }
+.my-services-symbol { background:#ffffff22; color:#eaf5fe; }
+.my-services-header-actions button { background:#ffffff15; border-color:#ffffff50; color:#fff; }
+.my-services-header-actions button:hover:not(:disabled) { background:#ffffff32; }
+#my-services-copy-page { background:#fff; color:#174a70; }
+#my-services-copy-page:hover:not(:disabled) { background:#e2f0fb; }
+#my-services-list [data-role="speaker"] { --service-accent:#7041a0; --service-tint:#f0e5fb; }
+#my-services-list [data-role="responsible"] { --service-accent:#146c65; --service-tint:#ddf3ee; }
+#my-services-list .my-service-card { border-inline-start:4px solid var(--service-accent); }
+#my-services-list :is(.my-service-date,.my-service-duties span) { color:var(--service-accent); background:var(--service-tint); }
+.my-services-feed-badge { background:#dff3ea; color:#166145; }
+
+.services-assignment { display:grid; gap:4px; min-width:0; align-content:start; }
+.services-responses { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
+.services-response { border-radius:999px; padding:2px 6px; font-size:.72rem; color:#46566b; background:#edf0f5; }
+.services-response[data-status="confirmed"] { color:#1e614a; background:#dff3ea; }
+.services-response[data-status="declined"] { color:#902c3c; background:#fbe5e8; }
+.services-replace { min-height:32px; padding:4px 6px; font-size:.76rem; }
+#services-replace-dialog { width:min(480px,calc(100% - 24px)); }
+#services-replace-title { font-size:1.35rem; }
+.services-replace-form { display:grid; gap:12px; padding:16px; }
+.services-replace-form :is(button,select) { min-height:44px; }

@@ -392,6 +392,18 @@
     </div>
   </div>
 </main>
+<dialog id="services-replace-dialog" aria-labelledby="services-replace-title">
+  <header class="dialog-head"><h2 id="services-replace-title">Sostituisci incaricato</h2></header>
+  <form id="services-replace-form" class="services-replace-form">
+    <p id="services-replace-context" class="muted"></p>
+    <p>Indisponibile: <strong id="services-replace-person"></strong></p>
+    <label>Sostituto <select name="replacement" required></select></label>
+    <div class="my-services-actions">
+      <button id="services-replace-cancel" class="plain" type="button">Annulla</button>
+      <button class="primary" type="submit">Usa questo sostituto</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="services-history-dialog" aria-labelledby="services-history-title">
   <div class="dialog-head"><h2 id="services-history-title"><span id="services-history-heading">Ultimi incarichi</span> <span class="services-history-person"><svg id="services-history-person-icon" class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="services-history-person"></span></span></h2><form method="dialog"><button class="square" aria-label="Chiudi" autofocus><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
   <div class="account-content">

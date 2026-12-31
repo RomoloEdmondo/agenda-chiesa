@@ -18,6 +18,7 @@ function element(tag,value,cls) {
 function renderEvents(events,listId='my-services-list') {
   byId(listId).replaceChildren(...events.map(event=>{
     const row=element('li','','my-service-card panel');
+    row.dataset.role=event.duties.includes('Relatore')?'speaker':'responsible';
     const day=element('div','','my-service-date');
     day.setAttribute('aria-hidden','true');
     day.append(element('strong',String(Number(event.date.slice(8)))),element('span',shortMonth.format(dateObject(event.date))));
@@ -26,7 +27,11 @@ function renderEvents(events,listId='my-services-list') {
     const dates=event.end!==event.date?date+' – '+dateLabel.format(dateObject(event.end)):date;
     const time=event.time?event.time+(event.endTime?' – '+event.endTime:''):'Orario da definire';
     const duties=element('div','','my-service-duties');
-    for(const duty of event.duties)duties.append(element('span',duty));
+    for(const duty of event.duties){
+      const badge=element('span',duty);
+      badge.dataset.role=duty==='Relatore'?'speaker':'responsible';
+      duties.append(badge);
+    }
     detail.append(element('h2',event.title),element('p',dates+' · '+time,'muted'),element('p',event.place,'muted'),duties);
     row.append(day,detail);
     return row;

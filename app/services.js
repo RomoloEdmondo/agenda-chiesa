@@ -149,6 +149,62 @@ function markCard(card, event) {
   for (const input of card.querySelectorAll('input')) input.toggleAttribute('data-missing', !isCancelled(event) && !input.value.trim());
 }
 
+let responses=[];
+let substitution;
+
+function appendResponseControls(field,event,role) {
+  if(!mayEdit() || isCancelled(event) || Object.hasOwn(drafts.get(event.id)??{},role) &&
+      drafts.get(event.id)[role]!==event[role])return;
+  const assigned=namesForRole(event[role]);
+  if(!assigned.length)return;
+  const statuses=make('div','','services-responses');
+  for(const name of assigned){
+    const value=responses.find(reply=>reply.eventId===event.id && reply.role===role && reply.person===keyOf(name))?.status;
+    const label=value==='confirmed'?'Confermato':value==='declined'?'Non disponibile':'In attesa';
+    const badge=make('span',assigned.length>1?name+' · '+label:label,'services-response');
+    badge.dataset.status=value||'pending';
+    statuses.append(badge);
+    if(value==='declined'){
+      const replace=make('button','Sostituisci','plain services-replace');
+      replace.type='button';
+      replace.setAttribute('aria-label','Sostituisci '+name);
+      replace.disabled=busy;
+      replace.onclick=()=>openSubstitution(event,role,name);
+      statuses.append(replace);
+    }
+  }
+  field.after(statuses);
+}
+
+function openSubstitution(event,role,name) {
+  const form=byId('services-replace-form'),select=form.elements.replacement;
+  const assigned=namesForRole((drafts.get(event.id)??event)[role]).map(keyOf);
+  const choices=peopleIndex().map(person=>person.name).filter(candidate=>!assigned.includes(keyOf(candidate)));
+  select.replaceChildren(new Option('Seleziona una persona',''),...choices.map(candidate=>new Option(candidate,candidate)));
+  substitution={event,role,name};
+  set('services-replace-context',event.title+' · '+dateText(event.date)+' · '+roles.find(([key])=>key===role)[1]);
+  set('services-replace-person',name);
+  byId('services-replace-dialog').showModal();
+}
+
+function bindSubstitution() {
+  const dialog=byId('services-replace-dialog'),form=byId('services-replace-form');
+  byId('services-replace-cancel').onclick=()=>dialog.close();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!substitution||!mayEdit()||busy)return;
+    const {event:appointment,role,name}=substitution;
+    const replacement=form.elements.replacement.value;
+    if(!replacement)return;
+    const draft={...(drafts.get(appointment.id)??assignments(appointment))};
+    draft[role]=namesForRole(draft[role]).map(person=>keyOf(person)===keyOf(name)?replacement:person).join(', ');
+    drafts.set(appointment.id,draft);
+    dialog.close();
+    renderEvents();
+    notice('Sostituto selezionato. Salva le assegnazioni per aggiornare il programma.');
+  };
+}
+
 function renderEvents() {
   const target = byId('services-events');
   target.replaceChildren();
@@ -159,7 +215,7 @@ function renderEvents() {
     return;
   }
   const monthly = forPeriod(...monthBounds(month));
-  const list = byId('services-missing').checked ? monthly.filter(event => missing({...event,...drafts.get(event.id)})) : monthly;
+  const list = byId('services-missing').checked ? monthly.filter(event => missing({...event,...drafts.get(event.id)}) || responses.some(reply=>reply.eventId===event.id && reply.status==='declined')) : monthly;
   if (!list.length) {
     target.append(make('p', monthly.length ? 'Tutti gli incarichi di questo mese sono completi.' : 'Nessun appuntamento in questo mese.', 'services-empty'));
     return;
@@ -217,7 +273,10 @@ function renderEvents() {
       const control = make('span', '', 'services-field-control');
       control.append(input,mirror);
       field.append(control);
-      fields.append(field);
+      const assignment=make('div','','services-assignment');
+      assignment.append(field);
+      appendResponseControls(field,event,key);
+      fields.append(assignment);
     }
     card.append(fields);
     markCard(card, event);
@@ -371,7 +430,7 @@ async function sendPersonalProgram({name,email},{items,from,period,filePeriod},p
     program:{
       name,period,filename:'programma-servizi-'+filePeriod+'.pdf',pdf,ics,
       rows:items.map(event => ({
-        date:dateText(event.date),time:displayTime(event),title:event.title,
+        eventId:event.id,date:dateText(event.date),time:displayTime(event),title:event.title,
         responsible:event.responsible || '',speaker:event.speaker || '',
         color:calendarEventColor(event,catalog),ownResponsible:isOwn(event.responsible),ownSpeaker:isOwn(event.speaker)
       }))
@@ -731,18 +790,22 @@ async function refreshSettings() {
 }
 
 async function load() {
-  if (busy || refreshing || drafts.size || document.hidden || byId('services-page').hidden) return;
+  if (busy || refreshing || drafts.size || byId('services-replace-dialog').open || document.hidden || byId('services-page').hidden) return;
   refreshing = true;
   if (!ready) set('services-status', 'Caricamento del calendario…');
   try {
-    const [calendar, names, rules] = await Promise.allSettled([
-      getCalendar(), jsonApi('/api/catalog'), refreshSettings()
+    const requestedMonth=month;
+    const [calendar, names, rules, replies] = await Promise.allSettled([
+      getCalendar(), jsonApi('/api/catalog'), refreshSettings(),
+      mayEdit()?jsonApi('/api/service-responses?mese='+encodeURIComponent(requestedMonth)):Promise.resolve({responses:[]})
     ]);
     if (busy || byId('editor').open) return;
+    if(requestedMonth!==month){setTimeout(load,0);return;}
     if (calendar.status === 'rejected') throw calendar.reason;
     if (drafts.size) return;
     const nextCatalog = names.status === 'fulfilled' ? names.value : catalog;
-    const nextSnapshot = JSON.stringify([calendar.value, nextCatalog, visibility, [...speakerEmails]]);
+    if(replies.status==='fulfilled')responses=replies.value.responses;
+    const nextSnapshot = JSON.stringify([calendar.value, nextCatalog, visibility, [...speakerEmails], responses]);
     const changed = nextSnapshot !== lastRefresh;
     const first = !ready;
     events = calendar.value;
@@ -822,6 +885,7 @@ async function save() {
   } finally {
     busy = false;
     renderEvents();
+    if(!drafts.size)load();
   }
 }
 
@@ -1021,6 +1085,7 @@ export function initServices(showEvent) {
     } catch (error) { notice(error.message,'error'); }
   });
   initBulkMail();
+  bindSubstitution();
   const exportDialog = byId('services-export-dialog');
   exportDialog.addEventListener('cancel',event=>{if (busy) event.preventDefault();});
   byId('services-export-open').onclick = () => {
