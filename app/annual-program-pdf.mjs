@@ -6,12 +6,12 @@ const logo = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBg
 const church = 'Chiesa Evangelica Ruchheim';
 const palette = {
   navy:'102B50', blue:'1746A2', light:'E5F0FC', ink:'172B45',
-  divider:'CBD5E1', monthRule:'8EA6BF', wave:'ADD3F5', future:'D6E8FB', white:'FFFFFF'
+  muted:'536579', divider:'CBD5E1', monthRule:'8EA6BF', wave:'ADD3F5', future:'D6E8FB', white:'FFFFFF'
 };
 const a4 = {width:595.28,height:841.89};
 const left=31.18, right=a4.width-left, tableTop=718, bodyTop=692, bottom=49;
 const bodyHeight=bodyTop-bottom;
-const columns=[0,.18,.32,.78,1].map(fraction=>left+(right-left)*fraction);
+const columns=[0,.18,.29,.80,1].map(fraction=>left+(right-left)*fraction);
 const fullMonth = new Intl.DateTimeFormat('it-IT',{month:'long',timeZone:'UTC'});
 const shortMonth = new Intl.DateTimeFormat('it-IT',{month:'short',timeZone:'UTC'});
 const localDate = new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -108,7 +108,8 @@ function wrap(value,maxWidth,size,font) {
 
 function layOut(events,mainYear,size,fonts) {
   const [regular,semibold,bold]=fonts;
-  const leading=size+3;
+  const leading=size+2.25;
+  const timeSize=Math.max(9,size-1.5);
   const rows=events.map(event=>{
     const {day,time}=datesAndTimes(event);
     const month=event.date.slice(0,7);
@@ -116,8 +117,9 @@ function layOut(events,mainYear,size,fonts) {
     const monthLabel=monthName(event.date);
     const future=year>mainYear;
     const daySize=day.includes(' ')?10:size;
-    const dayScale=Math.min(100,(columns[2]-columns[1]-4)*100/bold.width(day,daySize));
-    const times=time?wrap(time,columns[4]-columns[3]-14,size,regular):[];
+    const dayWidth=columns[2]-columns[1]-8;
+    const days=bold.width(day,daySize)>dayWidth?day.replace(' – ',' –\n').split('\n'):[day];
+    const times=time?wrap(time,columns[4]-columns[3]-14,timeSize,regular):[];
     const titleWidth=columns[3]-columns[2]-17;
     let title=wrap(event.title,titleWidth,size,semibold);
     let scale=100;
@@ -130,27 +132,29 @@ function layOut(events,mainYear,size,fonts) {
         title=wrap(collapsed,titleWidth*100/scale,size,semibold);
       } while(title.length>limit);
     }
-    return {month,year,monthLabel,future,day,daySize,dayScale,times,title,scale,
-      lines:Math.max(1,times.length,title.length)};
+    return {month,year,monthLabel,future,days,daySize,times,title,scale,
+      lines:Math.max(days.length,times.length,title.length)};
   });
-  return {rows,leading};
+  return {rows,leading,timeSize};
 }
 
 function paginated(events,mainYear,fonts) {
   let size=11.5;
-  let {rows,leading}=layOut(events,mainYear,size,fonts);
-  const gap = (row,previous) => previous && row.year!==previous.year ? 9 : 0;
-  const required = () => rows.reduce((height,row,index)=>height+row.lines*leading+6+gap(row,rows[index-1]),0);
+  let {rows,leading,timeSize}=layOut(events,mainYear,size,fonts);
+  const minPad=4,maxPad=8;
+  const gap = (row,previous) => previous && row.year!==previous.year ? 7 : 0;
+  const required = () => rows.reduce((height,row,index)=>height+row.lines*leading+minPad+gap(row,rows[index-1]),0);
   // Choose the most legible setting that can fit a single page.
   while(size>10 && required()>bodyHeight){
     size-=.5;
-    ({rows,leading}=layOut(events,mainYear,size,fonts));
+    ({rows,leading,timeSize}=layOut(events,mainYear,size,fonts));
   }
   if(required()>bodyHeight && size<11.5){
     size=11;
-    ({rows,leading}=layOut(events,mainYear,size,fonts));
+    ({rows,leading,timeSize}=layOut(events,mainYear,size,fonts));
   }
-  const pad=rows.length?Math.min(15,6+Math.max(0,bodyHeight-required())/rows.length):6;
+  const extra=rows.length?Math.max(0,bodyHeight-required())/rows.length:0;
+  const pad=Math.min(maxPad,minPad+Math.floor(extra*1000)/1000);
   const pages=[[]];
   let page=pages[0],used=0;
   for(const row of rows){
@@ -165,15 +169,27 @@ function paginated(events,mainYear,fonts) {
     page.push({...row,height,space});
     used+=space+height;
   }
-  return {pages,size,leading};
+  return {pages,size,leading,timeSize};
 }
 
 const fill = (x,y,w,h,color) => rgb[color]+' rg '+[x,y,w,h].map(point).join(' ')+' re f\n';
 const rule = (x1,y1,x2,y2,color,width=.45) =>
   rgb[color]+' RG '+width+' w '+[x1,y1].map(point).join(' ')+' m '+[x2,y2].map(point).join(' ')+' l S\n';
 
+function roundedTable(top,bottom) {
+  const radius=7, k=radius*.552285;
+  const path=[
+    [left+radius,bottom,'m'],[right-radius,bottom,'l'],
+    [right-radius+k,bottom,right,bottom+radius-k,right,bottom+radius,'c'],
+    [right,top-radius,'l'],[right,top-radius+k,right-radius+k,top,right-radius,top,'c'],
+    [left+radius,top,'l'],[left+radius-k,top,left,top-radius+k,left,top-radius,'c'],
+    [left,bottom+radius,'l'],[left,bottom+radius-k,left+radius-k,bottom,left+radius,bottom,'c']
+  ];
+  return path.map(parts=>parts.slice(0,-1).map(point).join(' ')+' '+parts.at(-1)).join('\n')+'\nh\n';
+}
+
 function renderPage(rows,index,total,layout,fonts,{from,to,year,updatedAt}) {
-  const {size,leading}=layout;
+  const {size,leading,timeSize}=layout;
   function text(value,x,y,options={}){
     const {weight=0,pt=size,color='ink',align='left',scale=100}=options;
     const width=fonts[weight].width(value,pt)*scale/100;
@@ -192,41 +208,56 @@ function renderPage(rows,index,total,layout,fonts,{from,to,year,updatedAt}) {
     rule(left+52,785,left+52,814,'divider',.8)+
     text(church,left+61,797,brand)+
     text('Programma Chiesa',left,750,{weight:2,pt:32,color:'navy'})+
-    text(year,right,747,{weight:2,pt:52,color:'blue',align:'right'})+
-    text(period,left,731,{pt:9.5})+
-    fill(left,bodyTop,right-left,tableTop-bodyTop,'navy');
+    text(year,right,750,{weight:2,pt:38,color:'blue',align:'right'})+
+    text(period,left,731,{pt:9.5});
   const label={weight:2,pt:10.5,color:'white'};
-  page+=text('MESE',left+9,701,label)+text('GIORNO',centerDay,701,{...label,align:'center'})+
+  const header=fill(left,bodyTop,right-left,tableTop-bodyTop,'navy')+
+    text('MESE',left+9,701,label)+text('GIORNO',centerDay,701,{...label,align:'center'})+
     text('EVENTO',columns[2]+9,701,label)+text('ORARIO',timeX,701,label);
 
+  const sections=[[]];
+  for(const row of rows){
+    if(row.space)sections.push([]);
+    sections.at(-1).push(row);
+  }
   let y=bodyTop;
-  if(!rows.length)page+=text('Nessun appuntamento nel periodo selezionato.',left+9,y-20);
-  for(let first=0;first<rows.length;){
-    const group=rows[first];
-    let last=first+1;
-    while(last<rows.length && rows[last].month===group.month)last++;
-    const segment=rows.slice(first,last);
-    y-=group.space;
-    const groupTop=y;
-    const groupBottom=y-segment.reduce((height,row)=>height+row.height,0);
-    if(group.future)page+=fill(left,groupBottom,right-left,groupTop-groupBottom,'light');
-    page+=fill(left,groupBottom,columns[1]-left,groupTop-groupBottom,group.future?'future':'light');
-    page+=rule(left,groupTop,right,groupTop,'monthRule',.8);
-    const monthBaseline=groupTop-(group.height-group.lines*leading)/2-size-1;
-    page+=text(group.monthLabel+(group.future?' '+group.year:''),left+9,monthBaseline,
-      {weight:2,pt:group.future?Math.min(size,10.5):size,color:group.future?'blue':'navy'});
-    for(const [offset,row] of segment.entries()){
-      if(offset)page+=rule(columns[1],y,right,y,'divider');
-      const baseline=list=>y-(row.height-list.length*leading)/2-size-1;
-      page+=text(row.day,centerDay,y-(row.height-leading)/2-row.daySize-1,
-        {weight:2,pt:row.daySize,color:'blue',align:'center',scale:row.dayScale});
-      row.title.forEach((value,i)=>{page+=text(value,columns[2]+9,baseline(row.title)-i*leading,{weight:1,scale:row.scale});});
-      row.times.forEach((value,i)=>{page+=text(value,timeX,baseline(row.times)-i*leading);});
-      y-=row.height;
+  for(const [index,section] of sections.entries()){
+    if(index)y-=section[0].space;
+    const sectionBottom=y-(section.length?section.reduce((height,row)=>height+row.height,0):31);
+    const outline=roundedTable(index?y:tableTop,sectionBottom);
+    page+='q\n'+outline+'W n\n';
+    if(!index)page+=header;
+    if(!section.length)page+=text('Nessun appuntamento nel periodo selezionato.',left+9,y-20);
+    for(let first=0;first<section.length;){
+      const group=section[first];
+      let last=first+1;
+      while(last<section.length && section[last].month===group.month)last++;
+      const segment=section.slice(first,last);
+      const groupTop=y;
+      const groupBottom=y-segment.reduce((height,row)=>height+row.height,0);
+      if(group.future)page+=fill(left,groupBottom,right-left,groupTop-groupBottom,'light');
+      page+=fill(left,groupBottom,columns[1]-left,groupTop-groupBottom,group.future?'future':'light');
+      if(first)page+=rule(left,groupTop,right,groupTop,'monthRule',.7);
+      const monthBaseline=groupTop-(group.height-group.lines*leading)/2-size-1;
+      page+=text(group.monthLabel+(group.future?' '+group.year:''),left+9,monthBaseline,
+        {weight:2,pt:group.future?Math.min(size,10.5):size,color:group.future?'blue':'navy'});
+      for(const [offset,row] of segment.entries()){
+        if(offset)page+=rule(columns[1],y,right,y,'divider',.4);
+        const baseline=(list,pt=size)=>y-(row.height-list.length*leading)/2-(leading+pt)/2+.2;
+        row.days.forEach((value,i)=>{
+          page+=text(value,centerDay,baseline(row.days,row.daySize)-i*leading,
+            {weight:2,pt:row.daySize,color:'blue',align:'center'});
+        });
+        row.title.forEach((value,i)=>{page+=text(value,columns[2]+9,baseline(row.title)-i*leading,{weight:1,scale:row.scale});});
+        row.times.forEach((value,i)=>{
+          page+=text(value,timeX,baseline(row.times,timeSize)-i*leading,{pt:timeSize,color:'muted'});
+        });
+        y-=row.height;
+      }
+      page+=rule(columns[1],groupBottom,columns[1],groupTop,'divider');
+      first=last;
     }
-    for(const x of columns)page+=rule(x,groupBottom,x,groupTop,'divider');
-    page+=rule(left,groupBottom,right,groupBottom,'monthRule',.55);
-    first=last;
+    page+='Q\n'+rgb.divider+' RG .65 w\n'+outline+'S\n';
   }
   page+=rule(left,38,right,38,'divider',.65);
   return page+text(church,left,23,{weight:2,pt:9,color:'navy'})+
