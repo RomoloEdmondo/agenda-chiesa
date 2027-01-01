@@ -365,7 +365,6 @@ const programExportTypes = $('program-export-types');
 const programExportButton = $('program-export-download');
 const programExportCount = $('program-export-count');
 let exportingProgram = false;
-const exportDate = date => date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(2,4);
 const defaultProgramType = type => !/^consiglio$/i.test(type.trim());
 
 function defaultProgramPeriod() {
@@ -373,15 +372,10 @@ function defaultProgramPeriod() {
   return {from,to:(Number(from.slice(0,4))+1)+'-12-31'};
 }
 
-function makeProgramPdf(items,from,to) {
+async function makeProgramPdf(items,from,to) {
+  const {annualProgramPdf} = await import('./annual-program-pdf.mjs');
   const filename = 'programma-ruchheim-'+from+'_'+to+'.pdf';
-  const period = exportDate(from)+'-'+exportDate(to);
-  const compact = items.map(event=>({
-    year:event.date.slice(0,4),
-    date:exportDate(event.date)+(event.end && event.end!==event.date ? '-'+exportDate(event.end) : ''),
-    time:eventTime(event).replace(' – ','-'),title:event.title
-  }));
-  return new File([agendaPdf('Programma annuale',[],{compact,period})],filename,{type:'application/pdf'});
+  return new File([annualProgramPdf(items,{from,to})],filename,{type:'application/pdf'});
 }
 
 function eventsForProgramExport(from,to,recurring,types) {
@@ -438,8 +432,7 @@ programExportForm.onsubmit = async event => {
   exportingProgram = true;
   programExportButton.disabled = true;
   try {
-    await pdfLogoReady();
-    openPdfFile(makeProgramPdf(items,from,to));
+    openPdfFile(await makeProgramPdf(items,from,to));
     programExport.close();
   } catch {
     programExportCount.textContent = 'Impossibile preparare il PDF. Riprova tra poco.';
