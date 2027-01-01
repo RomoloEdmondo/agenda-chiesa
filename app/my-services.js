@@ -1,3 +1,4 @@
+import {serviceRoleIcon} from './service-role-icons.js';
 import {jsonApi} from './session.js';
 import {notice} from './toast.js';
 import {calendarEventColor} from './event-types.js';
@@ -32,6 +33,7 @@ function renderEvents(events,listId='my-services-list') {
     for(const duty of event.duties){
       const badge=element('span',duty);
       badge.dataset.role=duty==='Relatore'?'speaker':'responsible';
+      badge.insertAdjacentHTML('afterbegin',serviceRoleIcon(badge.dataset.role));
       duties.append(badge);
     }
     const heading=element('div','','my-service-heading');

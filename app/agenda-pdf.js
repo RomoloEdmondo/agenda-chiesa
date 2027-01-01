@@ -1,3 +1,5 @@
+import {serviceRolePaths} from './service-role-icons.js';
+
 // PDF with selectable text and standard Helvetica fonts.
 const extended = '€\u0000‚ƒ„…†‡ˆ‰Š‹Œ\u0000Ž\u0000\u0000‘’“”•–—˜™š›œ\u0000žŸ';
 function pdfString(text) {
@@ -17,38 +19,13 @@ export function pdfLogoReady() {
   return logo.complete && logo.naturalWidth ? null : logo.decode();
 }
 
-export function agendaPdf(title,events,{single=false,monthly}={}) {
-  const logoCanvas = document.createElement('canvas');
-  logoCanvas.width = 300;
-  logoCanvas.height = Math.round(300*logo.naturalHeight/logo.naturalWidth);
-  const logoContext = logoCanvas.getContext('2d');
-  logoContext.fillStyle = '#fff';
-  logoContext.fillRect(0,0,logoCanvas.width,logoCanvas.height);
-  logoContext.drawImage(logo,0,0,logoCanvas.width,logoCanvas.height);
-  const logoData = Array.from(atob(logoCanvas.toDataURL('image/jpeg',.92).split(',')[1]),
-    char=>char.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';
+export function agendaPdf(title,events,{single=false}={}) {
+  const logoCanvas = pdfLogoCanvas();
   const pages = [];
   const measure = document.createElement('canvas').getContext('2d');
   const text = (x,y,value,size=11,bold=false,color='0.13 0.21 0.28') =>
     color+' rg BT /F'+(bold?2:1)+' '+size+' Tf '+x+' '+y+' Td ('+pdfString(value)+') Tj ET\n';
-  function lines(value,width,size,bold) {
-    measure.font = (bold?'bold ':'')+size+'px Arial';
-    return value.split(/\r?\n/).flatMap(paragraph=>{
-      const output=[];
-      let line='';
-      for (const word of paragraph.trim().split(/\s+/)) {
-        const next = line ? line+' '+word : word;
-        if (measure.measureText(next).width <= width) { line=next; continue; }
-        if (line) output.push(line);
-        line='';
-        for (const char of word) {
-          if (measure.measureText(line+char).width > width) { output.push(line); line=''; }
-          line+=char;
-        }
-      }
-      return [...output,line];
-    });
-  }
+  const lines=(value,width,size,bold)=>wrapPdfText(measure,value,width,size,bold);
   const pageWidth=595,pageHeight=842,margin=36,contentWidth=523;
   const titleLines=lines(title,422,18,true);
   const headerBottom=766-Math.max(0,titleLines.length-1)*21;
@@ -95,26 +72,12 @@ export function agendaPdf(title,events,{single=false,monthly}={}) {
         row(value || 'Da definire',margin+123,contentWidth-133,9.5);
       }
     }
-    offset+=monthly ? 4 : 9;
+    offset+=9;
     // Every event is laid out before pagination and drawn as one indivisible block.
     const decoration='0.83 0.88 0.93 RG 0.5 w '+margin+' '+(-offset)+' m '+(pageWidth-margin)+' '+(-offset)+' l S\n'+
       '0.31 0.48 0.63 RG 2 w '+margin+' 9 m '+margin+' -9 l S\n';
     return {commands:decoration+commands,height:offset+14};
   }
-  if (monthly?.length) {
-    for (const group of monthly) {
-      page();
-      stream += text(margin,y,group.label,12,true,'0.20 0.39 0.54');
-      y -= 24;
-      const blocks = group.events.map(eventBlock);
-      const total = blocks.reduce((sum, block) => sum + block.height, 0);
-      const scale = Math.min(1,(y-48)/Math.max(1,total));
-      for (const block of blocks) {
-        stream += 'q '+scale+' 0 0 '+scale+' '+(margin*(1-scale))+' '+y+' cm\n'+block.commands+'Q\n';
-        y -= block.height*scale;
-      }
-    }
-  } else {
   page();
   if(!events.length) stream+=text(margin,y,'Nessun appuntamento con i filtri selezionati.',10);
   for(const event of events) {
@@ -127,8 +90,24 @@ export function agendaPdf(title,events,{single=false,monthly}={}) {
     stream+='q 1 0 0 1 '+margin+' '+y+' cm '+scale+' 0 0 '+scale+' '+(-margin*scale)+' 0 cm\n'+block.commands+'Q\n';
     y-=height;
   }
-  }
   pages.push(stream);
+  return vectorPdf(pages,logoCanvas);
+}
+
+function pdfLogoCanvas() {
+  const logoCanvas = document.createElement('canvas');
+  logoCanvas.width = 300;
+  logoCanvas.height = Math.round(300*logo.naturalHeight/logo.naturalWidth);
+  const logoContext = logoCanvas.getContext('2d');
+  logoContext.fillStyle = '#fff';
+  logoContext.fillRect(0,0,logoCanvas.width,logoCanvas.height);
+  logoContext.drawImage(logo,0,0,logoCanvas.width,logoCanvas.height);
+  return logoCanvas;
+}
+
+function vectorPdf(pages,logoCanvas) {
+  const logoData = Array.from(atob(logoCanvas.toDataURL('image/jpeg',.92).split(',')[1]),
+    char=>char.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(6+i*2)+' 0 R').join(' ')+'] >>',
@@ -153,4 +132,196 @@ export function agendaPdf(title,events,{single=false,monthly}={}) {
     offsets.map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')+
     'trailer\n<< /Size '+(offsets.length+1)+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
   return new Blob([output],{type:'application/pdf'});
+}
+
+function wrapPdfText(measure,value,width,size,bold) {
+    measure.font = (bold?'bold ':'')+size+'px Arial';
+    return value.split(/\r?\n/).flatMap(paragraph=>{
+      const output=[];
+      let line='';
+      for (const word of paragraph.trim().split(/\s+/)) {
+        const next = line ? line+' '+word : word;
+        if (measure.measureText(next).width <= width) { line=next; continue; }
+        if (line) output.push(line);
+        line='';
+        for (const char of word) {
+          if (measure.measureText(line+char).width > width) { output.push(line); line=''; }
+          line+=char;
+        }
+      }
+      return [...output,line];
+    });
+  }
+
+const paper={width:595,height:842,margin:30,top:98,bottom:800};
+const printColors={ink:'#173654',label:'#506478',soft:'#f2f6fa',line:'#d8e2eb',muted:'#687585',white:'#ffffff'};
+const printRoles=[['responsible','Conduzione'],['speaker','Relatore']];
+const number=value=>String(Math.round(value*1000)/1000);
+const pdfColor=hex=>hex.slice(1).match(/../g).map(channel=>number(parseInt(channel,16)/255)).join(' ');
+const action=(op,...args)=>({op,args});
+
+function programPalette(months) {
+  const probe=document.createElement('span');
+  probe.hidden=true;
+  document.body.append(probe);
+  const colors=new Map();
+  try {
+    for(const {events} of months)for(const {color} of events){
+      if(colors.has(color))continue;
+      probe.dataset.color=color;
+      const style=getComputedStyle(probe);
+      colors.set(color,{
+        fill:style.getPropertyValue('--tag-bg').trim()||'#e8edf0',
+        ink:style.getPropertyValue('--tag-ink').trim()||'#354650'
+      });
+    }
+  } finally { probe.remove(); }
+  return colors;
+}
+
+function programPages(months,measure) {
+  const available=paper.bottom-paper.top;
+  const pages=[];
+  for(const month of months){
+    const cardsFor=size=>month.events.map(event=>{
+      const wrap=(value,width,pt,bold)=>wrapPdfText(measure,value,width,pt,bold);
+      const title=wrap(event.title+(event.cancelled?' (Annullato)':''),190,size,true);
+      const date=wrap([event.date,event.end].filter(Boolean).join(' – '),77,9,true);
+      const hours=event.time?wrap(event.time,77,8.5,false):[];
+      const duties=printRoles.map(([key,label])=>({
+        key,label,assigned:Boolean(event[key]?.trim()),names:wrap(event[key]?.trim()||'Da assegnare',104,size,true)
+      }));
+      const height=Math.max(39,title.length*(size+2)+16,date.length*10+hours.length*10+15,
+        ...duties.map(duty=>duty.names.length*(size+2)+22));
+      return {...event,title,date,hours,duties,height,size};
+    });
+    let cards=cardsFor(11),gap=7;
+    const length=()=>cards.reduce((sum,card)=>sum+card.height,0)+Math.max(0,cards.length-1)*gap;
+    if(length()>available)gap=4;
+    if(length()>available)cards=cardsFor(10);
+    let page={label:month.label,placements:[]};
+    pages.push(page);
+    let y=paper.top;
+    for(const card of cards){
+      const scale=Math.min(1,available/card.height);
+      const height=card.height*scale;
+      if(y+height>paper.bottom && page.placements.length){
+        page={label:month.label,placements:[]};
+        pages.push(page);
+        y=paper.top;
+      }
+      page.placements.push({card,y,scale});
+      y+=height+gap;
+    }
+  }
+  return pages;
+}
+
+function programArtwork(page,index,total,colors) {
+  const out=[];
+  const {ink,label,soft,line,muted,white}=printColors;
+  const {width,height,margin}=paper;
+  const add=(...args)=>out.push(action(...args));
+  add('box',0,0,width,height,white);
+  add('box',margin,23,width-margin*2,62,soft);
+  add('text',margin+14,42,'AGENDA RUCHHEIM',8,true,label);
+  add('text',margin+14,65,'Programma prediche',22,true,ink);
+  add('text',margin+14,78,page.label,9,true,label);
+  add('logo',width-margin-57,36,43);
+  add('box',margin,814,width-margin*2,.7,line);
+  add('text',margin,829,'Christliche Gemeinde Ruchheim',8,false,label);
+  add('text',width-margin-24,829,(index+1)+' / '+total,8,true,label);
+
+  for(const {card,y,scale} of page.placements){
+    const event=colors.get(card.color);
+    const x=margin;
+    const text=(x,top,value,size,bold,color)=>add('text',x,y+top*scale,value,size*scale,bold,color);
+    const box=(x,top,w,h,color)=>add('box',x,y+top*scale,w,h*scale,color);
+    box(x,0,width-2*margin,card.height,soft);
+    box(x,0,3,card.height,event.ink);
+    box(x+3,0,88,card.height,event.fill);
+    box(x+91,0,.7,card.height,line);
+    card.date.forEach((value,i)=>text(x+9,15+i*10,value,9,true,event.ink));
+    card.hours.forEach((value,i)=>text(x+9,15+card.date.length*10+i*10,value,8.5,false,event.ink));
+    card.title.forEach((value,i)=>text(x+103,16+i*(card.size+2),value,card.size,true,ink));
+    for(const [index,duty] of card.duties.entries()){
+      const column=x+309+index*111;
+      const color=duty.assigned?label:muted;
+      box(column-8,8,.7,card.height-16,line);
+      add('icon',column,y+7*scale,9*scale,duty.key,color);
+      text(column+13,15,duty.label,8,true,color);
+      duty.names.forEach((name,i)=>text(column,29+i*(card.size+2),name,card.size,true,duty.assigned?ink:muted));
+    }
+  }
+  return out;
+}
+
+function programVector(artwork) {
+  const flip=y=>number(paper.height-y);
+  return artwork.map(({op,args})=>{
+    if(op==='box'){
+      const [x,y,w,h,color]=args;
+      return pdfColor(color)+' rg '+[x,paper.height-y-h,w,h].map(number).join(' ')+' re f\n';
+    }
+    if(op==='text'){
+      const [x,y,value,size,bold,color]=args;
+      return pdfColor(color)+' rg BT /F'+(bold?2:1)+' '+number(size)+' Tf '+number(x)+' '+flip(y)+' Td ('+pdfString(value)+') Tj ET\n';
+    }
+    if(op==='logo'){
+      const [x,y,w]=args,h=w*logo.naturalHeight/logo.naturalWidth;
+      return 'q '+number(w)+' 0 0 '+number(h)+' '+number(x)+' '+flip(y+h)+' cm /Logo Do Q\n';
+    }
+    const [x,y,size,key,color]=args;
+    const path=serviceRolePaths[key].map(([command,...coordinates])=>coordinates.map((point,index)=>
+      index%2?flip(y+point*size/24):number(x+point*size/24)).join(' ')+' '+({M:'m',L:'l',C:'c',Z:'h'}[command])).join('\n');
+    return 'q '+pdfColor(color)+' RG .7 w 1 J 1 j\n'+path+'\nS Q\n';
+  }).join('');
+}
+
+function programPng(artwork) {
+  const canvas=document.createElement('canvas'), scale=300/72;
+  canvas.width=Math.round(paper.width*scale);
+  canvas.height=Math.round(paper.height*scale);
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('Immagine non disponibile in questo browser.');
+  ctx.scale(scale,scale);
+  for(const {op,args} of artwork){
+    if(op==='box'){
+      const [x,y,w,h,color]=args;
+      ctx.fillStyle=color;
+      ctx.fillRect(x,y,w,h);
+    } else if(op==='text'){
+      const [x,y,value,size,bold,color]=args;
+      ctx.fillStyle=color;
+      ctx.font=(bold?'bold ':'')+size+'px Arial';
+      ctx.fillText(value,x,y);
+    } else if(op==='logo'){
+      const [x,y,w]=args;
+      ctx.drawImage(logo,x,y,w,w*logo.naturalHeight/logo.naturalWidth);
+    } else {
+      const [x,y,size,key,color]=args;
+      ctx.beginPath();
+      for(const [command,...coordinates] of serviceRolePaths[key]){
+        const points=coordinates.map((point,index)=>(index%2?y:x)+point*size/24);
+        ctx[({M:'moveTo',L:'lineTo',C:'bezierCurveTo',Z:'closePath'}[command])](...points);
+      }
+      ctx.strokeStyle=color;
+      ctx.lineWidth=.7;
+      ctx.lineCap=ctx.lineJoin='round';
+      ctx.stroke();
+    }
+  }
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Esportazione immagine non riuscita.')),'image/png'));
+}
+
+export async function exportServiceProgram(months,{png=false}={}) {
+  await pdfLogoReady();
+  const measure=document.createElement('canvas').getContext('2d');
+  const pages=programPages(months,measure);
+  const colors=programPalette(months);
+  const artwork=pages.map((page,index)=>programArtwork(page,index,pages.length,colors));
+  if(!png)return vectorPdf(artwork.map(programVector),pdfLogoCanvas());
+  const images=[];
+  for(const page of artwork)images.push(await programPng(page));
+  return images;
 }

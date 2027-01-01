@@ -252,7 +252,8 @@ function updateNavigation(page, groupView) {
 }
 
 function canAccess(page) {
-  return page!=='admin' || signedInUser.role==='admin';
+  if(page==='admin')return signedInUser.role==='admin';
+  return page!=='services' || signedInUser.role!=='viewer';
 }
 
 function navigate(url, {historyMode='push'}={}) {
@@ -365,6 +366,9 @@ function bindNavigation() {
 async function openAgenda(user) {
   signedInUser = user;
   $('admin-menu').hidden = user.role!=='admin';
+  document.querySelectorAll('a[href^="./servizi.html"], [data-catalog="speaker"]').forEach(control=>{
+    control.hidden = user.role==='viewer';
+  });
   $('service-groups-link').hidden = false;
   $('service-members-link').hidden = user.role!=='admin';
   $('manage-passkeys').hidden = !passkeysSupported;
@@ -379,7 +383,7 @@ async function openAgenda(user) {
   $('session-loading').hidden = true;
   $('protected-app').hidden = false;
   // Fetch feature code in the background; data is loaded only when its page is opened.
-  import('./services.js').then(module=>{servicesModule=module;}).catch(()=>{});
+  if(user.role!=='viewer') import('./services.js').then(module=>{servicesModule=module;}).catch(()=>{});
   if (user.role==='admin') import('./service-groups.js').then(module=>{groupsModule=module;}).catch(()=>{});
 }
 

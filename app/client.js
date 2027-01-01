@@ -1,3 +1,4 @@
+import {serviceRoleIcon} from './service-role-icons.js';
 import {markDialogFormClean} from './dialog-scroll-lock.js';
 import {openAttachmentPreview,closeAttachmentPreview} from './attachment-preview.js';
 import {activityLabels, mailStates, openAdminPanel, loadDatabasePanel} from './admin-page.js';
@@ -767,6 +768,7 @@ function showCatalogForm(name='') {
 }
 
 function openCatalog(kind) {
+  if(kind==='speaker' && !mayEdit())return;
   hideCatalogEmail();
   catalogKind = kind;
   $('catalog-dialog').dataset.catalogKind=kind;
@@ -1058,7 +1060,7 @@ function renderEditor(editing) {
     }
     const value=String(active[key]??'').trim();
     const responsible=key==='responsible';
-    return '<div class="detail-person"><span class="detail-person-label">'+detailIcon(responsible?'user':'microphone')+
+    return '<div class="detail-person"><span class="detail-person-label">'+serviceRoleIcon(key)+
       (responsible?'Conduzione':'Relatore')+'</span><span class="detail-person-name'+(value?'':' detail-unassigned')+'">'+
       escape(value||'Da definire')+'</span></div>';
   }

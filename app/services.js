@@ -2,7 +2,7 @@ import {notice} from './toast.js';
 import {shownInServices} from './service-settings.js';
 import {calendarEventColor} from './event-types.js';
 import {apiFetch, isAdmin, jsonApi, mayEdit} from './session.js';
-import {agendaPdf, pdfLogoReady} from './agenda-pdf.js';
+import {exportServiceProgram} from './agenda-pdf.js';
 
 const byId = id => document.getElementById(id);
 const roles = [['responsible', 'Conduzione'], ['speaker', 'Relatore']];
@@ -605,8 +605,7 @@ async function prepareMailProgram(from,to,custom) {
 }
 
 async function mailProgramFile({items,from,to}) {
-  await pdfLogoReady();
-  const pdf = agendaPdf('Programma servizi',[],{monthly:programPdfMonths(items,from,to)});
+  const pdf = await exportServiceProgram(programPdfMonths(items,from,to));
   if (pdf.size > 450000) throw new Error('Il PDF è troppo grande per l’invio. Scegli un periodo più breve.');
   return encodeBytes(new Uint8Array(await pdf.arrayBuffer()));
 }
@@ -1105,49 +1104,6 @@ function download(blob, filename, target) {
   }
 }
 
-function imageText(ctx, text, maxWidth) {
-  const chars = Array.from(text);
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  while (chars.length && ctx.measureText(chars.join('')+'…').width > maxWidth) chars.pop();
-  return chars.join('')+'…';
-}
-
-function programImage(title, items, page) {
-  const canvas = make('canvas');
-  canvas.width = 1200;
-  canvas.height = 192 + items.length*108;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Immagine non disponibile in questo browser.');
-  ctx.fillStyle = '#f0f5f9';
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle = '#173654';
-  ctx.fillRect(0,0,1200,152);
-  ctx.fillStyle = '#d8eaf5';
-  ctx.font = '600 23px system-ui';
-  ctx.fillText('AGENDA RUCHHEIM  ·  PROGRAMMA SERVIZI',40,45);
-  ctx.fillStyle = '#fff';
-  ctx.font = '700 35px system-ui';
-  ctx.fillText(imageText(ctx,title,1120),40,102);
-  ctx.font = '500 18px system-ui';
-  if(page) ctx.fillText(page,40,132);
-  items.forEach((event,index) => {
-    const y = 172+index*108;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(32,y,1136,96);
-    ctx.fillStyle = '#285774';
-    ctx.font = '600 19px system-ui';
-    ctx.fillText([dateText(event.date),displayTime(event),isCancelled(event) ? 'Annullato' : ''].filter(Boolean).join(' · '),50,y+25);
-    ctx.fillStyle = '#173654';
-    ctx.font = '700 25px system-ui';
-    ctx.fillText(imageText(ctx,event.title,1095),50,y+55);
-    ctx.font = '500 21px system-ui';
-    roles.forEach(([key,label],i) => {
-      ctx.fillText(imageText(ctx,label+': '+(event[key] || 'Da assegnare'),535),50+i*555,y+82);
-    });
-  });
-  return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Esportazione immagine non riuscita.')), 'image/png'));
-}
-
 function programPdfMonths(items,from,to) {
   const groups = new Map();
   for (const item of items) {
@@ -1158,8 +1114,10 @@ function programPdfMonths(items,from,to) {
     for (let key = firstMonth; key <= lastMonth; ) {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({
-        title:item.title+(isCancelled(item) ? ' (Annullato)' : ''),
-        fields:[['Data',dateText(item.date)],['Orario',displayTime(item)],['Guida/Conduzione',item.responsible || ''],['Relatore',item.speaker || '']]
+        title:item.title, date:dateText(item.date), time:displayTime(item),
+        end:item.end && item.end!==item.date?dateText(item.end):'',
+        responsible:item.responsible, speaker:item.speaker,
+        color:calendarEventColor(item,catalog), cancelled:isCancelled(item)
       });
       if (key === lastMonth) break;
       date.setUTCMonth(date.getUTCMonth()+1);
@@ -1198,18 +1156,15 @@ async function exportProgram(event) {
       return;
     }
     const exportMonth = from.slice(0,7);
-    const label = custom ? dateText(from)+' – '+dateText(to) : monthTitle(exportMonth);
     const filename = 'programma-servizi-'+(custom ? from+'_'+to : exportMonth);
+    const monthly = programPdfMonths(items,from,to);
     if (event.submitter?.value !== 'png') {
-      await pdfLogoReady();
-      const monthly = programPdfMonths(items,from,to);
-      download(agendaPdf('Programma servizi',[],{monthly}),filename+'.pdf');
+      download(await exportServiceProgram(monthly),filename+'.pdf');
     } else {
-      const pageSize = 24;
-      const pageCount = Math.ceil(items.length/pageSize);
-      for (let i=0; i<pageCount; i++) {
-        const page = await programImage(label,items.slice(i*pageSize,(i+1)*pageSize),pageCount>1 ? 'Parte '+(i+1)+' di '+pageCount : '');
-        download(page,filename+(pageCount>1 ? '-'+(i+1) : '')+'.png',pageCount>1 ? output : null);
+      const images = await exportServiceProgram(monthly,{png:true});
+      for (const [index,image] of images.entries()) {
+        const multiple=images.length>1;
+        download(image,filename+(multiple?'-'+(index+1):'')+'.png',multiple?output:null);
       }
     }
     if (output.childElementCount) set('services-export-status','Scarica le immagini del periodo qui sotto.');

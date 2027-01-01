@@ -3964,7 +3964,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .my-service-detail h2 { font-size:1.03rem; margin:0; }
 .my-service-detail p,.my-services-subscription p { line-height:1.45; }
 .my-service-duties { display:flex; flex-wrap:wrap; gap:4px; }
-.my-service-duties span { padding:3px 8px; border-radius:999px; background:var(--soft); color:var(--green); font-weight:700; font-size:.79rem; }
+.my-service-duties > span { padding:3px 8px; border-radius:999px; background:var(--soft); color:var(--green); font-weight:700; font-size:.79rem; }
 .my-services-feed-link { display:grid; gap:9px; }
 .my-services-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
 .my-services-actions a { display:inline-flex; align-items:center; text-decoration:none; }
@@ -4007,7 +4007,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
   box-shadow:none;
   filter:grayscale(1);
 }
-.my-services-past .my-service-date,.my-services-past .my-service-duties span {
+.my-services-past .my-service-date,.my-services-past .my-service-duties > span {
   background:color-mix(in srgb,var(--soft) 85%,#a2aab3);
   color:inherit;
 }
@@ -4208,3 +4208,6 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .admin-api-page-link { display:inline-block; margin-top:10px; font-size:.86rem; font-weight:700; }
 #admin-workspace[data-theme="dark"] .admin-api-card { border-color:var(--dash-line); }
 #admin-workspace[data-theme="dark"] :is(.admin-api-endpoint,.admin-api-access) { background:var(--dash-hover); }
+
+.my-service-duties > span { display:inline-flex; align-items:center; gap:4px; }
+.my-service-duties .service-role-icon { width:13px; height:13px; flex:none; }

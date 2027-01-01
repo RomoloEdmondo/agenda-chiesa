@@ -40,32 +40,35 @@ function iconButton(kind,label,action) {
 
 let groups=[], members=[], accounts=[], view='groups', ready=false, loading=false;
 let editingGroup, editingMember, selected=new Map();
-const orderKey='agenda.serviceGroups.order';
-let preferredOrder=[];
-try {
-  const saved=JSON.parse(localStorage.getItem(orderKey) || '[]');
-  if (Array.isArray(saved)) preferredOrder=saved;
-} catch {}
+let movingGroup=false;
 
-function moveGroup(group,direction) {
+async function moveGroup(group,direction) {
+  if(movingGroup || loading || !isAdmin())return;
   const index=groups.findIndex(item=>item.id===group.id);
   const target=index+direction;
-  if (index<0 || target<0 || target>=groups.length) return;
-  [groups[index],groups[target]]=[groups[target],groups[index]];
-  preferredOrder=groups.map(item=>item.id);
-  let message='Ordine salvato su questo browser.';
-  try {
-    localStorage.setItem(orderKey,JSON.stringify(preferredOrder));
-  } catch {
-    message='Ordine aggiornato per questa sessione.';
-  }
+  if(index<0 || target<0 || target>=groups.length)return;
+  const before=groups.map(item=>item.id);
+  const order=[...before];
+  [order[index],order[target]]=[order[target],order[index]];
+  movingGroup=true;
   renderGroups();
-  renderMembers();
-  const card=byId('sg-groups').querySelector('[data-group-id="'+CSS.escape(group.id)+'"]');
-  const button=card?.querySelector(direction<0 ? '.sg-order-prev' : '.sg-order-next');
-  const alternate=card?.querySelector(direction<0 ? '.sg-order-next' : '.sg-order-prev');
-  (button?.disabled ? alternate : button)?.focus({preventScroll:true});
-  notice(message);
+  try {
+    await jsonApi(endpoint,{action:'reorderGroups',before,order});
+    const positions=new Map(order.map((id,index)=>[id,index]));
+    groups.sort((a,b)=>(positions.get(a.id)??Infinity)-(positions.get(b.id)??Infinity));
+    renderMembers();
+    notice('Ordine salvato per tutti.');
+  } catch(error) {
+    notice(error.message,'error');
+    if(error.status===409)await loadServiceGroups('',view);
+  } finally {
+    movingGroup=false;
+    renderGroups();
+    const card=byId('sg-groups').querySelector('[data-group-id="'+CSS.escape(group.id)+'"]');
+    const button=card?.querySelector(direction<0?'.sg-order-prev':'.sg-order-next');
+    const alternate=card?.querySelector(direction<0?'.sg-order-next':'.sg-order-prev');
+    (button?.disabled?alternate:button)?.focus({preventScroll:true});
+  }
 }
 
 function orderButtons(group,index) {
@@ -74,8 +77,8 @@ function orderButtons(group,index) {
   const next=iconButton('next','Sposta dopo · '+group.name,()=>moveGroup(group,1));
   previous.classList.add('sg-order-prev');
   next.classList.add('sg-order-next');
-  previous.disabled=index===0;
-  next.disabled=index===groups.length-1;
+  previous.disabled=movingGroup || index===0;
+  next.disabled=movingGroup || index===groups.length-1;
   buttons.append(previous,next);
   return buttons;
 }
@@ -713,8 +716,7 @@ export async function loadServiceGroups(message='',next=view) {
     const result=await jsonApi(endpoint);
     accounts=result.accounts ?? [];
     members=result.members.sort((a,b)=>sortText(a.lastName,b.lastName)||sortText(a.firstName,b.firstName));
-    const ranks=new Map(preferredOrder.map((id,index)=>[id,index]));
-    groups=result.groups.sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity)||sortText(a.name,b.name));
+    groups=result.groups;
     if (!ready) bindControls();
     ready=true;
     renderGroups();
