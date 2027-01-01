@@ -265,7 +265,7 @@ function renderPage(rows,index,total,layout,fonts,{from,to,year,updatedAt}) {
     text((index+1)+' / '+total,right,23,{weight:2,pt:9,align:'right'});
 }
 
-export function annualProgramPdf(events,{from,to,updatedAt=new Date()}) {
+export function annualProgramPdf(events,{from,to,updatedAt=new Date(),download=false}) {
   const year=from.slice(0,4);
   const fonts=packedFonts.map(pdfFont);
   const layout=paginated(events,year,fonts);
@@ -285,9 +285,10 @@ export function annualProgramPdf(events,{from,to,updatedAt=new Date()}) {
   });
   objects[1]='<< /Type /Pages /Count '+pages.length+' /Kids ['+kids.join(' ')+'] >>';
   const created=updatedAt.toISOString().slice(0,19).replace(/[-:T]/g,'');
-  const info=add('<< /Title (CE-Ruchheim  Programma Annuale) /Author ('+church+')'+
+  const title=download?'Programma Chiesa '+year+' - '+church:'CE-Ruchheim  Programma Annuale';
+  const info=add('<< /Title ('+title+') /Author ('+church+')'+
     ' /Subject (Programma annuale degli appuntamenti della Chiesa Evangelica Ruchheim.)'+
-    ' /Keywords (CE-Ruchheim, Agenda, Programma annuale) /Creator (Agenda Ruchheim) /CreationDate (D:'+created+'Z) >>');
+    ' /Keywords (CE-Ruchheim, Agenda, Programma annuale) /Creator (Agenda Ruchheim) /CreationDate (D:'+created+'Z) /ModDate (D:'+created+'Z) >>');
   let output='%PDF-1.4\n';
   const offsets=objects.map((object,index)=>{
     const offset=output.length;

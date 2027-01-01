@@ -554,7 +554,7 @@ function setupApiLinks() {
   for (const link of panel.querySelectorAll('[data-api-path]')) {
     const url = new URL(link.dataset.apiPath, API_BASE || location.origin).href;
     link.href = url;
-    link.textContent = url;
+    link.textContent = link.dataset.apiLabel || url;
   }
   for (const button of panel.querySelectorAll('[data-copy-api]')) {
     button.onclick = async () => {
