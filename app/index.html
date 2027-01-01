@@ -575,6 +575,37 @@
         <div id="admin-quick-links" class="admin-quick-links"></div>
       </section>
       <div id="admin-module-content"></div>
+      <dialog id="admin-api-dialog" aria-label="API">
+        <div class="account-content admin-api-list">
+          <section class="admin-api-card" aria-labelledby="admin-api-program-title">
+            <div class="admin-api-title">
+              <svg id="admin-api-icon" class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>
+              <h2 id="admin-api-program-title">Programma Chiesa</h2>
+              <span class="admin-api-access" data-state="ok">Pubblica</span>
+            </div>
+            <p>Scarica direttamente il PDF con gli appuntamenti da oggi al 31 dicembre dell’anno in corso. Esclude gli eventi di tipo Consiglio e gli eventi ricorrenti. Il link funziona senza login.</p>
+            <div class="admin-api-endpoint">
+              <code>GET</code>
+              <a id="admin-api-program-url" data-api-path="/api/programma/scarica.pdf"></a>
+              <button type="button" class="plain" data-copy-api="admin-api-program-url" aria-label="Copia il link del Programma Chiesa">Copia link</button>
+            </div>
+          </section>
+          <section class="admin-api-card" aria-labelledby="admin-api-personal-title">
+            <div class="admin-api-title">
+              <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+              <h2 id="admin-api-personal-title">I miei servizi</h2>
+              <span class="admin-api-access" data-state="warning">Login richiesto</span>
+            </div>
+            <p>Restituisce in JSON gli incarichi dell’utente autenticato. Per vedere gli incarichi, l’account va collegato alla scheda membro. L’Agenda invia il token di sessione nell’intestazione <code>Authorization</code>, come <code>Bearer &lt;token&gt;</code>. Il parametro <code>?past=1</code> include lo storico.</p>
+            <div class="admin-api-endpoint">
+              <code>GET</code>
+              <a id="admin-api-personal-url" data-api-path="/api/my-services"></a>
+              <button type="button" class="plain" data-copy-api="admin-api-personal-url" aria-label="Copia il link di I miei servizi">Copia link</button>
+            </div>
+            <a class="admin-api-page-link" href="./i-miei-servizi.html">Apri I miei servizi nell’Agenda</a>
+          </section>
+        </div>
+      </dialog>
       <dialog id="admin-services-dialog" aria-label="Visibilità Programma servizi">
         <div class="account-content">
           <form id="admin-services-form">

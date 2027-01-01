@@ -4191,3 +4191,20 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 #services-replace-title { font-size:1.35rem; }
 .services-replace-form { display:grid; gap:12px; padding:16px; }
 .services-replace-form :is(button,select) { min-height:44px; }
+
+.admin-api-list { display:grid; gap:12px; }
+.admin-api-card { padding:clamp(12px,2vw,20px); border:1px solid var(--line); border-radius:12px; }
+.admin-api-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:9px; }
+.admin-api-title h2 { font-size:1.04rem; letter-spacing:0; }
+.admin-api-title .action-icon { width:20px; height:20px; flex:none; }
+.admin-api-access { display:inline-block; padding:3px 8px; border-radius:999px; background:var(--soft); font-size:.75rem; font-weight:700; }
+.admin-api-access[data-state="ok"] { color:#17613b; }
+.admin-api-access[data-state="warning"] { color:#75490e; }
+.admin-api-card p { margin:0 0 10px; line-height:1.5; }
+.admin-api-endpoint { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:6px 9px; border-radius:8px; background:var(--soft); }
+.admin-api-endpoint > code { font-size:.75rem; font-weight:750; }
+.admin-api-endpoint > a { flex:1 1 16rem; min-width:0; font-size:.86rem; overflow-wrap:anywhere; }
+.admin-api-endpoint > button { padding:6px 8px; font-size:.8rem; }
+.admin-api-page-link { display:inline-block; margin-top:10px; font-size:.86rem; font-weight:700; }
+#admin-workspace[data-theme="dark"] .admin-api-card { border-color:var(--dash-line); }
+#admin-workspace[data-theme="dark"] :is(.admin-api-endpoint,.admin-api-access) { background:var(--dash-hover); }

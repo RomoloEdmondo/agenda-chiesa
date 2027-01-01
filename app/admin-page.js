@@ -2,6 +2,7 @@ import {openAttachmentPreview} from './attachment-preview.js';
 import {serviceTypeKey, shownInServices} from './service-settings.js';
 import {apiFetch, isAdmin, jsonApi} from './session.js';
 import {notice} from './toast.js';
+import {API_BASE} from './config.js';
 
 export const mailStates = {pending:'Programmato',sending:'In invio',sent:'Inviato',failed:'Rifiutato',unknown:'Esito non confermato',cancelled:'Annullato'};
 
@@ -39,6 +40,7 @@ const byId = id => document.getElementById(id);
 const modules = {
   panoramica: {title: 'Panoramica', description: 'Controlla lo stato dell’Agenda e apri le funzioni di gestione.'},
   sistema: {title: 'Stato sistema', trigger: 'open-system', panel: 'system-dialog', description: 'Controlla API, database, spazio degli allegati e servizi collegati.'},
+  api: {title:'API', iconSelector:'#admin-api-icon', panel:'admin-api-dialog', open:setupApiLinks, description:'Indirizzi e requisiti di accesso del programma pubblico e dei servizi personali.'},
   utenti: {title: 'Utenti e accessi', trigger: 'manage-users', panel: 'user-admin', description: 'Gestisci account, ruoli e inviti della comunità.'},
   attivita: {title: 'Registro attività', trigger: 'open-activity', panel: 'activity-dialog', description: 'Consulta e filtra la cronologia delle operazioni sull’Agenda.'},
   servizi: {title: 'Programma servizi', iconSelector: '.services-menu-link svg', panel: 'admin-services-dialog', open: loadServiceVisibility, description: 'Scegli quali tipi compaiono nel Programma servizi e nelle esportazioni.'},
@@ -545,6 +547,31 @@ function initAdminTheme(workspace) {
       // Storage may be disabled in the browser.
     }
   });
+}
+
+function setupApiLinks() {
+  const panel = byId('admin-api-dialog');
+  for (const link of panel.querySelectorAll('[data-api-path]')) {
+    const url = new URL(link.dataset.apiPath, API_BASE || location.origin).href;
+    link.href = url;
+    link.textContent = url;
+  }
+  for (const button of panel.querySelectorAll('[data-copy-api]')) {
+    button.onclick = async () => {
+      const link = byId(button.dataset.copyApi);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        notice('Link copiato.');
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        notice('Link selezionato. Puoi copiarlo con Ctrl+C o ⌘C.');
+      }
+    };
+  }
 }
 
 async function loadServiceVisibility() {
