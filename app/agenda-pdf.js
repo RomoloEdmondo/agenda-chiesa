@@ -154,7 +154,7 @@ function wrapPdfText(measure,value,width,size,bold) {
   }
 
 const paper={width:595,height:842,margin:30,top:98,bottom:800};
-const printColors={ink:'#173654',label:'#506478',soft:'#f2f6fa',line:'#d8e2eb',muted:'#687585',white:'#ffffff'};
+const printColors={ink:'#173654',label:'#506478',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',muted:'#687585',white:'#ffffff'};
 const printRoles=[['responsible','Conduzione'],['speaker','Relatore']];
 const number=value=>String(Math.round(value*1000)/1000);
 const pdfColor=hex=>hex.slice(1).match(/../g).map(channel=>number(parseInt(channel,16)/255)).join(' ');
@@ -186,12 +186,13 @@ function programPages(months,measure) {
     const cardsFor=size=>month.events.map(event=>{
       const wrap=(value,width,pt,bold)=>wrapPdfText(measure,value,width,pt,bold);
       const title=wrap(event.title+(event.cancelled?' (Annullato)':''),190,size,true);
-      const date=wrap([event.date,event.end].filter(Boolean).join(' – '),77,9,true);
-      const hours=event.time?wrap(event.time,77,8.5,false):[];
-      const duties=printRoles.map(([key,label])=>({
-        key,label,assigned:Boolean(event[key]?.trim()),names:wrap(event[key]?.trim()||'Da assegnare',104,size,true)
-      }));
-      const height=Math.max(39,title.length*(size+2)+16,date.length*10+hours.length*10+15,
+      const date=wrap([event.date,event.end].filter(Boolean).join(' – '),68,9,true);
+      const hours=event.time?wrap(event.time,68,8.5,false):[];
+      const duties=printRoles.map(([key,label])=>{
+        const name=event[key]?.trim();
+        return {key,label,names:name?wrap(name,104,size,true):[]};
+      });
+      const height=Math.max(39,title.length*(size+2)+16,date.length*10+hours.length*10+17,
         ...duties.map(duty=>duty.names.length*(size+2)+22));
       return {...event,title,date,hours,duties,height,size};
     });
@@ -219,15 +220,16 @@ function programPages(months,measure) {
 
 function programArtwork(page,index,total,colors) {
   const out=[];
-  const {ink,label,soft,line,muted,white}=printColors;
+  const {ink,label,soft,card:surface,line,muted,white}=printColors;
   const {width,height,margin}=paper;
   const add=(...args)=>out.push(action(...args));
   add('box',0,0,width,height,white);
-  add('box',margin,23,width-margin*2,62,soft);
+  add('rounded',margin,23,width-margin*2,62,11,soft,line);
   add('text',margin+14,42,'AGENDA RUCHHEIM',8,true,label);
-  add('text',margin+14,65,'Programma prediche',22,true,ink);
+  add('text',margin+14,65,'Programma servizi',22,true,ink);
   add('text',margin+14,78,page.label,9,true,label);
-  add('logo',width-margin-57,36,43);
+  add('rounded',width-margin-63,30,55,48,8,white);
+  add('logo',width-margin-57,39,43);
   add('box',margin,814,width-margin*2,.7,line);
   add('text',margin,829,'Christliche Gemeinde Ruchheim',8,false,label);
   add('text',width-margin-24,829,(index+1)+' / '+total,8,true,label);
@@ -237,24 +239,38 @@ function programArtwork(page,index,total,colors) {
     const x=margin;
     const text=(x,top,value,size,bold,color)=>add('text',x,y+top*scale,value,size*scale,bold,color);
     const box=(x,top,w,h,color)=>add('box',x,y+top*scale,w,h*scale,color);
-    box(x,0,width-2*margin,card.height,soft);
-    box(x,0,3,card.height,event.ink);
-    box(x+3,0,88,card.height,event.fill);
-    box(x+91,0,.7,card.height,line);
-    card.date.forEach((value,i)=>text(x+9,15+i*10,value,9,true,event.ink));
-    card.hours.forEach((value,i)=>text(x+9,15+card.date.length*10+i*10,value,8.5,false,event.ink));
+    add('rounded',x,y,width-2*margin,card.height*scale,8*scale,surface,line);
+    add('rounded',x+5,y+5*scale,85,(card.height-10)*scale,6*scale,event.fill);
+    card.date.forEach((value,i)=>text(x+13,17+i*10,value,9,true,event.ink));
+    card.hours.forEach((value,i)=>text(x+13,17+card.date.length*10+i*10,value,8.5,false,event.ink));
     card.title.forEach((value,i)=>text(x+103,16+i*(card.size+2),value,card.size,true,ink));
     for(const [index,duty] of card.duties.entries()){
       const column=x+309+index*111;
-      const color=duty.assigned?label:muted;
+      const color=duty.names.length?label:muted;
       box(column-8,8,.7,card.height-16,line);
       add('icon',column,y+7*scale,9*scale,duty.key,color);
       text(column+13,15,duty.label,8,true,color);
-      duty.names.forEach((name,i)=>text(column,29+i*(card.size+2),name,card.size,true,duty.assigned?ink:muted));
+      duty.names.forEach((name,i)=>text(column,29+i*(card.size+2),name,card.size,true,ink));
     }
   }
   return out;
 }
+
+function roundedOutline(x,y,w,h,r) {
+  const right=x+w,bottom=y+h,k=r*.552285;
+  return [
+    ['M',x+r,y],['L',right-r,y],['C',right-r+k,y,right,y+r-k,right,y+r],
+    ['L',right,bottom-r],['C',right,bottom-r+k,right-r+k,bottom,right-r,bottom],
+    ['L',x+r,bottom],['C',x+r-k,bottom,x,bottom-r+k,x,bottom-r],
+    ['L',x,y+r],['C',x,y+r-k,x+r-k,y,x+r,y],['Z']
+  ];
+}
+
+const pdfPath=(commands,convert)=>commands.map(([command,...coordinates])=>
+  coordinates.map(convert).join(' ')+' '+({M:'m',L:'l',C:'c',Z:'h'}[command])).join('\n');
+const canvasPath=(ctx,commands,convert)=>commands.forEach(([command,...coordinates])=>{
+  ctx[({M:'moveTo',L:'lineTo',C:'bezierCurveTo',Z:'closePath'}[command])](...coordinates.map(convert));
+});
 
 function programVector(artwork) {
   const flip=y=>number(paper.height-y);
@@ -262,6 +278,12 @@ function programVector(artwork) {
     if(op==='box'){
       const [x,y,w,h,color]=args;
       return pdfColor(color)+' rg '+[x,paper.height-y-h,w,h].map(number).join(' ')+' re f\n';
+    }
+    if(op==='rounded'){
+      const [x,y,w,h,r,color,border]=args;
+      const path=pdfPath(roundedOutline(x,y,w,h,r),(value,i)=>i%2?flip(value):number(value));
+      return 'q '+pdfColor(color)+' rg '+(border?pdfColor(border)+' RG .65 w ':'')+
+        path+'\n'+(border?'B':'f')+' Q\n';
     }
     if(op==='text'){
       const [x,y,value,size,bold,color]=args;
@@ -272,8 +294,8 @@ function programVector(artwork) {
       return 'q '+number(w)+' 0 0 '+number(h)+' '+number(x)+' '+flip(y+h)+' cm /Logo Do Q\n';
     }
     const [x,y,size,key,color]=args;
-    const path=serviceRolePaths[key].map(([command,...coordinates])=>coordinates.map((point,index)=>
-      index%2?flip(y+point*size/24):number(x+point*size/24)).join(' ')+' '+({M:'m',L:'l',C:'c',Z:'h'}[command])).join('\n');
+    const path=pdfPath(serviceRolePaths[key],(point,index)=>
+      index%2?flip(y+point*size/24):number(x+point*size/24));
     return 'q '+pdfColor(color)+' RG .7 w 1 J 1 j\n'+path+'\nS Q\n';
   }).join('');
 }
@@ -290,6 +312,17 @@ function programPng(artwork) {
       const [x,y,w,h,color]=args;
       ctx.fillStyle=color;
       ctx.fillRect(x,y,w,h);
+    } else if(op==='rounded'){
+      const [x,y,w,h,r,color,border]=args;
+      ctx.beginPath();
+      canvasPath(ctx,roundedOutline(x,y,w,h,r),value=>value);
+      ctx.fillStyle=color;
+      ctx.fill();
+      if(border){
+        ctx.strokeStyle=border;
+        ctx.lineWidth=.65;
+        ctx.stroke();
+      }
     } else if(op==='text'){
       const [x,y,value,size,bold,color]=args;
       ctx.fillStyle=color;
@@ -301,10 +334,7 @@ function programPng(artwork) {
     } else {
       const [x,y,size,key,color]=args;
       ctx.beginPath();
-      for(const [command,...coordinates] of serviceRolePaths[key]){
-        const points=coordinates.map((point,index)=>(index%2?y:x)+point*size/24);
-        ctx[({M:'moveTo',L:'lineTo',C:'bezierCurveTo',Z:'closePath'}[command])](...points);
-      }
+      canvasPath(ctx,serviceRolePaths[key],(point,index)=>(index%2?y:x)+point*size/24);
       ctx.strokeStyle=color;
       ctx.lineWidth=.7;
       ctx.lineCap=ctx.lineJoin='round';
