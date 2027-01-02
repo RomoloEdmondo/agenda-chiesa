@@ -175,15 +175,8 @@
   left:50%;
   top:50%;
   translate:-50% -50%;
-  display:grid;
-  place-items:center;
-  width:26px;
-  height:26px;
-  border-radius:8px;
-  background:linear-gradient(140deg,#347ab0,#245a8c);
-  box-shadow:0 2px 6px #245a8c35,inset 0 1px #ffffff30;
-  color:#fff;
-  font-size:1.25rem;
+  color:#347ab0;
+  font-size:1.65rem;
   font-weight:700;
   line-height:1;
   opacity:0;
@@ -2916,7 +2909,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .sg-member-row:hover { background:#f0f6fb; }
 .sg-member-row:focus-within { outline:1px solid #9bbfcb; background:#e9f2f5; }
 .sg-member-row .sg-name { display:block; line-height:1.3; font-size:.93rem; font-weight:400; color:#263f53; }
-.sg-member-row .sg-name strong { font-weight:700; color:#193648; }
+.sg-member-row .sg-chips .sg-empty { font-size:.75rem; }
 .sg-member-row .square { min-width:29px; min-height:29px; padding:4px; background:#f4f8fc; border-color:#dbe5ed; }
 .sg-member-row .square:hover { background:#fff; border-color:var(--sg-border); }
 .sg-member-row .square .action-icon { width:14px; height:14px; }
@@ -3886,10 +3879,10 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 }
 
 /* Compose a message to the selected service group. */
-.sg-card .sg-card-actions .sg-group-mail { width:32px; min-width:32px; height:32px; min-height:32px; }
 .sg-mail-card-action { align-self:center; min-height:44px; margin:4px 8px; }
 #sg-mail-dialog { width:min(660px,calc(100% - 24px)); }
 .sg-mail-dialog .sg-form { padding-top:14px; }
+.sg-dialog-subtitle { margin-top:3px; font-size:.84rem; overflow-wrap:anywhere; }
 .sg-mail-preview { display:grid; gap:12px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--soft); }
 .sg-mail-preview h3 { font-size:.9rem; }
 .sg-mail-preview ul { margin:5px 0 0; padding-inline-start:20px; max-height:130px; overflow:auto; overflow-wrap:anywhere; }
@@ -3899,7 +3892,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .sg-mail-files button { min-width:36px; min-height:36px; }
 #sg-mail-status:empty { display:none; }
 @media (max-width:760px) {
-  .sg-card .sg-card-actions .sg-group-mail,.sg-mail-dialog .sg-form-actions button { min-height:44px; min-width:44px; }
+  .sg-mail-dialog .sg-form-actions button { min-height:44px; min-width:44px; }
 }
 
 /* Keep the browser file picker accessible and use the Agenda's own visible control. */

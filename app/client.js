@@ -68,6 +68,9 @@ const sorted = list => [...list].sort((a,b)=>(a.date||'9999').localeCompare(b.da
 const empty = message => '<p class="empty">'+escape(message)+'</p>';
 const eventButton = (event, label, className='plain') => '<button type="button" class="'+className+'" data-color="'+eventColor(event)+'" data-event="'+escape(event.id)+'">'+escape(label)+'</button>';
 
+const tentativeDateStatus='Da verificare';
+const statusLabel=status=>status===tentativeDateStatus?'Da confermare':status;
+
 function matches(event) {
   const recurrence = $('recurring-filter').value;
   if ((recurrence==='without' && event.seriesId) || (recurrence==='only' && !event.seriesId)) return false;
@@ -77,7 +80,7 @@ function matches(event) {
   const to = $('to').value;
   const end = event.end || event.date;
   if (type && event.type !== type) return false;
-  if (period === 'undated') return !event.date;
+  if (period === 'undated') return !event.date || event.status===tentativeDateStatus;
   if (!period) return true;
   if (!event.date) return false;
   if (period === 'future') return end >= today;
@@ -91,7 +94,7 @@ function matches(event) {
 }
 
 const statusBadge = status => status
-  ? '<span class="status-badge" data-status="'+escape(status)+'">'+escape(status)+'</span>' : '';
+  ? '<span class="status-badge" data-status="'+escape(status)+'">'+escape(statusLabel(status))+'</span>' : '';
 
 function row(event, team=false) {
   const day = event.date ? Number(event.date.slice(8)) : '–';
@@ -134,9 +137,12 @@ function renderCalendar(list) {
   const listedEvents = monthEvents.filter(event=>!event.seriesId);
   $('month-events').hidden = monthEvents.length>0 && !listedEvents.length;
   $('month-events').innerHTML = listedEvents.length ? listedEvents.map(e=>eventButton(e,Number(e.date.slice(8))+' '+format(e.date,{month:'short'})+' · '+e.title)).join('') : '<span>Nessun appuntamento nel mese selezionato.</span>';
-  const upcoming = list.filter(e=>e.date && (e.end||e.date)>=today && !closed(e));
+  const tentativeOnly=$('period-filter').value==='undated';
+  const upcoming = list.filter(e=>e.date && (tentativeOnly || (e.end||e.date)>=today) && !closed(e));
   const pending = list.filter(e=>!e.date && !closed(e));
-  $('upcoming').innerHTML = (upcoming.slice(0,showAll?upcoming.length:5).map(e=>row(e)).join('') || empty('Nessun prossimo appuntamento con questi filtri.')) + pending.map(e=>row(e)).join('');
+  $('upcoming-title').textContent=tentativeOnly?'Date da confermare':'Prossimi appuntamenti';
+  const upcomingRows=upcoming.slice(0,showAll?upcoming.length:5).map(e=>row(e)).join('')+pending.map(e=>row(e)).join('');
+  $('upcoming').innerHTML = upcomingRows || empty(tentativeOnly?'Nessuna data da confermare con questi filtri.':'Nessun prossimo appuntamento con questi filtri.');
   $('more').hidden = upcoming.length<=5;
   $('more').textContent = showAll?'Mostra meno ↑':'Mostra tutti gli appuntamenti →';
 }
@@ -263,7 +269,7 @@ async function copyAgendaLink(url) {
 function pdfEvent(event) {
   return {title:event.title,fields:[
     ['Tipo evento',event.type],['Data',dateLabel(event)],['Orario',eventTime(event)],
-    ['Luogo',event.place || churchPlace],['Stato preparazione',event.status],
+    ['Luogo',event.place || churchPlace],['Stato preparazione',statusLabel(event.status)],
     ['Guida/Conduzione',event.responsible],['Relatore',event.speaker],
     ['Descrizione',event.description],['Materiali e link',event.materials],
     ['Checklist',event.tasks.map(task=>(task.done?'[Completata] ':'[Da fare] ')+task.label).join('\n')]
@@ -1107,7 +1113,7 @@ function renderEditor(editing) {
             (key==='type' ? '<span class="color-swatch vivid-swatch" data-color="'+typeColor(name)+'" aria-hidden="true"></span>' : '')+
             escape(name)+'</button>').join('')+'</div></div>';
     }
-    const field = kind==='select' ? '<select name="'+key+'" class="status-select" data-status="'+value+'">'+statuses.map(v=>option(v,v,v===active[key])).join('')+'</select>'
+    const field = kind==='select' ? '<select name="'+key+'" class="status-select" data-status="'+value+'">'+statuses.map(v=>option(v,statusLabel(v),v===active[key])).join('')+'</select>'
       : kind==='textarea' ? '<textarea rows="3" maxlength="5000" name="'+key+'">'+value+'</textarea>'
       : '<input name="'+key+'" type="'+kind+'" value="'+value+'" '+(key==='title'?'required ':'')+(kind==='date'?'min="0001-01-01" max="9999-12-31"':'maxlength="5000"')+'>';
     return '<label class="'+(kind==='textarea'?'wide':'')+'">'+label+field+'</label>';
@@ -1125,7 +1131,7 @@ function renderEditor(editing) {
   const badges=$('event-preview-badges');
   badges.hidden=!readOnly;
   badges.innerHTML=readOnly ? '<span class="row-type detail-type" data-color="'+escape(eventColor(active))+'">'+escape(active.type)+'</span>'+
-    (active.status?'<span class="status-badge detail-status" data-status="'+escape(active.status)+'">'+detailIcon(detailStatusIcons[active.status]||'verify')+escape(active.status)+'</span>':'') : '';
+    (active.status?'<span class="status-badge detail-status" data-status="'+escape(active.status)+'">'+detailIcon(detailStatusIcons[active.status]||'verify')+escape(statusLabel(active.status))+'</span>':'') : '';
   const programme = readOnly
     ? '<div class="detail-schedule"><div class="detail-date-stack">'+field('date')+field('end')+'</div>'+field('time')+'</div>'+field('place')
     : '<div class="event-schedule wide">'+['date','time','end','endTime'].map(field).join('')+'</div>'+

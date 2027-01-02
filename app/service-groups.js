@@ -57,7 +57,7 @@ async function moveGroup(group,direction) {
     const positions=new Map(order.map((id,index)=>[id,index]));
     groups.sort((a,b)=>(positions.get(a.id)??Infinity)-(positions.get(b.id)??Infinity));
     renderMembers();
-    notice('Ordine salvato per tutti.');
+    notice('Ordine salvato.');
   } catch(error) {
     notice(error.message,'error');
     if(error.status===409)await loadServiceGroups('',view);
@@ -181,7 +181,6 @@ function renderGroups() {
     }
     const actions=element('div','','sg-card-actions');
     const mail=iconButton('mail','Scrivi al gruppo · '+group.name,()=>openGroupMail(group));
-    mail.classList.add('sg-group-mail');
     mail.setAttribute('aria-haspopup','dialog');
     if(isAdmin()){
       actions.append(mail);
@@ -326,8 +325,7 @@ function renderMembers() {
     const row=element('article','','sg-member-row');
     row.dataset.memberId=person.id;
     const details=element('div','','sg-member-main');
-    const name=element('span','','sg-name');
-    name.append(element('strong',person.lastName),document.createTextNode(' '+person.firstName));
+    const name=element('span',person.lastName+' '+person.firstName,'sg-name');
     if(order.startsWith('age-')){const age=memberAge(person.birthDate);name.append(element('small',age===null?' · Età non indicata':' · '+age+' anni','sg-age'));}
     details.append(name,membershipChips(person.id));
     row.append(details,iconButton('edit','Modifica · '+fullName(person),()=>openMember(person)));
@@ -394,7 +392,7 @@ function openGroup(group) {
     fields:[...new FormData(form)],
     members:[...selected].sort(([a],[b])=>String(a).localeCompare(String(b)))
   }));
-  byId('sg-group-heading').textContent=group ? 'Modifica gruppo' : 'Nuovo gruppo';
+  byId('sg-group-heading').textContent=group ? 'Modifica gruppo · '+group.name : 'Nuovo gruppo';
   byId('sg-group-editor').showModal();
 }
 

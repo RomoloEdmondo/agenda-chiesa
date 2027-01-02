@@ -161,7 +161,7 @@
       <div id="month-events"></div>
     </article>
     <aside class="panel upcoming">
-      <div class="panel-head"><div><p class="eyebrow">AGENDA</p><h2>Prossimi appuntamenti</h2></div></div>
+      <div class="panel-head"><div><p class="eyebrow">AGENDA</p><h2 id="upcoming-title">Prossimi appuntamenti</h2></div></div>
       <div id="upcoming"></div>
       <button class="plain more" id="more" hidden>Mostra tutti gli appuntamenti →</button>
     </aside>
@@ -257,13 +257,12 @@
           <div class="sg-form-actions"><button type="button" class="danger-outline sg-delete" hidden>Elimina</button><button type="submit" class="primary success">Salva membro</button></div>
         </form>
       </dialog>
-      <dialog id="sg-mail-dialog" class="sg-modal sg-mail-dialog" aria-labelledby="sg-mail-heading">
+      <dialog id="sg-mail-dialog" class="sg-modal sg-mail-dialog" aria-labelledby="sg-mail-heading" aria-describedby="sg-mail-group">
         <div class="dialog-head">
-          <div class="dialog-heading"><span class="dialog-heading-symbol"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><h2 id="sg-mail-heading">Scrivi al gruppo</h2></div>
+          <div class="dialog-heading"><span class="dialog-heading-symbol"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><div><h2 id="sg-mail-heading">Scrivi al gruppo</h2><p id="sg-mail-group" class="muted sg-dialog-subtitle"></p></div></div>
           <button type="button" class="square" id="sg-mail-close" aria-label="Chiudi">×</button>
         </div>
         <form id="sg-mail-form" class="account-content sg-form">
-          <p id="sg-mail-group" class="muted"></p>
           <label>Oggetto <input required name="subject" maxlength="200"></label>
           <label>Messaggio <textarea required name="body" rows="5" maxlength="6000"></textarea></label>
           <label>Allegati <span class="file-picker"><input id="sg-mail-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx" aria-describedby="sg-mail-file-hint"><span class="file-picker-action" aria-hidden="true"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l9.1-9.1a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.4-8.4"/></svg><span>Scegli file</span></span></span></label>
