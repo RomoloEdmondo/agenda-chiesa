@@ -153,8 +153,8 @@ function wrapPdfText(measure,value,width,size,bold) {
     });
   }
 
-const paper={width:595,height:842,margin:30,top:124,bottom:800};
-const printColors={ink:'#173654',label:'#506478',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',white:'#ffffff'};
+const paper={width:595,height:842,margin:30,top:124,bottom:777};
+const printColors={ink:'#173654',label:'#506478',names:'#3b5066',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',white:'#ffffff'};
 const printRoles=[['responsible','Conduzione'],['speaker','Relatore']];
 const number=value=>String(Math.round(value*1000)/1000);
 const pdfColor=hex=>hex.slice(1).match(/../g).map(channel=>number(parseInt(channel,16)/255)).join(' ');
@@ -190,18 +190,19 @@ function programPages(months,measure) {
   const pages=[];
   for(const month of months){
     const cards=month.events.map(event=>{
-      const title=wrapPdfText(measure,event.title+(event.cancelled?' (Annullato)':''),table.event-20,10.5,true);
+      const title=wrapPdfText(measure,event.title+(event.cancelled?' (Annullato)':''),table.event-20,11.5,true);
       const dates=[event.date,event.end].filter(Boolean).flatMap(date=>
         wrapPdfText(measure,date,table.date-12,9,true));
-      const hours=event.time?wrapPdfText(measure,event.time,table.date-12,8.5,false):[];
+      const hours=event.time?wrapPdfText(measure,event.time,table.date-12,7.5,false):[];
       const names=printRoles.map(([key])=>{
         const value=event[key]?.replace(/\s+/g,' ').trim()||'';
-        const wide=textWidth(measure,value,10,true);
+        const wide=textWidth(measure,value,10,false);
         const size=Math.max(8.5,Math.min(10,wide?10*(table.name-22)/wide:10));
-        const measured=textWidth(measure,value,size,true);
+        const measured=textWidth(measure,value,size,false);
         return {value,size,stretch:Math.min(1,measured?(table.name-22)/measured:1)};
       });
-      const height=Math.max(35,title.length*13+14,(dates.length+hours.length)*10+12);
+      const dateLines=dates.length+hours.length+(event.weekday?1:0);
+      const height=Math.max(40,title.length*14+14,dateLines*10+12);
       return {...event,title,dates,hours,names,height};
     });
     let page={label:month.label,placements:[]};
@@ -224,7 +225,7 @@ function programPages(months,measure) {
 
 function programArtwork(page,index,total,colors,measure) {
   const out=[];
-  const {ink,label,soft,card:surface,line,white}=printColors;
+  const {ink,label,soft,names,card:surface,line,white}=printColors;
   const {width,height,margin}=paper;
   const add=(...args)=>out.push(action(...args));
   const tableWidth=width-2*margin;
@@ -240,6 +241,8 @@ function programArtwork(page,index,total,colors,measure) {
   add('text',margin+14,78,page.label,9,true,label);
   add('rounded',width-margin-63,30,55,48,5,white);
   add('logo',width-margin-57,39,43);
+  centered(width/2,794,'«Per mezzo dell’amore servite gli uni agli altri.»',9.5,false,ink);
+  centered(width/2,807,'Galati 5:13',8,true,label);
   add('box',margin,814,tableWidth,.7,line);
   add('text',margin,829,'Christliche Gemeinde Ruchheim',8,false,label);
   add('text',width-margin-24,829,(index+1)+' / '+total,8,true,label);
@@ -261,14 +264,16 @@ function programArtwork(page,index,total,colors,measure) {
     const text=(x,top,value,size,bold,color,stretch)=>add('text',x,y+top*scale,value,size*scale,bold,color,stretch);
     add('box',margin,y,tableWidth,rowHeight,index%2?surface:white);
     add('box',margin,y,table.date,rowHeight,event.fill);
-    const dateLines=card.dates.length+card.hours.length;
+    const dayLines=card.weekday?1:0;
+    const dateLines=card.dates.length+card.hours.length+dayLines;
     const dateTop=(card.height-dateLines*10)/2+8;
-    card.dates.forEach((value,i)=>centered(dateCenter,y+(dateTop+i*10)*scale,value,9*scale,true,event.ink));
-    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(card.dates.length+i)*10)*scale,value,8.5*scale,false,event.ink));
-    const titleTop=(card.height-card.title.length*13)/2+10;
-    card.title.forEach((value,i)=>text(titleX+10,titleTop+i*13,value,10.5,true,ink));
+    if(card.weekday)centered(dateCenter,y+dateTop*scale,card.weekday,9.5*scale,true,event.ink);
+    card.dates.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+i)*10)*scale,value,9*scale,false,event.ink));
+    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+card.dates.length+i)*10)*scale,value,7.5*scale,false,event.ink));
+    const titleTop=(card.height-card.title.length*14)/2+11;
+    card.title.forEach((value,i)=>text(titleX+10,titleTop+i*14,value,11.5,true,ink));
     for(const [index,name] of card.names.entries()){
-      if(name.value)text(roleX+index*table.name+11,card.height/2+name.size*.34,name.value,name.size,true,ink,name.stretch);
+      if(name.value)text(roleX+index*table.name+11,card.height/2+name.size*.34,name.value,name.size,false,names,name.stretch);
     }
   }
   for(const {card,y,scale} of page.placements){
