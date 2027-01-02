@@ -175,6 +175,13 @@ const number=value=>String(Math.round(value*1000)/1000);
 const pdfColor=hex=>hex.slice(1).match(/../g).map(channel=>number(parseInt(channel,16)/255)).join(' ');
 const action=(op,...args)=>({op,args});
 
+function brighterEventAccent(color) {
+  // Raise brightness evenly so the accent stays in the event type’s hue.
+  const channels=color.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+  const gain=Math.min(1.38,255/Math.max(...channels));
+  return '#'+channels.map(channel=>Math.round(channel*gain).toString(16).padStart(2,'0')).join('');
+}
+
 function programPalette(months) {
   const probe=document.createElement('span');
   probe.hidden=true;
@@ -185,7 +192,8 @@ function programPalette(months) {
       if(colors.has(color))continue;
       probe.dataset.color=color;
       const style=getComputedStyle(probe);
-      colors.set(color,style.getPropertyValue('--tag-ink').trim()||'#354650');
+      const ink=style.getPropertyValue('--tag-ink').trim()||'#354650';
+      colors.set(color,brighterEventAccent(ink));
     }
   } finally { probe.remove(); }
   return colors;
