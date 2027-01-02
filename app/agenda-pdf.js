@@ -154,7 +154,7 @@ function wrapPdfText(measure,value,width,size,bold) {
   }
 
 const paper={width:595,height:842,margin:30,top:132};
-const printColors={ink:'#173654',label:'#506478',names:'#3b5066',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',white:'#ffffff'};
+const printColors={ink:'#173654',label:'#506478',names:'#3b5066',date:'#f3f6f9',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',white:'#ffffff'};
 const printRoles=[['responsible','Conduzione'],['speaker','Relatore']];
 const programVerses=[
   ['1 Pietro 4:11','Se uno parla, lo faccia come si annunciano gli oracoli di Dio; se uno compie un servizio, lo faccia come si compie un servizio mediante la forza che Dio fornisce, affinché in ogni cosa sia glorificato Dio per mezzo di Gesù Cristo, al quale appartengono la gloria e la potenza nei secoli dei secoli. Amen.'],
@@ -185,10 +185,7 @@ function programPalette(months) {
       if(colors.has(color))continue;
       probe.dataset.color=color;
       const style=getComputedStyle(probe);
-      colors.set(color,{
-        fill:style.getPropertyValue('--tag-bg').trim()||'#e8edf0',
-        ink:style.getPropertyValue('--tag-ink').trim()||'#354650'
-      });
+      colors.set(color,style.getPropertyValue('--tag-ink').trim()||'#354650');
     }
   } finally { probe.remove(); }
   return colors;
@@ -240,7 +237,7 @@ function programPages(months,measure,bottom) {
 
 function programArtwork(page,index,total,colors,measure,footer) {
   const out=[];
-  const {ink,label,soft,names,card:surface,line,white}=printColors;
+  const {ink,label,soft,names,date:dateBackground,card:surface,line,white}=printColors;
   const {width,height,margin}=paper;
   const add=(...args)=>out.push(action(...args));
   const tableWidth=width-2*margin;
@@ -276,18 +273,19 @@ function programArtwork(page,index,total,colors,measure,footer) {
 
   let bottom=paper.top;
   for(const [index,{card,y,scale}] of page.placements.entries()){
-    const event=colors.get(card.color);
+    const accent=colors.get(card.color);
     const rowHeight=card.height*scale;
     bottom=y+rowHeight;
     const text=(x,top,value,size,bold,color,stretch)=>add('text',x,y+top*scale,value,size*scale,bold,color,stretch);
     add('box',margin,y,tableWidth,rowHeight,index%2?surface:white);
-    add('box',margin,y,table.date,rowHeight,event.fill);
+    add('box',margin,y,table.date,rowHeight,dateBackground);
+    add('box',margin,y,3,rowHeight,accent);
     const dayLines=card.weekday?1:0;
     const dateLines=card.dates.length+card.hours.length+dayLines;
     const dateTop=(card.height-dateLines*10)/2+8;
-    if(card.weekday)centered(dateCenter,y+dateTop*scale,card.weekday,9.5*scale,true,event.ink);
-    card.dates.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+i)*10)*scale,value,9*scale,false,event.ink));
-    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+card.dates.length+i)*10)*scale,value,7.5*scale,false,event.ink));
+    if(card.weekday)centered(dateCenter,y+dateTop*scale,card.weekday,9.5*scale,true,ink);
+    card.dates.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+i)*10)*scale,value,9*scale,false,names));
+    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+card.dates.length+i)*10)*scale,value,7.5*scale,false,label));
     const titleTop=(card.height-card.title.length*14)/2+11;
     card.title.forEach((value,i)=>text(titleX+10,titleTop+i*14,value,11.5,true,ink));
     for(const [index,name] of card.names.entries()){
