@@ -251,9 +251,10 @@ function renderPage(rows,index,total,layout,fonts,{from,to,year,updatedAt}) {
       if(group.future)page+=fill(left,groupBottom,right-left,groupTop-groupBottom,'light');
       page+=fill(left,groupBottom,columns[1]-left,groupTop-groupBottom,group.future?'future':'light');
       if(first)page+=rule(left,groupTop,right,groupTop,'monthRule',.7);
-      const monthBaseline=groupTop-(group.height-group.lines*leading)/2-size-1;
+      const monthSize=group.future?Math.min(size,10.5):size;
+      const monthBaseline=(groupTop+groupBottom)/2-monthSize*packedFonts[2].capHeight/2000;
       page+=text(group.monthLabel+(group.future?' '+group.year:''),left+9,monthBaseline,
-        {weight:2,pt:group.future?Math.min(size,10.5):size,color:group.future?'blue':'navy'});
+        {weight:2,pt:monthSize,color:group.future?'blue':'navy'});
       for(const [offset,row] of segment.entries()){
         if(offset)page+=rule(columns[1],y,right,y,'divider',.4);
         const baseline=(count,pt=size)=>y-(row.height-count*leading)/2-(leading+pt)/2+.2;
