@@ -1104,6 +1104,10 @@ function download(blob, filename, target) {
   }
 }
 
+const exportDateFormat = new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const exportDateText = date => exportDateFormat.formatToParts(new Date(date+'T12:00:00Z'))
+  .map(part=>part.type==='month'?capitalize(part.value):part.value).join('');
+
 function programPdfMonths(items,from,to) {
   const groups = new Map();
   for (const item of items) {
@@ -1114,8 +1118,8 @@ function programPdfMonths(items,from,to) {
     for (let key = firstMonth; key <= lastMonth; ) {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({
-        title:item.title, date:dateText(item.date), time:displayTime(item),
-        end:item.end && item.end!==item.date?dateText(item.end):'',
+        title:item.title, date:exportDateText(item.date), time:displayTime(item),
+        end:item.end && item.end!==item.date?exportDateText(item.end):'',
         responsible:item.responsible, speaker:item.speaker,
         color:calendarEventColor(item,catalog), cancelled:isCancelled(item)
       });
