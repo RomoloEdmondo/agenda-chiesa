@@ -674,9 +674,20 @@ html:has(#catalog-dialog[open]),body:has(#catalog-dialog[open]){overflow:hidden}
 .catalog-palette button[aria-pressed="true"]{outline:1px solid var(--ink);outline-offset:-3px}
 #catalog-list .account-row:has(.catalog-color[open]) .catalog-actions{flex-basis:100%;justify-content:space-between}
 @media(max-width:620px){
-  #team .panel-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
-  #team .panel-head h2{font-size:1.12rem}
-  .team-sharing summary{padding-inline:7px;font-size:.8rem}
+  #team .panel-head {
+    display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:9px;
+  }
+  #team .programme-summary { display:block; overflow-wrap:anywhere; }
+  #team .team-actions {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap:7px;
+  }
+  #team :is(.team-export,.team-sharing > summary) {
+    display:flex; justify-content:center; width:100%; min-width:0; min-height:44px;
+    padding:7px 8px; gap:6px; font-size:.8rem; line-height:1.25; text-align:center;
+    white-space:normal;
+  }
+  #team .team-sharing { min-width:0; }
+  #team .team-actions .action-icon { width:16px; height:16px; flex:0 0 16px; }
   #catalog-dialog{width:min(536px,calc(100% - 24px))}
 }
 
@@ -2830,8 +2841,7 @@ body:is([data-page="services"],[data-page="groups"]) #protected-app > .top { pos
 .program-export-actions { display:flex; justify-content:flex-end; }
 @media(max-width:420px) {
   #program-export-dialog h2 { font-size:1.55rem; }
-  .team-actions { justify-content:flex-end; }
-  .team-export { padding-inline:7px; font-size:.8rem; }
+
 }
 
 /* Gruppi Servizi */
