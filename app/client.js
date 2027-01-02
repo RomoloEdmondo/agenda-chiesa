@@ -1787,8 +1787,27 @@ function applyCalendarYear() {
 $('year-form').onsubmit=event=>{event.preventDefault();applyCalendarYear();};
 $('calendar-year').onchange=applyCalendarYear;
 fillTypes();
+function jumpToFirstEventOfType() {
+  if(view!=='agenda' || !$('type-filter').value)return;
+  const candidates=sorted(events.filter(event=>event.date && matches(event)));
+  const period=$('period-filter').value;
+  const upcoming=(!period || period==='future')
+    ? candidates.find(event=>(event.end||event.date)>=today && !closed(event))
+    : undefined;
+  const first=upcoming ?? candidates[0];
+  if(!first)return;
+
+  let from=upcoming || period==='future'?today:'';
+  if(period==='custom')from=$('from').value;
+  else if(period==='current-month')from=nowMonth+'-01';
+  else if(period==='next-month')from=nextMonth+'-01';
+  else if(isYear(period))from=period+'-01-01';
+  month=(first.date<from?from:first.date).slice(0,7);
+}
+
 for (const id of ['type-filter','period-filter','from','to','recurring-filter']) $(id).onchange = () => {
   listPage = 1;
+  if(id==='type-filter')jumpToFirstEventOfType();
   render();
 };
 $('reset').onclick = () => {
