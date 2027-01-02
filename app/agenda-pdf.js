@@ -210,9 +210,8 @@ function programPages(months,measure,bottom) {
   const pages=[];
   for(const month of months){
     const cards=month.events.map(event=>{
-      const title=wrapPdfText(measure,event.title+(event.cancelled?' (Annullato)':''),table.event-20,11.5,true);
-      const dates=[event.date,event.end].filter(Boolean).flatMap(date=>
-        wrapPdfText(measure,date,table.date-12,9,true));
+      const title=wrapPdfText(measure,event.title+(event.cancelled?' (Annullato)':''),table.event-21,11.5,false);
+      const dates=[event.date,event.end].filter(Boolean);
       const hours=event.time?wrapPdfText(measure,event.time,table.date-12,7.5,false):[];
       const names=printRoles.map(([key])=>{
         const value=event[key]?.replace(/\s+/g,' ').trim()||'';
@@ -221,8 +220,7 @@ function programPages(months,measure,bottom) {
         const measured=textWidth(measure,value,size,false);
         return {value,size,stretch:Math.min(1,measured?(table.name-22)/measured:1)};
       });
-      const dateLines=dates.length+hours.length+(event.weekday?1:0);
-      const height=Math.max(40,title.length*14+14,dateLines*10+10);
+      const height=Math.max(32,title.length*14+12,(dates.length+hours.length)*10+10);
       return {...event,title,dates,hours,names,height};
     });
     let page={label:month.label,placements:[]};
@@ -284,18 +282,18 @@ function programArtwork(page,index,total,colors,measure,footer) {
     const accent=colors.get(card.color);
     const rowHeight=card.height*scale;
     bottom=y+rowHeight;
-    const text=(x,top,value,size,bold,color,stretch)=>add('text',x,y+top*scale,value,size*scale,bold,color,stretch);
+    const text=(x,top,value,size,bold,color,stretch,stroke)=>add('text',x,y+top*scale,value,size*scale,bold,color,stretch,stroke);
     add('box',margin,y,tableWidth,rowHeight,index%2?surface:white);
     add('box',margin,y,table.date,rowHeight,dateBackground);
     add('box',margin,y,3,rowHeight,accent);
-    const dayLines=card.weekday?1:0;
-    const dateLines=card.dates.length+card.hours.length+dayLines;
-    const dateTop=(card.height-dateLines*10)/2+8;
-    if(card.weekday)centered(dateCenter,y+dateTop*scale,card.weekday,9.5*scale,true,ink);
-    card.dates.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+i)*10)*scale,value,9*scale,false,names));
-    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(dayLines+card.dates.length+i)*10)*scale,value,7.5*scale,false,label));
+    const dateTop=(card.height-(card.dates.length+card.hours.length)*10)/2+8;
+    card.dates.forEach((value,i)=>{
+      const size=Math.min(9,9*(table.date-10)/textWidth(measure,value,9,true));
+      centered(dateCenter,y+(dateTop+i*10)*scale,value,size*scale,true,ink);
+    });
+    card.hours.forEach((value,i)=>centered(dateCenter,y+(dateTop+(card.dates.length+i)*10)*scale,value,7.5*scale,false,label));
     const titleTop=(card.height-card.title.length*14)/2+11;
-    card.title.forEach((value,i)=>text(titleX+10,titleTop+i*14,value,11.5,true,ink));
+    card.title.forEach((value,i)=>text(titleX+10,titleTop+i*14,value,11.5,false,ink,1,.28*scale));
     for(const [index,name] of card.names.entries()){
       if(name.value)text(roleX+index*table.name+11,card.height/2+name.size*.34,name.value,name.size,false,names,name.stretch);
     }
@@ -339,8 +337,10 @@ function programVector(artwork) {
         path+'\n'+(border?'B':'f')+' Q\n';
     }
     if(op==='text'){
-      const [x,y,value,size,bold,color,stretch=1]=args;
-      return pdfColor(color)+' rg BT /F'+(bold?2:1)+' '+number(size)+' Tf '+number(stretch*100)+' Tz '+number(x)+' '+flip(y)+' Td ('+pdfString(value)+') Tj ET\n';
+      const [x,y,value,size,bold,color,stretch=1,stroke=0]=args;
+      const weight=stroke?'q '+pdfColor(color)+' RG '+number(stroke)+' w ':'';
+      return weight+pdfColor(color)+' rg BT /F'+(bold?2:1)+' '+number(size)+' Tf '+number(stretch*100)+' Tz '+
+        (stroke?'2 Tr ':'')+number(x)+' '+flip(y)+' Td ('+pdfString(value)+') Tj ET'+(stroke?' Q':'')+'\n';
     }
     if(op==='logo'){
       const [x,y,w]=args,h=w*logo.naturalHeight/logo.naturalWidth;
@@ -377,9 +377,14 @@ function programPng(artwork) {
         ctx.stroke();
       }
     } else if(op==='text'){
-      const [x,y,value,size,bold,color,stretch=1]=args;
+      const [x,y,value,size,bold,color,stretch=1,stroke=0]=args;
       ctx.fillStyle=color;
       ctx.font=(bold?'bold ':'')+size+'px Arial';
+      if(stroke){
+        ctx.strokeStyle=color;
+        ctx.lineWidth=stroke;
+        ctx.strokeText(value,x,y);
+      }
       if(stretch<1){
         ctx.save();
         ctx.translate(x,y);
