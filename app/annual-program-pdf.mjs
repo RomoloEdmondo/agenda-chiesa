@@ -6,7 +6,7 @@ const logo = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBg
 const church = 'Chiesa Evangelica Ruchheim';
 const palette = {
   navy:'102B50', blue:'1746A2', light:'E5F0FC', ink:'172B45',
-  muted:'536579', divider:'CBD5E1', monthRule:'8EA6BF', wave:'ADD3F5', future:'D6E8FB', white:'FFFFFF'
+  muted:'536579', divider:'CBD5E1', monthRule:'8EA6BF', wave:'ADD3F5', future:'D6E8FB', pending:'FFF1D6', pendingInk:'75490E', white:'FFFFFF'
 };
 const a4 = {width:595.28,height:841.89};
 const left=31.18, right=a4.width-left, tableTop=718, bodyTop=692, bottom=49;
@@ -106,6 +106,8 @@ function wrap(value,maxWidth,size,font) {
   });
 }
 
+const pendingDateBadge={label:'Data da confermare',size:8,padding:5,height:11};
+
 function layOut(events,mainYear,size,fonts) {
   const [regular,semibold,bold]=fonts;
   const leading=size+2.25;
@@ -123,7 +125,8 @@ function layOut(events,mainYear,size,fonts) {
     const titleWidth=columns[3]-columns[2]-17;
     let title=wrap(event.title,titleWidth,size,semibold);
     let scale=100;
-    const limit=Math.floor((bodyHeight-10)/leading);
+    const tentative=['Da verificare','Da confermare'].includes(event.status);
+    const limit=Math.floor((bodyHeight-10)/leading)-(tentative?1:0);
     // Keep an exceptionally long unbroken record on one page at the same font size.
     if(title.length>limit){
       const collapsed=event.title.replace(/\s+/g,' ').trim();
@@ -132,8 +135,18 @@ function layOut(events,mainYear,size,fonts) {
         title=wrap(collapsed,titleWidth*100/scale,size,semibold);
       } while(title.length>limit);
     }
-    return {month,year,monthLabel,future,days,daySize,times,title,scale,
-      lines:Math.max(days.length,times.length,title.length)};
+    let badge;
+    let eventLines=title.length;
+    if(tentative){
+      const {label,size:badgeSize,padding}=pendingDateBadge;
+      const width=semibold.width(label,badgeSize)+2*padding;
+      const afterTitle=semibold.width(title.at(-1),size)*scale/100+7;
+      const inline=afterTitle+width<=titleWidth;
+      badge={width,offset:inline?afterTitle:0,line:inline?title.length-1:title.length};
+      if(!inline)eventLines++;
+    }
+    return {month,year,monthLabel,future,days,daySize,times,title,scale,badge,eventLines,
+      lines:Math.max(days.length,times.length,eventLines)};
   });
   return {rows,leading,timeSize};
 }
@@ -176,14 +189,14 @@ const fill = (x,y,w,h,color) => rgb[color]+' rg '+[x,y,w,h].map(point).join(' ')
 const rule = (x1,y1,x2,y2,color,width=.45) =>
   rgb[color]+' RG '+width+' w '+[x1,y1].map(point).join(' ')+' m '+[x2,y2].map(point).join(' ')+' l S\n';
 
-function roundedTable(top,bottom) {
-  const radius=7, k=radius*.552285;
+function roundedTable(top,bottom,x1=left,x2=right,radius=7) {
+  const k=radius*.552285;
   const path=[
-    [left+radius,bottom,'m'],[right-radius,bottom,'l'],
-    [right-radius+k,bottom,right,bottom+radius-k,right,bottom+radius,'c'],
-    [right,top-radius,'l'],[right,top-radius+k,right-radius+k,top,right-radius,top,'c'],
-    [left+radius,top,'l'],[left+radius-k,top,left,top-radius+k,left,top-radius,'c'],
-    [left,bottom+radius,'l'],[left,bottom+radius-k,left+radius-k,bottom,left+radius,bottom,'c']
+    [x1+radius,bottom,'m'],[x2-radius,bottom,'l'],
+    [x2-radius+k,bottom,x2,bottom+radius-k,x2,bottom+radius,'c'],
+    [x2,top-radius,'l'],[x2,top-radius+k,x2-radius+k,top,x2-radius,top,'c'],
+    [x1+radius,top,'l'],[x1+radius-k,top,x1,top-radius+k,x1,top-radius,'c'],
+    [x1,bottom+radius,'l'],[x1,bottom+radius-k,x1+radius-k,bottom,x1+radius,bottom,'c']
   ];
   return path.map(parts=>parts.slice(0,-1).map(point).join(' ')+' '+parts.at(-1)).join('\n')+'\nh\n';
 }
@@ -243,14 +256,24 @@ function renderPage(rows,index,total,layout,fonts,{from,to,year,updatedAt}) {
         {weight:2,pt:group.future?Math.min(size,10.5):size,color:group.future?'blue':'navy'});
       for(const [offset,row] of segment.entries()){
         if(offset)page+=rule(columns[1],y,right,y,'divider',.4);
-        const baseline=(list,pt=size)=>y-(row.height-list.length*leading)/2-(leading+pt)/2+.2;
+        const baseline=(count,pt=size)=>y-(row.height-count*leading)/2-(leading+pt)/2+.2;
         row.days.forEach((value,i)=>{
-          page+=text(value,centerDay,baseline(row.days,row.daySize)-i*leading,
+          page+=text(value,centerDay,baseline(row.days.length,row.daySize)-i*leading,
             {weight:2,pt:row.daySize,color:'blue',align:'center'});
         });
-        row.title.forEach((value,i)=>{page+=text(value,columns[2]+9,baseline(row.title)-i*leading,{weight:1,scale:row.scale});});
+        const titleX=columns[2]+9;
+        const titleBaseline=baseline(row.eventLines);
+        row.title.forEach((value,i)=>{page+=text(value,titleX,titleBaseline-i*leading,{weight:1,scale:row.scale});});
+        if(row.badge){
+          const {label,size:badgeSize,padding,height}=pendingDateBadge;
+          const x=titleX+row.badge.offset;
+          const badgeBaseline=titleBaseline-row.badge.line*leading+(size-badgeSize)*.25;
+          const badgeBottom=badgeBaseline-2.5;
+          page+=rgb.pending+' rg '+roundedTable(badgeBottom+height,badgeBottom,x,x+row.badge.width,height/2)+'f\n';
+          page+=text(label,x+padding,badgeBaseline,{weight:1,pt:badgeSize,color:'pendingInk'});
+        }
         row.times.forEach((value,i)=>{
-          page+=text(value,timeX,baseline(row.times,timeSize)-i*leading,{pt:timeSize,color:'muted'});
+          page+=text(value,timeX,baseline(row.times.length,timeSize)-i*leading,{pt:timeSize,color:'muted'});
         });
         y-=row.height;
       }
