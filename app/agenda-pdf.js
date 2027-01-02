@@ -153,9 +153,24 @@ function wrapPdfText(measure,value,width,size,bold) {
     });
   }
 
-const paper={width:595,height:842,margin:30,top:124,bottom:777};
+const paper={width:595,height:842,margin:30,top:132};
 const printColors={ink:'#173654',label:'#506478',names:'#3b5066',soft:'#eef4fa',card:'#fcfdff',line:'#dbe5ef',white:'#ffffff'};
 const printRoles=[['responsible','Conduzione'],['speaker','Relatore']];
+const programVerses=[
+  ['1 Pietro 4:11','Se uno parla, lo faccia come si annunciano gli oracoli di Dio; se uno compie un servizio, lo faccia come si compie un servizio mediante la forza che Dio fornisce, affinché in ogni cosa sia glorificato Dio per mezzo di Gesù Cristo, al quale appartengono la gloria e la potenza nei secoli dei secoli. Amen.'],
+  ['1 Timoteo 4:16',"Bada a te stesso e all'insegnamento; persevera in queste cose perché, facendo così, salverai te stesso e quelli che ti ascoltano."],
+  ['2 Corinzi 4:5','Noi infatti non predichiamo noi stessi, ma Cristo Gesù quale Signore, e quanto a noi ci dichiariamo vostri servi per amore di Gesù.']
+];
+const exportDayFormat = new Intl.DateTimeFormat('it-IT',{
+  day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'
+});
+
+function programFooter(measure) {
+  const [reference,verse]=programVerses[Math.floor(Math.random()*programVerses.length)];
+  const lines=wrapPdfText(measure,'«'+verse+'»',paper.width-164,9.5,false);
+  const height=lines.length*11+27;
+  return {reference,lines,height,top:805-height,date:exportDayFormat.format()};
+}
 const number=value=>String(Math.round(value*1000)/1000);
 const pdfColor=hex=>hex.slice(1).match(/../g).map(channel=>number(parseInt(channel,16)/255)).join(' ');
 const action=(op,...args)=>({op,args});
@@ -185,8 +200,8 @@ const textWidth=(measure,value,size,bold)=>{
   return measure.measureText(value).width;
 };
 
-function programPages(months,measure) {
-  const available=paper.bottom-paper.top;
+function programPages(months,measure,bottom) {
+  const available=bottom-paper.top;
   const pages=[];
   for(const month of months){
     const cards=month.events.map(event=>{
@@ -202,7 +217,7 @@ function programPages(months,measure) {
         return {value,size,stretch:Math.min(1,measured?(table.name-22)/measured:1)};
       });
       const dateLines=dates.length+hours.length+(event.weekday?1:0);
-      const height=Math.max(40,title.length*14+14,dateLines*10+12);
+      const height=Math.max(40,title.length*14+14,dateLines*10+10);
       return {...event,title,dates,hours,names,height};
     });
     let page={label:month.label,placements:[]};
@@ -211,7 +226,7 @@ function programPages(months,measure) {
     for(const card of cards){
       const scale=Math.min(1,available/card.height);
       const height=card.height*scale;
-      if(y+height>paper.bottom && page.placements.length){
+      if(y+height>bottom && page.placements.length){
         page={label:month.label,placements:[]};
         pages.push(page);
         y=paper.top;
@@ -223,7 +238,7 @@ function programPages(months,measure) {
   return pages;
 }
 
-function programArtwork(page,index,total,colors,measure) {
+function programArtwork(page,index,total,colors,measure,footer) {
   const out=[];
   const {ink,label,soft,names,card:surface,line,white}=printColors;
   const {width,height,margin}=paper;
@@ -235,16 +250,19 @@ function programArtwork(page,index,total,colors,measure) {
   const headY=paper.top-table.header;
   const centered=(x,y,value,size,bold,color)=>add('text',x-textWidth(measure,value,size,bold)/2,y,value,size,bold,color);
   add('box',0,0,width,height,white);
-  add('rounded',margin,23,tableWidth,62,7,soft,line);
+  add('rounded',margin,23,tableWidth,71,7,soft,line);
   add('text',margin+14,42,'AGENDA RUCHHEIM',8,true,label);
   add('text',margin+14,65,'Programma servizi',22,true,ink);
-  add('text',margin+14,78,page.label,9,true,label);
+  add('text',margin+14,83,page.label,14,true,'#24577c');
   add('rounded',width-margin-63,30,55,48,5,white);
   add('logo',width-margin-57,39,43);
-  centered(width/2,794,'«Per mezzo dell’amore servite gli uni agli altri.»',9.5,false,ink);
-  centered(width/2,807,'Galati 5:13',8,true,label);
+  add('rounded',margin+36,footer.top,tableWidth-72,footer.height,8,'#f5f8fc',line);
+  add('box',width/2-12,footer.top+6,24,.7,'#8cabc5');
+  footer.lines.forEach((value,i)=>centered(width/2,footer.top+18+i*11,value,9.5,false,ink));
+  centered(width/2,footer.top+footer.height-7,footer.reference,8,true,'#24577c');
   add('box',margin,814,tableWidth,.7,line);
   add('text',margin,829,'Christliche Gemeinde Ruchheim',8,false,label);
+  centered(width/2,829,'Esportato il '+footer.date,8,false,label);
   add('text',width-margin-24,829,(index+1)+' / '+total,8,true,label);
 
   add('box',margin,headY,tableWidth,table.header,ink);
@@ -382,9 +400,10 @@ function programPng(artwork) {
 export async function exportServiceProgram(months,{png=false}={}) {
   await pdfLogoReady();
   const measure=document.createElement('canvas').getContext('2d');
-  const pages=programPages(months,measure);
+  const footer=programFooter(measure);
+  const pages=programPages(months,measure,footer.top-12);
   const colors=programPalette(months);
-  const artwork=pages.map((page,index)=>programArtwork(page,index,pages.length,colors,measure));
+  const artwork=pages.map((page,index)=>programArtwork(page,index,pages.length,colors,measure,footer));
   if(!png)return vectorPdf(artwork.map(programVector),pdfLogoCanvas());
   const images=[];
   for(const page of artwork)images.push(await programPng(page));
